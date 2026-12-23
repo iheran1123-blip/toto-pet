@@ -315,3 +315,28 @@ body.no-anim #pet-stage.lifted #pet-react,body.no-anim #pet-food.eating{animatio
 body.no-anim #work-chair,body.no-anim #work-desk,body.no-anim #work-phones{transition:none!important}
 body.no-anim #pet-stage.work-hop #pet-react{animation:none!important}
 @media (prefers-reduced-motion:reduce){#work-chair,#work-desk,#work-phones{transition:none!important}#pet-stage.work-hop #pet-react{animation:none!important}}
+
+/* v1.13.0 大肥鱼玩法：右键菜单/便签/扔零食/甩抛 */
+#action-menu{position:absolute;bottom:228px;right:6px;z-index:30;display:flex;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;min-width:138px}
+#action-menu[hidden]{display:none}
+#action-menu button{text-align:left;background:none;border:none;border-radius:9px;padding:6px 10px;cursor:pointer;color:var(--ink)}
+#action-menu button:hover{background:var(--mint-pale)}
+#sticky-note{position:absolute;top:2px;left:50%;transform:translateX(-50%) rotate(-2deg);z-index:5;background:#fff3b0;color:#5c4a12;border-radius:3px 3px 10px 3px;box-shadow:0 4px 10px rgba(92,74,18,.25);padding:4px 9px;font-size:11.5px;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#sticky-note[hidden]{display:none}
+#sticky-note.overdue{background:#ffd6d0;color:#7a1f16}
+#sticky-box{margin:8px 0}
+#sticky-list{list-style:none;display:flex;flex-direction:column;gap:5px}
+#sticky-list li{display:flex;align-items:center;gap:6px;background:#fff8d6;border:1px solid #f0df9a;border-radius:10px;padding:6px 9px}
+#sticky-list li span{flex:1}
+#sticky-list li.sticky-overdue{background:#ffe3de;border-color:#f3b3a7}
+#sticky-list li.sticky-done{opacity:.55;text-decoration:line-through}
+#sticky-list button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:2px 8px;cursor:pointer}
+#thrown-food{position:absolute;bottom:70px;font-size:30px;z-index:6;pointer-events:none;filter:drop-shadow(0 5px 6px rgba(47,74,56,.3))}
+#thrown-food[hidden]{display:none}
+#thrown-food.throw-left{animation:throw-from-left .95s cubic-bezier(.3,.7,.5,1) forwards}
+#thrown-food.throw-right{animation:throw-from-right .95s cubic-bezier(.3,.7,.5,1) forwards}
+@keyframes throw-from-left{0%{left:-40px;bottom:150px;transform:rotate(0)}55%{left:52px;bottom:196px;transform:rotate(200deg)}100%{left:88px;bottom:64px;transform:rotate(360deg) scale(.85)}}
+@keyframes throw-from-right{0%{right:-40px;bottom:150px;transform:rotate(0)}55%{right:52px;bottom:196px;transform:rotate(-200deg)}100%{right:88px;bottom:64px;transform:rotate(-360deg) scale(.85)}}
+#pet-stage.flinging #pet-shadow{opacity:.45;transform:scale(.7,.75)}
+body.no-anim #thrown-food{animation:none!important}
+@media (prefers-reduced-motion:reduce){#thrown-food{animation:none!important}}

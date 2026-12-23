@@ -227,6 +227,19 @@ setInterval(() => {
   } catch { /* 忽略 */ }
 }, 120);
 
+// 甩抛/WASD 物理步进：按当前显示器工作区完整钳制，回报撞边方向给渲染进程做反弹
+ipcMain.handle('pet:physics-step', (_event, dx, dy) => {
+  if (!win || !Number.isFinite(dx) || !Number.isFinite(dy)) return { hitX: true, hitY: true };
+  const b = win.getBounds();
+  const { workArea } = screen.getDisplayMatching(b);
+  const minX = workArea.x, maxX = workArea.x + workArea.width - b.width;
+  const minY = workArea.y, maxY = workArea.y + workArea.height - b.height;
+  const nx = Math.max(minX, Math.min(maxX, b.x + dx));
+  const ny = Math.max(minY, Math.min(maxY, b.y + dy));
+  win.setPosition(Math.round(nx), Math.round(ny));
+  return { x: nx, y: ny, hitX: nx === minX || nx === maxX, hitY: ny === minY || ny === maxY, atBottom: ny === maxY };
+});
+
 // toto 自己走动：水平小步移动，限制在当前显示器工作区内，撞边回报
 ipcMain.handle('pet:walk-step', (_event, dx) => {
   if (!win) return { hitEdge: true };

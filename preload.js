@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('petBridge', {
   moveBy: (dx, dy) => ipcRenderer.send('pet:move-by', dx, dy),
   walkStep: (dx) => ipcRenderer.invoke('pet:walk-step', dx),
   snapEdge: () => ipcRenderer.invoke('pet:snap-edge'),
+  physicsStep: (dx, dy) => ipcRenderer.invoke('pet:physics-step', dx, dy),
   onCursor: (cb) => ipcRenderer.on('pet:cursor', (_event, payload) => cb(payload)),
   quit: () => ipcRenderer.send('pet:quit'),
   // 键鼠活动反应（主进程只发类型，不含任何按键内容）
