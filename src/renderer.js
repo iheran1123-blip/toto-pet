@@ -58,6 +58,86 @@ function startWalkFrames(){
   walkFrameTimer = setTimeout(tick, 1000 / walkFps());
 }
 function stopWalkFrames(){ if (walkFrameTimer) { clearTimeout(walkFrameTimer); walkFrameTimer = null; } }
+
+/* ============ 定格动画逐帧框架（v1.17.0） ============
+   标准：像定格动画一样一帧一帧演——8~12fps、硬切不淡入、
+   蓄力（anticipation）帧停久一点、动作峰值 hold 住、收尾缓出，
+   全程不靠图片挤压拉伸（no squash）。
+   帧图命名：assets/<动作>1.png ~ <动作>8.png（walk 已有 walk1~8）。
+   某动作帧图齐了就自动逐帧演；缺任何一帧就回退旧姿势图，
+   不开天窗、不半成品。帧图规格见 README「定格动画标准」。
+   mode: loop 循环 / pingpong 来回 / once 演完停在最后一帧
+   holds: 每帧停留倍数（1 = 1/fps 秒），蓄力/峰值帧给 2~6 */
+const FRAME_ANIMS = {
+  wave:      { count:8, fps:10, mode:'pingpong', holds:[3,1,1,1,1,1,2,3] }, // 抬爪蓄力→挥→峰值停
+  working:   { count:8, fps:12, mode:'loop',     holds:[1,1,2,1,1,1,2,1] }, // 双爪交替敲，敲中点顿一下
+  sleep:     { count:8, fps:8,  mode:'pingpong', holds:[4,2,1,1,1,1,2,4] }, // 呼吸：两端慢、中间过
+  scratch:   { count:8, fps:12, mode:'loop',     holds:[2,1,1,1,1,1,1,2] }, // 后腿挠耳，快挠+起收停
+  stretch:   { count:8, fps:8,  mode:'loop',     holds:[3,2,1,1,2,3,6,4] }, // 压低蓄力→拱起→峰值久 hold→泄气
+  sniff:     { count:8, fps:10, mode:'loop',     holds:[2,1,2,1,2,1,3,3] }, // 低头双嗅，每嗅停一下，抬头停
+  yawn:      { count:8, fps:8,  mode:'loop',     holds:[3,2,1,1,4,4,2,3] }, // 慢慢张大→张满久 hold→合上
+  roll:      { count:8, fps:10, mode:'loop',     holds:[2,1,1,2,2,1,1,2] }, // 侧倒蓄力→滚→另一侧停
+  happy:     { count:8, fps:12, mode:'loop',     holds:[3,2,1,2,3,1,2,3] }, // 蹲下蓄力→蹦起→最高点 hold→落地停
+  heart:     { count:8, fps:10, mode:'pingpong', holds:[3,1,1,2,2,1,1,3] }, // 举爪比心，成形时停
+  surprised: { count:8, fps:12, mode:'once',     holds:[3,1,1,1,2,3,4,6] }, // 缩一下蓄力→弹起→瞪眼停住
+  sploot:    { count:8, fps:8,  mode:'pingpong', holds:[4,2,1,1,1,1,2,4] }, // 板鸭趴呼吸+后腿偶蹬
+  bonk:      { count:8, fps:10, mode:'pingpong', holds:[2,1,2,1,2,1,2,3] }  // 晕乎左右晃，两端停
+};
+const frameAnimState = {}; // name -> { ready, srcs }
+let frameAnimTimer = null, frameAnimName = null, frameAnimIdx = 0, frameAnimDir = 1;
+const reducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+function frameSrcs(name){ const c = FRAME_ANIMS[name]; return c ? Array.from({length:c.count}, (_,i)=>`../assets/${name}${i+1}.png`) : []; }
+(function preloadFrameAnims(){
+  Object.keys(FRAME_ANIMS).forEach((name) => {
+    const srcs = frameSrcs(name); const st = { ready:false, srcs }; frameAnimState[name] = st;
+    let loaded = 0, failed = false;
+    srcs.forEach((src) => { const i = new Image();
+      i.onload = () => { if (++loaded === srcs.length && !failed) { st.ready = true; if (currentPose === name) startFrameAnim(name); } };
+      i.onerror = () => { failed = true; st.ready = false; }; // 缺帧：整组不用，回退姿势图
+      i.src = src; });
+  });
+})();
+function frameAnimReady(name){ return !!(frameAnimState[name] && frameAnimState[name].ready); }
+function showFrame(name, idx){
+  const src = frameAnimState[name].srcs[idx];
+  petLayerBack.classList.remove('show');
+  if (petLayerFront.getAttribute('src') !== src) petLayerFront.src = src; // 硬切，定格感，不交叉淡入
+  petLayerFront.classList.add('show');
+}
+function stopFrameAnim(){
+  if (frameAnimTimer) { clearTimeout(frameAnimTimer); frameAnimTimer = null; }
+  frameAnimName = null;
+  petEl.classList.remove('frame-anim');
+}
+function startFrameAnim(name){
+  const cfg = FRAME_ANIMS[name];
+  if (!cfg || !frameAnimReady(name) || !featureOn('animation') || reducedMotion()) return false;
+  if (frameAnimName === name && frameAnimTimer) return true; // 同动作不重演
+  stopFrameAnim(); stopWalkFrames();
+  frameAnimName = name; frameAnimIdx = 0; frameAnimDir = 1;
+  petEl.classList.add('frame-anim'); // 关掉 CSS 姿势挤压动画，动作全靠帧
+  showFrame(name, 0);
+  const tick = () => {
+    frameAnimTimer = null;
+    if (frameAnimName !== name || currentPose !== name || !featureOn('animation')) { stopFrameAnim(); return; }
+    const paused = document.hidden || (typeof drag !== 'undefined' && drag);
+    if (!paused) {
+      if (cfg.mode === 'once' && frameAnimIdx >= cfg.count - 1) return; // 停在峰值帧，等换姿势
+      if (cfg.mode === 'pingpong') {
+        frameAnimIdx += frameAnimDir;
+        if (frameAnimIdx >= cfg.count - 1) { frameAnimIdx = cfg.count - 1; frameAnimDir = -1; }
+        else if (frameAnimIdx <= 0) { frameAnimIdx = 0; frameAnimDir = 1; }
+      } else frameAnimIdx = (frameAnimIdx + 1) % cfg.count;
+      showFrame(name, frameAnimIdx);
+    }
+    const hold = (cfg.holds && cfg.holds[frameAnimIdx]) || 1;
+    frameAnimTimer = setTimeout(tick, hold * 1000 / cfg.fps);
+  };
+  frameAnimTimer = setTimeout(tick, ((cfg.holds && cfg.holds[0]) || 1) * 1000 / cfg.fps);
+  return true;
+}
+window.totoFrameAnim = { profiles: FRAME_ANIMS, ready: frameAnimReady, state: frameAnimState };
+
 const bubbleEl = document.getElementById('bubble');
 let panelOpen = false;
 let bubbleTimer = null;
@@ -97,7 +177,9 @@ function applyFeatureVisibility() {
   const eb = document.getElementById('earnings-box'); if (eb) eb.hidden = !featureOn('earnings');
   if (!featureOn('earnings') && typeof pauseEarning === 'function') pauseEarning(true);
   document.body.classList.toggle('no-anim', !featureOn('animation'));
-  if (featureOn('animation') && currentPose === 'walk') startWalkFrames(); else if (!featureOn('animation')) stopWalkFrames();
+  if (featureOn('animation') && currentPose === 'walk') startWalkFrames();
+  else if (featureOn('animation') && FRAME_ANIMS[currentPose]) startFrameAnim(currentPose);
+  else if (!featureOn('animation')) { stopWalkFrames(); stopFrameAnim(); }
   const mic = document.getElementById('btn-mic'); if (mic) mic.hidden = !featureOn('voice');
   if (!featureOn('voice') && typeof stopVoiceInput === 'function') stopVoiceInput(true);
   if (!featureOn('voiceReply') && typeof stopSpeaking === 'function') stopSpeaking();
@@ -117,8 +199,8 @@ function setPose(name, flip) {
   petEl.dataset.pose = name; // CSS 按姿势播专属关键帧（呼吸/迈步/打字…）
   petEl.classList.toggle('flip', !!flip);
   if (name === 'walk' && changed) { walkStartAt = Date.now(); walkFrameIdx = 0; }
-  if (name === 'walk') { if (walkFramesReady) { startWalkFrames(); return; } }
-  else stopWalkFrames();
+  if (name === 'walk') { stopFrameAnim(); if (walkFramesReady) { startWalkFrames(); return; } }
+  else { stopWalkFrames(); if (startFrameAnim(name)) return; stopFrameAnim(); }
   const src = POSES[name];
   if (!src || petLayerFront.getAttribute('src') === src) return;
   // 双层交叉淡入淡出，不再硬切/闪烁

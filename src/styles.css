@@ -34,15 +34,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 /* —— 每姿势专属关键帧 —— */
 /* 招手：身体左右摇 + 轻微斜切，像爪子在挥；末尾耳朵抖一下 */
 #pet-stage[data-pose="wave"]{animation:pose-wave 1.15s ease-in-out infinite}
-@keyframes pose-wave{0%,100%{transform:rotate(-2.2deg) translateY(0) scale(1,1)}30%{transform:rotate(2.6deg) translateY(-4px) scale(0.9978,1.0044) skewX(-1.6deg)}55%{transform:rotate(-1.6deg) translateY(-1px) skewX(1.2deg)}78%{transform:rotate(2deg) translateY(-3px)}86%{transform:rotate(3.4deg)}92%{transform:rotate(1.4deg)}}
+@keyframes pose-wave{0%,100%{transform:rotate(-2.2deg) translateY(0)}30%{transform:rotate(2.6deg) translateY(-4px) skewX(-1.6deg)}55%{transform:rotate(-1.6deg) translateY(-1px) skewX(1.2deg)}78%{transform:rotate(2deg) translateY(-3px)}86%{transform:rotate(3.4deg)}92%{transform:rotate(1.4deg)}}
 /* 开心：蹲下蓄力→蹦起拉伸→落地压扁，影子同步缩放 */
 #pet-stage[data-pose="happy"]{animation:pose-happy 1.5s var(--ease) infinite}
-@keyframes pose-happy{0%,100%{transform:translateY(0) scale(1,1)}18%{transform:translateY(3px) scale(1.011,0.9846)}42%{transform:translateY(-13px) scale(0.9912,1.011) rotate(-1.5deg)}58%{transform:translateY(-10px) scale(0.9956,1.0066) rotate(1.5deg)}76%{transform:translateY(2px) scale(1.0132,0.9824)}88%{transform:translateY(-2px) scale(0.9978,1.0022)}}
+@keyframes pose-happy{0%,100%{transform:translateY(0)}18%{transform:translateY(3px)}42%{transform:translateY(-13px) rotate(-1.5deg)}58%{transform:translateY(-10px) rotate(1.5deg)}76%{transform:translateY(2px)}88%{transform:translateY(-2px)}}
 #pet-stage[data-pose="happy"] #pet-shadow{animation:shadow-hop 1.5s var(--ease) infinite}
-@keyframes shadow-hop{0%,18%,76%,100%{transform:scale(1,1);opacity:1}42%,58%{transform:scale(0.9384,0.956);opacity:.55}}
+@keyframes shadow-hop{0%,18%,76%,100%{transform:;opacity:1}42%,58%{transform:;opacity:.55}}
 /* 比心：双下心跳脉冲 + 爱心上浮 */
 #pet-stage[data-pose="heart"]{animation:pose-heart 1.25s ease-in-out infinite}
-@keyframes pose-heart{0%,100%{transform:scale(1,1) translateY(0)}14%{transform:scale(1.0121,0.9934) translateY(-3px)}28%{transform:scale(1,1)}42%{transform:scale(1.0099,0.9956) translateY(-2px)}60%{transform:scale(1,1)}}
+@keyframes pose-heart{0%,100%{transform:translateY(0)}14%{transform:translateY(-3px)}28%{transform:none}42%{transform:translateY(-2px)}60%{transform:none}}
 #pet-hearts{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
 #pet-stage[data-pose="heart"] #pet-hearts{opacity:1}
 #pet-hearts span{position:absolute;bottom:58%;font-size:17px;opacity:0}
@@ -53,11 +53,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 @keyframes heart-float{0%{transform:translateY(8px) scale(0.912) rotate(-8deg);opacity:0}25%{opacity:1}100%{transform:translateY(-58px) scale(1.033) rotate(10deg);opacity:0}}
 /* 惊讶：先蹦一下，再小幅发抖 */
 #pet-stage[data-pose="surprised"]{animation:pose-surprise-in .55s var(--ease),pose-surprise-shake .16s ease-in-out .55s infinite alternate}
-@keyframes pose-surprise-in{0%{transform:translateY(0) scale(1.0088,0.9868)}45%{transform:translateY(-15px) scale(0.989,1.0132) rotate(-2deg)}75%{transform:translateY(2px) scale(1.0088,0.989)}100%{transform:translateY(0) scale(1,1)}}
+@keyframes pose-surprise-in{0%{transform:translateY(0)}45%{transform:translateY(-15px) rotate(-2deg)}75%{transform:translateY(2px)}100%{transform:translateY(0)}}
 @keyframes pose-surprise-shake{from{transform:rotate(-1.1deg) translateX(-1px)}to{transform:rotate(1.1deg) translateX(1px)}}
 /* 睡觉：慢呼吸起伏 + Zzz 上浮 */
 #pet-stage[data-pose="sleep"]{animation:pose-sleep 3.8s ease-in-out infinite}
-@keyframes pose-sleep{0%,100%{transform:scale(1,1) translateY(0)}45%{transform:scale(1.0026,1.0062) translateY(-1.5px)}70%{transform:scale(1.0013,1.0031)}}
+@keyframes pose-sleep{0%,100%{transform:translateY(0)}45%{transform:translateY(-1.5px)}70%{transform:none}}
 #pet-zzz{position:absolute;top:6px;right:16px;pointer-events:none;opacity:0;transition:opacity .4s;color:var(--mint-deep);font-weight:800}
 #pet-stage[data-pose="sleep"] #pet-zzz{opacity:1}
 #pet-zzz span{position:absolute;opacity:0}
@@ -70,28 +70,28 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 @keyframes zzz-float{0%{transform:translate(0,6px) rotate(-6deg);opacity:0}30%{opacity:.95}100%{transform:translate(14px,-26px) rotate(8deg);opacity:0}}
 /* 板鸭趴：呼吸 + 尾巴/后腿偶尔蹬一下的抖动 */
 #pet-stage[data-pose="sploot"]{animation:pose-sploot 3.2s ease-in-out infinite}
-@keyframes pose-sploot{0%,100%{transform:scale(1,1)}40%{transform:scale(1.0022,1.0048) translateY(-1px)}72%{transform:scale(1,1)}80%{transform:rotate(-1.6deg) translateX(-2px)}86%{transform:rotate(1.6deg) translateX(2px)}92%{transform:rotate(-.8deg)}}
+@keyframes pose-sploot{0%,100%{transform:none}40%{transform:translateY(-1px)}72%{transform:none}80%{transform:rotate(-1.6deg) translateX(-2px)}86%{transform:rotate(1.6deg) translateX(2px)}92%{transform:rotate(-.8deg)}}
 /* 挠耳朵：快速小幅抖动，像后腿在挠 */
 #pet-stage[data-pose="scratch"]{animation:pose-scratch .34s ease-in-out infinite alternate}
-@keyframes pose-scratch{from{transform:rotate(-2.6deg) translate(-2px,1px) scale(1.0022,0.9978)}to{transform:rotate(2.2deg) translate(2px,-2px) scale(0.9978,1.0022)}}
+@keyframes pose-scratch{from{transform:rotate(-2.6deg) translate(-2px,1px)}to{transform:rotate(2.2deg) translate(2px,-2px)}}
 /* 伸懒腰：慢慢拉长压低→拱起→回正 */
 #pet-stage[data-pose="stretch"]{animation:pose-stretch 2.9s ease-in-out infinite}
-@keyframes pose-stretch{0%,100%{transform:scale(1,1) rotate(0)}30%{transform:scale(1.0154,0.9846) translateY(3px) rotate(-1.5deg)}55%{transform:scale(0.9934,1.011) translateY(-4px) rotate(1.5deg)}78%{transform:scale(1.0044,0.9967)}}
+@keyframes pose-stretch{0%,100%{transform:rotate(0)}30%{transform:translateY(3px) rotate(-1.5deg)}55%{transform:translateY(-4px) rotate(1.5deg)}78%{transform:none}}
 /* 打滚：左右摇摆滚动，极点压扁 */
 #pet-stage[data-pose="roll"]{animation:pose-roll 1.9s ease-in-out infinite}
-@keyframes pose-roll{0%,100%{transform:rotate(-7deg) translateX(-7px) scale(1.0066,0.9912)}50%{transform:rotate(7deg) translateX(7px) scale(1.0066,0.9912)}25%,75%{transform:rotate(0) translateY(-6px) scale(0.9934,1.0088)}}
+@keyframes pose-roll{0%,100%{transform:rotate(-7deg) translateX(-7px)}50%{transform:rotate(7deg) translateX(7px)}25%,75%{transform:rotate(0) translateY(-6px)}}
 /* 嗅闻：低头双下嗅，停顿抬头 */
 #pet-stage[data-pose="sniff"]{animation:pose-sniff 1.7s ease-in-out infinite}
-@keyframes pose-sniff{0%,100%{transform:rotate(0) translateY(0)}18%{transform:rotate(3.2deg) translateY(6px) scale(1.0044,0.9934)}32%{transform:rotate(1.6deg) translateY(3px)}46%{transform:rotate(3.6deg) translateY(7px) scale(1.0044,0.9934)}68%{transform:rotate(-1.4deg) translateY(-2px)}}
+@keyframes pose-sniff{0%,100%{transform:rotate(0) translateY(0)}18%{transform:rotate(3.2deg) translateY(6px)}32%{transform:rotate(1.6deg) translateY(3px)}46%{transform:rotate(3.6deg) translateY(7px)}68%{transform:rotate(-1.4deg) translateY(-2px)}}
 /* 打哈欠：慢慢仰头张大→停住→泄气回正 */
 #pet-stage[data-pose="yawn"]{animation:pose-yawn 3.4s ease-in-out infinite}
-@keyframes pose-yawn{0%,100%{transform:scale(1,1) rotate(0)}32%{transform:scale(0.9934,1.0121) rotate(-2.4deg) translateY(-3px)}52%{transform:scale(0.9923,1.0132) rotate(-2.8deg) translateY(-3px)}74%{transform:scale(1.0077,0.989) translateY(2px)}}
+@keyframes pose-yawn{0%,100%{transform:rotate(0)}32%{transform:rotate(-2.4deg) translateY(-3px)}52%{transform:rotate(-2.8deg) translateY(-3px)}74%{transform:translateY(2px)}}
 /* 敲头脸：晕乎乎左右晃，幅度渐小再循环 */
 #pet-stage[data-pose="bonk"]{animation:pose-bonk 1.5s ease-in-out infinite}
-@keyframes pose-bonk{0%,100%{transform:rotate(0) translateY(0)}16%{transform:rotate(-4.5deg) translateY(3px) scale(1.0066,0.9912)}38%{transform:rotate(4deg) translateY(1px)}58%{transform:rotate(-2.6deg)}78%{transform:rotate(1.8deg)}}
+@keyframes pose-bonk{0%,100%{transform:rotate(0) translateY(0)}16%{transform:rotate(-4.5deg) translateY(3px)}38%{transform:rotate(4deg) translateY(1px)}58%{transform:rotate(-2.6deg)}78%{transform:rotate(1.8deg)}}
 /* 工作打字（重点加强）：双爪交替敲击的双下顿挫 + 身体前倾摇摆 + 爪印交替闪 */
 #pet-stage[data-pose="working"]{animation:pose-working .72s ease-in-out infinite}
-@keyframes pose-working{0%,100%{transform:translateY(0) rotate(-1.7deg) scale(1,1)}16%{transform:translateY(4.5px) rotate(.4deg) scale(1.0055,0.9923)}30%{transform:translateY(1px) rotate(1.8deg)}46%{transform:translateY(5px) rotate(-.2deg) scale(1.0066,0.9912)}62%{transform:translateY(.5px) rotate(-1.9deg) scale(0.9989,1.0026)}80%{transform:translateY(3.6px) rotate(.8deg) scale(1.0044,0.9934)}}
+@keyframes pose-working{0%,100%{transform:translateY(0) rotate(-1.7deg)}16%{transform:translateY(4.5px) rotate(.4deg)}30%{transform:translateY(1px) rotate(1.8deg)}46%{transform:translateY(5px) rotate(-.2deg)}62%{transform:translateY(.5px) rotate(-1.9deg)}80%{transform:translateY(3.6px) rotate(.8deg)}}
 #pet-stage[data-pose="working"]::before,#pet-stage[data-pose="working"]::after{content:"🐾";position:absolute;bottom:16px;font-size:17px;z-index:3;pointer-events:none}
 #pet-stage[data-pose="working"]::before{left:24px;animation:paw-tap .72s ease-in-out infinite}
 #pet-stage[data-pose="working"]::after{right:24px;animation:paw-tap .72s ease-in-out .36s infinite}
@@ -102,10 +102,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #pet-stage[data-pose="walk"] .pet-layer{max-width:212px}
 @keyframes pose-walk{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
 #pet-stage[data-pose="walk"] #pet-shadow{animation:shadow-walk .5s ease-in-out infinite}
-@keyframes shadow-walk{0%,100%{transform:scale(1,1);opacity:1}50%{transform:scale(.97,.98);opacity:.92}}
+@keyframes shadow-walk{0%,100%{transform:;opacity:1}50%{transform:;opacity:.92}}
 /* 待机微动作：其余姿势呼吸 + 偶尔抖耳（末段快速小抖） */
 #pet-stage:not([data-pose]){animation:pose-idle 3.4s ease-in-out infinite}
-@keyframes pose-idle{0%,100%{transform:scale(1,1)}45%{transform:scale(1.0018,1.0044) translateY(-1.5px)}82%{transform:scale(1,1) rotate(0)}86%{transform:rotate(1.8deg)}90%{transform:rotate(-1.4deg)}94%{transform:rotate(.7deg)}}
+@keyframes pose-idle{0%,100%{transform:none}45%{transform:translateY(-1.5px)}82%{transform:rotate(0)}86%{transform:rotate(1.8deg)}90%{transform:rotate(-1.4deg)}94%{transform:rotate(.7deg)}}
 
 #bubble{pointer-events:none;position:absolute;top:0;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:8px 14px;max-width:min(288px,92%);white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.45;font-weight:500;box-shadow:var(--shadow-sm);z-index:6;animation:bubble-in .28s var(--ease)}
 #bubble::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:inherit;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateX(-50%) rotate(45deg);border-bottom-right-radius:3px}
@@ -119,31 +119,31 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #bonk-stars .star{position:absolute;left:0;top:0;font-size:20px;line-height:1;animation:star-burst 1.15s ease-out forwards}
 @keyframes star-burst{0%{transform:translate(-50%,-50%) scale(0.868) rotate(0);opacity:0}18%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.033) rotate(var(--rot));opacity:0}}
 #pet-stage.bonked #pet-react{animation:bonk-shake .5s var(--ease) 3}
-@keyframes bonk-shake{0%,100%{transform:rotate(0) translate(0,0)}20%{transform:rotate(-5deg) translate(-3px,3px) scale(1.0088,0.9868)}45%{transform:rotate(4.5deg) translate(3px,1px)}70%{transform:rotate(-3deg) translate(-2px,2px)}}
+@keyframes bonk-shake{0%,100%{transform:rotate(0) translate(0,0)}20%{transform:rotate(-5deg) translate(-3px,3px)}45%{transform:rotate(4.5deg) translate(3px,1px)}70%{transform:rotate(-3deg) translate(-2px,2px)}}
 #pet-stage.tapped #pet-react{animation:tap-squash .34s var(--ease)}
-@keyframes tap-squash{0%,100%{transform:scale(1,1)}38%{transform:scale(1.0154,0.978) translateY(3px)}68%{transform:scale(0.9934,1.0088) translateY(-3px)}}
+@keyframes tap-squash{0%,100%{transform:none}38%{transform:translateY(3px)}68%{transform:translateY(-3px)}}
 
 
 /* 影子同步（v1.9.0）：柔和椭圆投影随每个动作缩放/移动，落地感+3D 景深 */
 #pet-stage[data-pose="wave"] #pet-shadow{animation:shadow-sway 1.15s ease-in-out infinite}
-@keyframes shadow-sway{0%,100%{transform:translateX(-4px) scale(1,1)}35%{transform:translateX(4px) scale(0.978,0.9824);opacity:.75}70%{transform:translateX(-2px) scale(0.9912,0.9912)}}
+@keyframes shadow-sway{0%,100%{transform:translateX(-4px)}35%{transform:translateX(4px);opacity:.75}70%{transform:translateX(-2px)}}
 #pet-stage[data-pose="heart"] #pet-shadow{animation:shadow-pulse 1.25s ease-in-out infinite}
-@keyframes shadow-pulse{0%,28%,60%,100%{transform:scale(1,1)}14%,42%{transform:scale(0.9736,0.978);opacity:.7}}
+@keyframes shadow-pulse{0%,28%,60%,100%{transform:none}14%,42%{transform:;opacity:.7}}
 #pet-stage[data-pose="surprised"] #pet-shadow{animation:shadow-hop .55s var(--ease),shadow-pulse .32s ease-in-out .55s infinite alternate}
 #pet-stage[data-pose="sleep"] #pet-shadow,#pet-stage[data-pose="sploot"] #pet-shadow{animation:shadow-breathe 3.8s ease-in-out infinite}
 #pet-stage[data-pose="sploot"] #pet-shadow{animation-duration:3.2s}
-@keyframes shadow-breathe{0%,100%{transform:scale(1,1);opacity:.9}45%{transform:scale(1.011,1.0088);opacity:1}}
+@keyframes shadow-breathe{0%,100%{transform:;opacity:.9}45%{transform:;opacity:1}}
 #pet-stage[data-pose="scratch"] #pet-shadow{animation:shadow-sway .34s ease-in-out infinite alternate}
 #pet-stage[data-pose="stretch"] #pet-shadow{animation:shadow-stretch 2.9s ease-in-out infinite}
-@keyframes shadow-stretch{0%,100%{transform:scale(1,1)}30%{transform:scale(1.0352,1.0044)}55%{transform:scale(0.978,0.9868);opacity:.75}}
+@keyframes shadow-stretch{0%,100%{transform:none}30%{transform:none}55%{transform:;opacity:.75}}
 #pet-stage[data-pose="roll"] #pet-shadow{animation:shadow-roll 1.9s ease-in-out infinite}
-@keyframes shadow-roll{0%,100%{transform:translateX(-9px) scale(1.0088,1)}25%,75%{transform:translateX(0) scale(0.9604,0.9736);opacity:.6}50%{transform:translateX(9px) scale(1.0088,1)}}
+@keyframes shadow-roll{0%,100%{transform:translateX(-9px)}25%,75%{transform:translateX(0);opacity:.6}50%{transform:translateX(9px)}}
 #pet-stage[data-pose="sniff"] #pet-shadow{animation:shadow-sniff 1.7s ease-in-out infinite}
-@keyframes shadow-sniff{0%,68%,100%{transform:scale(1,1)}18%,46%{transform:translateX(5px) scale(1.0176,1.0044)}}
+@keyframes shadow-sniff{0%,68%,100%{transform:none}18%,46%{transform:translateX(5px)}}
 #pet-stage[data-pose="yawn"] #pet-shadow{animation:shadow-breathe 3.4s ease-in-out infinite}
 #pet-stage[data-pose="bonk"] #pet-shadow{animation:shadow-sway 1.5s ease-in-out infinite}
 #pet-stage[data-pose="working"] #pet-shadow{animation:shadow-typing .72s ease-in-out infinite}
-@keyframes shadow-typing{0%,30%,62%,100%{transform:scale(0.9912,0.989);opacity:.8}16%,46%,80%{transform:scale(1.011,1.0044);opacity:1}}
+@keyframes shadow-typing{0%,30%,62%,100%{transform:;opacity:.8}16%,46%,80%{transform:;opacity:1}}
 
 /* 动画开关关 / 系统减少动态：安安静静，交叉淡入也变直切 */
 body.no-anim #pet-stage,body.no-anim #pet-stage *,body.no-anim #pet-stage::before,body.no-anim #pet-stage::after{animation:none!important}
@@ -277,7 +277,7 @@ button.danger-ghost:hover{background:#fdf0ee;border-color:#e5b3ab}
 /* 亲密互动 v1.11.0：提起悬空 / 投喂 */
 #pet-stage.lifted{cursor:grabbing}
 #pet-stage.lifted #pet-react{animation:lift-dangle .9s ease-in-out infinite}
-@keyframes lift-dangle{0%,100%{transform:rotate(calc(var(--lift-tilt,0deg) - 4deg)) translateY(-7px) scale(0.9934,1.0088)}50%{transform:rotate(calc(var(--lift-tilt,0deg) + 4deg)) translateY(-11px) scale(0.9912,1.011)}}
+@keyframes lift-dangle{0%,100%{transform:rotate(calc(var(--lift-tilt,0deg) - 4deg)) translateY(-7px)}50%{transform:rotate(calc(var(--lift-tilt,0deg) + 4deg)) translateY(-11px)}}
 #pet-stage.lifted #pet-shadow{transform:scale(0.9164,0.934);opacity:.45;transition:transform .25s,opacity .25s}
 #pet-food{position:absolute;left:50%;bottom:34px;z-index:4;font-size:34px;pointer-events:none;transform:translateX(-50%);filter:drop-shadow(0 4px 6px rgba(47,74,56,.3))}
 #pet-food[hidden]{display:none}
@@ -312,7 +312,7 @@ body.no-anim #pet-stage.lifted #pet-react,body.no-anim #pet-food.eating{animatio
 #pet-flip{transition:transform .38s var(--ease),margin-left .55s var(--ease)}
 #pet-wrap.work-seated #pet-flip{margin-left:16px}
 #pet-stage.work-hop #pet-react{animation:work-hop .6s var(--ease)}
-@keyframes work-hop{0%{transform:translateY(0) scale(1.0132,0.9824)}38%{transform:translateY(-46px) rotate(-4deg) scale(0.9912,1.011)}68%{transform:translateY(-8px) rotate(2deg)}84%{transform:translateY(2px) scale(1.0154,0.9802)}100%{transform:translateY(0) scale(1,1)}}
+@keyframes work-hop{0%{transform:translateY(0)}38%{transform:translateY(-46px) rotate(-4deg)}68%{transform:translateY(-8px) rotate(2deg)}84%{transform:translateY(2px)}100%{transform:translateY(0)}}
 body.no-anim #work-chair,body.no-anim #work-desk,body.no-anim #work-phones{transition:none!important}
 body.no-anim #pet-stage.work-hop #pet-react{animation:none!important}
 @media (prefers-reduced-motion:reduce){#work-chair,#work-desk,#work-phones{transition:none!important}#pet-stage.work-hop #pet-react{animation:none!important}}
@@ -341,3 +341,7 @@ body.no-anim #pet-stage.work-hop #pet-react{animation:none!important}
 #pet-stage.flinging #pet-shadow{opacity:.45;transform:scale(0.934,0.945)}
 body.no-anim #thrown-food{animation:none!important}
 @media (prefers-reduced-motion:reduce){#thrown-food{animation:none!important}}
+
+/* 定格逐帧 v1.17.0：帧图在演时关掉 CSS 姿势动画（不挤压拉伸），帧与帧硬切 */
+#pet-stage.frame-anim{animation:none!important}
+#pet-stage.frame-anim .pet-layer{transition:none!important}
