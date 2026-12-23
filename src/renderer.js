@@ -25,8 +25,8 @@ const petEl = document.getElementById('pet-stage');
 let petLayerFront = document.getElementById('pet-layer-a');
 let petLayerBack = document.getElementById('pet-layer-b');
 let walkStartAt = 0; // 走路开始时间（逐帧步态）
-// v1.15.0 真逐帧走路：walk1~4 四帧轮播，腿真的在迈；图片缺失自动回退旧 walk 图
-const WALK_FRAMES = ['../assets/walk1.png','../assets/walk2.png','../assets/walk3.png','../assets/walk4.png'];
+// v1.16.0 真逐帧走路：walk1~8 八帧轮播（绿幕精细抠图，无洞无绿边），腿真的在迈；图片缺失自动回退旧 walk 图
+const WALK_FRAMES = [1,2,3,4,5,6,7,8].map((n) => `../assets/walk${n}.png`);
 let walkFramesReady = false, walkFrameIdx = 0, walkFrameTimer = null;
 (function preloadWalkFrames(){
   let loaded = 0, failed = false;
@@ -35,9 +35,9 @@ let walkFramesReady = false, walkFrameIdx = 0, walkFrameTimer = null;
     i.onerror = () => { failed = true; walkFramesReady = false; };
     i.src = src; });
 })();
-function walkFps(){ // 遛狗奔跑时帧率跟上速度，平时 8fps
-  try { if (typeof wasdOn !== 'undefined' && wasdOn && Object.values(wasdKeys||{}).some(Boolean)) return 14; } catch {}
-  return 8;
+function walkFps(){ // 遛狗奔跑时帧率跟上速度，平时 12fps
+  try { if (typeof wasdOn !== 'undefined' && wasdOn && Object.values(wasdKeys||{}).some(Boolean)) return 18; } catch {}
+  return 12;
 }
 function showWalkFrame(){
   if (!walkFramesReady) return false;
@@ -275,7 +275,7 @@ function walkEnabled() { return featureOn('walk'); }
 let walkPauseUntil = 0;
 let walkAcc = 0;
 let lastWalkTick = 0;
-const WALK_SPEED = 36; // px/s，与 8fps 逐帧步态同步（每帧约迈 4.5px），脚不打滑
+const WALK_SPEED = 36; // px/s，与 12fps 八帧步态同步（每帧约迈 3px），脚不打滑
 setInterval(async () => {
   const now = Date.now();
   const dt = lastWalkTick ? Math.min(now - lastWalkTick, 200) : 50;
