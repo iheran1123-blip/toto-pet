@@ -48,7 +48,7 @@
       "shortcutName": "Toto桌宠"
     }
   },
-  "description": "toto 桌面宠物（macOS / Windows）：穿小恐龙连帽衣的柯基，可聊天、接 DeepSeek / OpenAI 兼容接口、做文件小工具",
+  "description": "toto 桌面宠物（macOS / Windows）：三色柯基，可聊天、接 DeepSeek / OpenAI 兼容接口、做文件小工具",
   "devDependencies": {
     "electron": "^33.2.0",
     "electron-builder": "^24.13.3"
@@ -66,7 +66,7 @@
     "release:mac": "electron-builder --mac --publish always",
     "release:win": "electron-builder --win --publish always"
   },
-  "version": "1.17.0",
+  "version": "1.18.0",
   "optionalDependencies": {
     "uiohook-napi": "^1.5.4"
   },
