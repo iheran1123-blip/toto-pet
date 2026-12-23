@@ -197,6 +197,36 @@ ipcMain.on('pet:move-by', (_event, dx, dy) => {
 
 ipcMain.on('pet:quit', () => app.quit());
 
+// 放下 toto 时靠边坐好：贴近工作区底/左/右边（70px 内）就吸附对齐，像坐在屏幕边上
+ipcMain.handle('pet:snap-edge', () => {
+  if (!win) return { edge: null };
+  const b = win.getBounds();
+  const { workArea } = screen.getDisplayMatching(b);
+  let { x, y } = b; let edge = null;
+  if (Math.abs((b.y + b.height) - (workArea.y + workArea.height)) <= 70) { y = workArea.y + workArea.height - b.height; edge = 'bottom'; }
+  if (Math.abs(b.x - workArea.x) <= 70) { x = workArea.x; edge = edge ? edge + '+left' : 'left'; }
+  else if (Math.abs((b.x + b.width) - (workArea.x + workArea.width)) <= 70) { x = workArea.x + workArea.width - b.width; edge = edge ? edge + '+right' : 'right'; }
+  if (edge) win.setPosition(Math.round(x), Math.round(y));
+  return { edge };
+});
+
+// 视线跟随：轮询光标位置（不记轨迹、不落盘），只把相对 toto 中心的方向发给渲染进程做轻微探头
+let lastCursorSent = '';
+setInterval(() => {
+  if (!win || win.isDestroyed()) return;
+  try {
+    const pt = screen.getCursorScreenPoint();
+    const b = win.getBounds();
+    const cx = b.x + b.width / 2, cy = b.y + b.height - 110;
+    const dx = Math.max(-1, Math.min(1, (pt.x - cx) / 420));
+    const dy = Math.max(-1, Math.min(1, (pt.y - cy) / 420));
+    const key = dx.toFixed(2) + ',' + dy.toFixed(2);
+    if (key === lastCursorSent) return;
+    lastCursorSent = key;
+    win.webContents.send('pet:cursor', { dx, dy });
+  } catch { /* 忽略 */ }
+}, 120);
+
 // toto 自己走动：水平小步移动，限制在当前显示器工作区内，撞边回报
 ipcMain.handle('pet:walk-step', (_event, dx) => {
   if (!win) return { hitEdge: true };

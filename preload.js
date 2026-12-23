@@ -5,6 +5,8 @@ contextBridge.exposeInMainWorld('petBridge', {
   setPanel: (open) => ipcRenderer.invoke('pet:set-panel', open),
   moveBy: (dx, dy) => ipcRenderer.send('pet:move-by', dx, dy),
   walkStep: (dx) => ipcRenderer.invoke('pet:walk-step', dx),
+  snapEdge: () => ipcRenderer.invoke('pet:snap-edge'),
+  onCursor: (cb) => ipcRenderer.on('pet:cursor', (_event, payload) => cb(payload)),
   quit: () => ipcRenderer.send('pet:quit'),
   // 键鼠活动反应（主进程只发类型，不含任何按键内容）
   onActivity: (cb) => ipcRenderer.on('pet:activity', (_event, payload) => cb(payload)),

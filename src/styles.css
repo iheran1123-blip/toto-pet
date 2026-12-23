@@ -28,7 +28,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #pet-stage.flip #pet-flip{transform:scaleX(-1) rotateX(2.5deg)}
 #pet-stage.turning #pet-react{animation:turn-squash .95s var(--ease)}
 @keyframes turn-squash{0%{transform:scale(1,1)}30%{transform:scale(.8,1.05) translateY(-4px)}55%{transform:scale(.86,1.03)}100%{transform:scale(1,1)}}
-.pet-layer{position:absolute;left:50%;bottom:6px;max-width:200px;max-height:210px;object-fit:contain;transform:translateX(-50%);opacity:0;transition:opacity .38s var(--ease);filter:drop-shadow(0 8px 12px rgba(47,74,56,.20));pointer-events:none;-webkit-user-drag:none}
+.pet-layer{position:absolute;left:50%;bottom:6px;max-width:200px;max-height:210px;object-fit:contain;transform:translate(calc(-50% + var(--gaze-x,0px)),var(--gaze-y,0px)) rotate(var(--gaze-r,0deg));opacity:0;transition:opacity .38s var(--ease),transform .22s ease-out;filter:drop-shadow(0 8px 12px rgba(47,74,56,.20));pointer-events:none;-webkit-user-drag:none}
 .pet-layer.show{opacity:1}
 
 /* —— 每姿势专属关键帧 —— */
@@ -271,3 +271,16 @@ button.danger-ghost:hover{background:#fdf0ee;border-color:#e5b3ab}
 #voice-status{flex:none;padding:6px 16px 0;color:var(--mint-deep);font-weight:600}
 #voice-status[hidden]{display:none}
 #stt-settings{border:1px solid var(--line);border-radius:var(--r-md);padding:8px 14px 12px;background:#fff;display:grid;gap:8px}
+
+
+/* 亲密互动 v1.11.0：提起悬空 / 投喂 */
+#pet-stage.lifted{cursor:grabbing}
+#pet-stage.lifted #pet-react{animation:lift-dangle .9s ease-in-out infinite}
+@keyframes lift-dangle{0%,100%{transform:rotate(calc(var(--lift-tilt,0deg) - 4deg)) translateY(-7px) scale(.97,1.04)}50%{transform:rotate(calc(var(--lift-tilt,0deg) + 4deg)) translateY(-11px) scale(.96,1.05)}}
+#pet-stage.lifted #pet-shadow{transform:scale(.62,.7);opacity:.45;transition:transform .25s,opacity .25s}
+#pet-food{position:absolute;left:50%;bottom:34px;z-index:4;font-size:34px;pointer-events:none;transform:translateX(-50%);filter:drop-shadow(0 4px 6px rgba(47,74,56,.3))}
+#pet-food[hidden]{display:none}
+#pet-food.eating{animation:food-eat 2.3s ease-in-out forwards}
+@keyframes food-eat{0%{transform:translate(-50%,16px) scale(.6) rotate(-14deg);opacity:0}16%{transform:translate(-50%,0) scale(1.05) rotate(6deg);opacity:1}34%{transform:translate(-50%,-4px) scale(.88) rotate(-8deg)}52%{transform:translate(-50%,0) scale(.72) rotate(7deg)}70%{transform:translate(-50%,-3px) scale(.5) rotate(-6deg)}88%{transform:translate(-50%,-8px) scale(.3);opacity:1}100%{transform:translate(-50%,-14px) scale(.12);opacity:0}}
+body.no-anim #pet-stage.lifted #pet-react,body.no-anim #pet-food.eating{animation:none!important}
+@media (prefers-reduced-motion:reduce){#pet-stage.lifted #pet-react,#pet-food.eating{animation:none!important}}

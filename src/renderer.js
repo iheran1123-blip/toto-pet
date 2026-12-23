@@ -37,7 +37,7 @@ let walkingUntil = 0;
 /* ============ 功能开关（v1.7.0） ============
    存 settings.features，默认全开；旧 walkEnabled 自动迁移。
    每个开关真正门控对应行为/UI，关掉不演、不显示、不提取。 */
-const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false, animation:true, voice:true, voiceReply:true }; // 赚钱计数、开机自启默认关
+const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false, animation:true, voice:true, voiceReply:true, interact:true }; // 赚钱计数、开机自启默认关
 let featureCache = null;
 function loadFeatures() {
   if (featureCache) return featureCache;
@@ -403,19 +403,44 @@ petEl.addEventListener('pointermove', (e) => {
   if (drag.maxDist <= CLICK_SLOP) return; // 死区内窗口不动，点击不被抖动吃掉
   const dx = e.screenX - drag.x;
   const dy = e.screenY - drag.y;
-  if (dx || dy) { window.petBridge.moveBy(dx, dy); drag.movedWindow = true; }
+  if (dx || dy) {
+    window.petBridge.moveBy(dx, dy); drag.movedWindow = true;
+    // 提起悬空：身体按移动速度倾斜摇晃，像被拎起来四脚垂着（VPet 提起互动）
+    if (featureOn('interact')) {
+      petEl.classList.add('lifted');
+      const tilt = Math.max(-14, Math.min(14, dx * 0.9));
+      petEl.style.setProperty('--lift-tilt', tilt.toFixed(1) + 'deg');
+      if (currentPose !== 'surprised') setPose('surprised');
+      reactionUntil = Date.now() + 1200;
+    }
+  }
   drag.x = e.screenX;
   drag.y = e.screenY;
 });
-function endDrag(e, cancelled) {
+async function endDrag(e, cancelled) {
   if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
   const wasClick = !cancelled && drag.maxDist <= CLICK_SLOP;
+  const wasLifted = drag.movedWindow;
   drag = null;
-  if (wasClick) handlePetClick();
+  petEl.classList.remove('lifted');
+  petEl.style.removeProperty('--lift-tilt');
+  if (wasClick) { handlePetClick(); return; }
+  if (wasLifted && !cancelled) {
+    // 放下：落地压扁回弹；贴近屏幕边就吸附坐好（Desktop Mate 坐窗口边）
+    petEl.classList.remove('tapped'); void petEl.offsetWidth; petEl.classList.add('tapped');
+    setTimeout(() => petEl.classList.remove('tapped'), 340);
+    reactionUntil = Date.now() + 3500;
+    let edge = null;
+    if (featureOn('interact') && window.petBridge.snapEdge) {
+      try { edge = (await window.petBridge.snapEdge()).edge; } catch { /* 忽略 */ }
+    }
+    if (edge) { setPose('sploot'); say(['就坐这儿陪你 🐾', '这个角落归我啦', '坐好啦，板鸭趴～'][Math.floor(Math.random() * 3)], 3000); }
+    else { setPose('happy'); say(['放我下来啦，嘿嘿', '哎哟，落地啦 🐾'][Math.floor(Math.random() * 2)], 2400); }
+  }
 }
 petEl.addEventListener('pointerup', (e) => endDrag(e, false));
 petEl.addEventListener('pointercancel', (e) => endDrag(e, true));
-window.addEventListener('blur', () => { drag = null; }); // 失焦兜底，状态不卡死
+window.addEventListener('blur', () => { drag = null; petEl.classList.remove('lifted'); }); // 失焦兜底，状态不卡死
 /* 点击判定：单击开关面板；连点 toto 本体 5 下（2 秒内）= 敲头 bonk。
    面板关闭时单击延迟 240ms 再开，给连点计数留窗口（点按有压扁反馈，不像没反应）；
    面板打开时单击立刻收起。bonk 冷却不再拦截开面板。 */
@@ -535,7 +560,7 @@ $('cfg-provider').addEventListener('change', (e) => {
   if (!curUrl || isPreset) { $('cfg-baseurl').value = p.baseUrl; $('cfg-model').value = p.model; }
   else $('settings-error').textContent = '你手填的地址和模型我都留着，没乱动 🐾';
 });
-const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', voice:'语音对话', voiceReply:'朗读回复' };
+const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', voice:'语音对话', voiceReply:'朗读回复', interact:'亲密互动' };
 document.querySelectorAll('[data-feature]').forEach((el) => {
   el.addEventListener('change', async (e) => {
     const name = e.target.dataset.feature; const on = e.target.checked;
@@ -1366,7 +1391,8 @@ document.querySelectorAll('#quick button').forEach((btn) => {
   btn.addEventListener('click', () => {
     const kind = btn.dataset.quick;
     const input = $('chat-input');
-    if (kind === 'search') { input.value = '搜索 '; input.focus(); }
+    if (kind === 'feed') feedToto();
+    else if (kind === 'search') { input.value = '搜索 '; input.focus(); }
     else if (kind === 'clip-summary') clipboardToAI('总结');
     else if (kind === 'clip-translate') clipboardToAI('翻译');
     else if (kind === 'remind') { input.value = '提醒我30分钟后'; input.focus(); }
@@ -1806,4 +1832,76 @@ function speakReply(text) {
   u.rate = 1.05;
   u.pitch = 1.15;
   speechSynthesis.speak(u);
+}
+
+
+/* ============ 亲密互动 v1.11.0（学 Desktop Mate / VPet / Shimeji） ============
+   摸头：鼠标在 toto 头顶来回抚摸 -> 开心->比心；
+   提起：拖动时悬空倾斜（见 pointermove），放下回弹、靠边吸附坐好；
+   视线：光标方向驱动轻微探头倾斜（主进程 pet:cursor，不记轨迹）；
+   投喂：🍖 按钮 -> 闻闻 -> 吧唧吧唧吃 -> 比心，饱腹计数存本机。
+   全部受「亲密互动」开关门控；原有柯基动作（嗅闻/挠耳/伸懒腰/板鸭趴/打滚/哈欠）不变。 */
+let patStroke = 0, patLastX = null, patLastDir = 0, patUntil = 0, lastPatAt = 0;
+petEl.addEventListener('pointermove', (e) => {
+  if (drag || e.buttons !== 0 || panelOpen || !featureOn('interact')) return;
+  const r = petEl.getBoundingClientRect();
+  const relY = (e.clientY - r.top) / r.height;
+  if (relY > 0.48) { patLastX = null; return; } // 只认头顶区域
+  if (patLastX !== null) {
+    const dx = e.clientX - patLastX;
+    const dir = Math.sign(dx);
+    if (Math.abs(dx) > 2 && dir !== 0) {
+      patStroke += Math.abs(dx);
+      if (patLastDir !== 0 && dir !== patLastDir) patStroke += 14; // 来回抚摸加分
+      patLastDir = dir;
+    }
+  }
+  patLastX = e.clientX;
+  const now = Date.now();
+  if (patStroke > 90 && now - lastPatAt > 5000 && now >= patUntil) {
+    patStroke = 0; lastPatAt = now; patUntil = now + 4200;
+    reactionUntil = Math.max(reactionUntil, patUntil);
+    sleeping = false;
+    setPose('happy');
+    say(['嘤嘤…摸头好舒服 🥺', '嘿嘿，再摸摸～', '耳朵都要化啦 ✨'][Math.floor(Math.random() * 3)], 3000);
+    setTimeout(() => { if (!panelOpen && !drag) setPose('heart'); }, 1500);
+  }
+});
+petEl.addEventListener('pointerleave', () => { patLastX = null; patStroke = Math.max(0, patStroke - 40); });
+
+if (window.petBridge && window.petBridge.onCursor) {
+  window.petBridge.onCursor(({ dx, dy }) => {
+    if (!featureOn('interact') || drag || panelOpen || sleeping) {
+      petEl.style.setProperty('--gaze-x', '0px'); petEl.style.setProperty('--gaze-y', '0px'); petEl.style.setProperty('--gaze-r', '0deg');
+      return;
+    }
+    petEl.style.setProperty('--gaze-x', (dx * 7).toFixed(1) + 'px');
+    petEl.style.setProperty('--gaze-y', (dy * 4).toFixed(1) + 'px');
+    petEl.style.setProperty('--gaze-r', (dx * 3.2).toFixed(2) + 'deg');
+  });
+}
+
+let feedingUntil = 0;
+function feedToto() {
+  if (!featureOn('interact')) { addMsg('sys', '「亲密互动」关着呢，设置里打开我就能吃零食啦 🍖'); return; }
+  const now = Date.now();
+  if (now < feedingUntil) { say('嘴里还有呢，嚼嚼嚼…', 2000); return; }
+  feedingUntil = now + 5200;
+  reactionUntil = Math.max(reactionUntil, feedingUntil);
+  sleeping = false;
+  let fed = 0;
+  try { fed = Number(localStorage.getItem('toto-fed-count')) || 0; } catch {}
+  fed += 1;
+  try { localStorage.setItem('toto-fed-count', String(fed)); } catch {}
+  const food = document.getElementById('pet-food');
+  setPose('sniff'); say('嗯？什么好吃的…闻闻 👀', 2200);
+  setTimeout(() => {
+    setPose('happy'); say('吧唧吧唧…好吃！🍖', 2600);
+    if (food) { food.hidden = false; food.classList.remove('eating'); void food.offsetWidth; food.classList.add('eating'); }
+  }, 1400);
+  setTimeout(() => {
+    if (food) { food.hidden = true; food.classList.remove('eating'); }
+    if (!panelOpen && !drag) setPose('heart');
+    say(fed % 10 === 0 ? '第 ' + fed + ' 块零食！肚子圆圆啦 💗' : ['谢谢投喂，嘤嘤 💗', '吃饱啦，陪你干活！', '嘿嘿，你对我真好 🐾'][Math.floor(Math.random() * 3)], 3200);
+  }, 3800);
 }

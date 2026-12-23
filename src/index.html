@@ -47,6 +47,7 @@
           <label class="switch-row"><span>开机自启<small>打开电脑 toto 就自己跑出来陪你（默认关）</small></span><input type="checkbox" class="switch" data-feature="autoStart"></label>
           <label class="switch-row"><span>动画效果<small>呼吸、迈步、打字等活灵活现的小动作；关掉就安安静静</small></span><input type="checkbox" class="switch" data-feature="animation" checked></label>
           <label class="switch-row"><span>语音对话<small>按住输入框旁的 🎤 说话，松开我就听懂啦（要麦克风权限）</small></span><input type="checkbox" class="switch" data-feature="voice" checked></label>
+          <label class="switch-row"><span>亲密互动<small>摸头、提起、视线跟随、喂零食、靠边坐好</small></span><input type="checkbox" class="switch" data-feature="interact" checked></label>
           <label class="switch-row"><span>朗读回复<small>你用语音问我时，我把回复念出来给你听</small></span><input type="checkbox" class="switch" data-feature="voiceReply" checked></label>
         </fieldset>
         <fieldset id="stt-settings">
@@ -82,6 +83,7 @@
       </div>
       <div id="messages"></div>
       <div id="quick">
+        <button data-quick="feed">🍖 喂零食</button>
         <button data-quick="search">🔍 搜索</button>
         <button data-quick="clip-summary">📋 总结剪贴板</button>
         <button data-quick="clip-translate">🌐 翻译剪贴板</button>
@@ -157,6 +159,7 @@
             <img class="pet-layer" id="pet-layer-b" src="../assets/toto-wave.png" alt="" aria-hidden="true" draggable="false">
           </div>
         </div>
+        <div id="pet-food" aria-hidden="true" hidden>🍖</div>
         <div id="pet-zzz" aria-hidden="true"><span>z</span><span>Z</span><span>Z</span></div>
         <div id="pet-hearts" aria-hidden="true"><span>💗</span><span>💛</span><span>💗</span></div>
       </div>
