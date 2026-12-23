@@ -411,7 +411,7 @@ petEl.addEventListener('pointermove', (e) => {
   const dy = e.screenY - drag.y;
   if (dx || dy) {
     window.petBridge.moveBy(dx, dy); drag.movedWindow = true;
-    // 提起悬空：身体按移动速度倾斜摇晃，像被拎起来四脚垂着（VPet 提起互动）
+    // 提起悬空：身体按移动速度倾斜摇晃，像被拎起来四脚垂着
     if (featureOn('interact')) {
       petEl.classList.add('lifted');
       const tilt = Math.max(-14, Math.min(14, dx * 0.9));
@@ -431,7 +431,7 @@ async function endDrag(e, cancelled) {
   const wasLifted = drag.movedWindow;
   const samples = drag.samples || [];
   drag = null;
-  // 甩抛：松手速度够快就飞出去（大肥鱼拖拽甩抛），慢放下走原来的落地逻辑
+  // 甩抛：松手速度够快就飞出去，慢放下走原来的落地逻辑
   if (!wasClick && wasLifted && !cancelled && featureOn('fling') && samples.length >= 2 && typeof flingPet === 'function') {
     const a = samples[0], b = samples[samples.length - 1];
     const dt = Math.max(16, b.t - a.t) / 1000;
@@ -442,7 +442,7 @@ async function endDrag(e, cancelled) {
   petEl.style.removeProperty('--lift-tilt');
   if (wasClick) { handlePetClick(); return; }
   if (wasLifted && !cancelled) {
-    // 放下：落地压扁回弹；贴近屏幕边就吸附坐好（Desktop Mate 坐窗口边）
+    // 放下：落地压扁回弹；贴近屏幕边就吸附坐好
     petEl.classList.remove('tapped'); void petEl.offsetWidth; petEl.classList.add('tapped');
     setTimeout(() => petEl.classList.remove('tapped'), 340);
     reactionUntil = Date.now() + 3500;
@@ -1865,7 +1865,7 @@ function speakReply(text) {
 }
 
 
-/* ============ 亲密互动 v1.11.0（学 Desktop Mate / VPet / Shimeji） ============
+/* ============ 亲密互动 v1.11.0 ============
    摸头：鼠标在 toto 头顶来回抚摸 -> 开心->比心；
    提起：拖动时悬空倾斜（见 pointermove），放下回弹、靠边吸附坐好；
    视线：光标方向驱动轻微探头倾斜（主进程 pet:cursor，不记轨迹）；
@@ -2003,10 +2003,10 @@ function toggleWorkMode() {
 }
 updateWorkButton();
 
-/* ============ v1.13.0 学大肥鱼（DeepSeek 蓝鲸娘桌宠）============
+/* ============ v1.13.0 toto 新玩法 ============
    对应到 toto：拖拽甩抛物理 / 右键点播动作 / 本地碎碎念 /
    DDL 便签 / 工作状态联动 / WASD 控制（奔跑+摔倒）/ 扔饭(扔零食)。
-   全部有独立开关；台词本地生成不联网；不抄素材，只学玩法。 */
+   全部有独立开关；台词本地生成不联网。 */
 
 /* ---- 甩抛物理：松手速度 -> 重力+撞边反弹+落地压扁，偶尔摔个屁墩 ---- */
 let flingAnim = null;
