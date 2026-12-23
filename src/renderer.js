@@ -449,7 +449,10 @@ async function togglePanel(open) {
   }
 }
 document.getElementById('btn-collapse').addEventListener('click', () => togglePanel(false));
-document.getElementById('btn-quit').addEventListener('click', () => window.petBridge.quit());
+// 退出只放在设置底部（宠物身上/面板角落没有 ✕），点击先确认，防误触
+document.getElementById('btn-quit').addEventListener('click', () => {
+  if (window.confirm('真的要让 toto 先回家吗？\n退出后点程序图标就能把我叫回来 🐾')) window.petBridge.quit();
+});
 
 /* ============ 设置（localStorage，只存本机） ============ */
 const PRESETS = {

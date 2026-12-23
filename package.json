@@ -63,7 +63,7 @@
     "release:mac": "electron-builder --mac --publish always",
     "release:win": "electron-builder --win --publish always"
   },
-  "version": "1.9.0",
+  "version": "1.9.1",
   "optionalDependencies": {
     "uiohook-napi": "^1.5.4"
   },

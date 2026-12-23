@@ -256,3 +256,8 @@ input.switch:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 #earn-coins{position:absolute;left:0;bottom:96px;width:90px;height:0;z-index:5;pointer-events:none}
 .earn-coin{position:absolute;bottom:0;font-size:15px;font-weight:700;color:#b8860b;text-shadow:0 1px 0 #fff3c4;animation:coin-pop 1.45s ease-out forwards;white-space:nowrap}
 @keyframes coin-pop{0%{transform:translateY(0) scale(.6);opacity:0}18%{opacity:1;transform:translateY(-16px) scale(1.12)}100%{transform:translateY(-64px) scale(1);opacity:0}}
+
+/* v1.9.1 退出按钮：只在设置底部，无角落 ✕ */
+.quit-row{border-top:1px dashed var(--line);padding-top:12px}
+button.danger-ghost{border-color:#f0d2cc;color:var(--danger);background:#fff}
+button.danger-ghost:hover{background:#fdf0ee;border-color:#e5b3ab}
