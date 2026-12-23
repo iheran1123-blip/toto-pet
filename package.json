@@ -18,7 +18,10 @@
       "target": [
         "dmg",
         "zip"
-      ]
+      ],
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "toto 需要用麦克风听你说话，才能语音对话。只在你按住说话按钮时录音。"
+      }
     },
     "productName": "Toto桌宠",
     "asarUnpack": [
@@ -63,7 +66,7 @@
     "release:mac": "electron-builder --mac --publish always",
     "release:win": "electron-builder --win --publish always"
   },
-  "version": "1.9.1",
+  "version": "1.10.0",
   "optionalDependencies": {
     "uiohook-napi": "^1.5.4"
   },

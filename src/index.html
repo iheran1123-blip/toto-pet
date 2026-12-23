@@ -46,6 +46,18 @@
           <label class="switch-row"><span>赚钱计数<small>上班时小木牌实时显示赚了多少钱</small></span><input type="checkbox" class="switch" data-feature="earnings"></label>
           <label class="switch-row"><span>开机自启<small>打开电脑 toto 就自己跑出来陪你（默认关）</small></span><input type="checkbox" class="switch" data-feature="autoStart"></label>
           <label class="switch-row"><span>动画效果<small>呼吸、迈步、打字等活灵活现的小动作；关掉就安安静静</small></span><input type="checkbox" class="switch" data-feature="animation" checked></label>
+          <label class="switch-row"><span>语音对话<small>按住输入框旁的 🎤 说话，松开我就听懂啦（要麦克风权限）</small></span><input type="checkbox" class="switch" data-feature="voice" checked></label>
+          <label class="switch-row"><span>朗读回复<small>你用语音问我时，我把回复念出来给你听</small></span><input type="checkbox" class="switch" data-feature="voiceReply" checked></label>
+        </fieldset>
+        <fieldset id="stt-settings">
+          <legend>🎤 语音识别（可选）</legend>
+          <label>Whisper 接口地址（OpenAI 兼容，留空则按服务商推断）
+            <input id="cfg-stt-url" type="text" spellcheck="false" placeholder="https://api.openai.com/v1/audio/transcriptions">
+          </label>
+          <label>语音模型
+            <input id="cfg-stt-model" type="text" spellcheck="false" placeholder="whisper-1">
+          </label>
+          <p class="hint">我先试系统自带的语音识别；用不了时录音发到这个接口转文字（用上面同一个 API Key）。DeepSeek 没有语音接口，要用语音请填 OpenAI 等兼容 Whisper 的接口。录音只在你按住 🎤 时才录，松开就停。</p>
         </fieldset>
         <fieldset id="earnings-settings">
           <legend>💰 赚钱计数（只存本机，不上传）</legend>
@@ -117,8 +129,10 @@
         </div>
       </div>
       </div>
+      <div id="voice-status" class="hint" hidden></div>
       <form id="chat-form">
-        <input id="chat-input" type="text" placeholder="跟我说说话，或试试：打开微信 / 搜索柯基 / 提醒我10分钟后喝水" autocomplete="off">
+        <button id="btn-mic" type="button" title="按住说话，松开发送" aria-label="按住说话，松开发送">🎤</button>
+        <input id="chat-input" type="text" placeholder="跟我说说话，或按住 🎤 直接说" autocomplete="off">
         <button id="btn-send" type="submit" class="primary">发送</button>
       </form>
     </section>

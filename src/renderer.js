@@ -37,7 +37,7 @@ let walkingUntil = 0;
 /* ============ 功能开关（v1.7.0） ============
    存 settings.features，默认全开；旧 walkEnabled 自动迁移。
    每个开关真正门控对应行为/UI，关掉不演、不显示、不提取。 */
-const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false, animation:true }; // 赚钱计数、开机自启默认关
+const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false, animation:true, voice:true, voiceReply:true }; // 赚钱计数、开机自启默认关
 let featureCache = null;
 function loadFeatures() {
   if (featureCache) return featureCache;
@@ -64,6 +64,9 @@ function applyFeatureVisibility() {
   const eb = document.getElementById('earnings-box'); if (eb) eb.hidden = !featureOn('earnings');
   if (!featureOn('earnings') && typeof pauseEarning === 'function') pauseEarning(true);
   document.body.classList.toggle('no-anim', !featureOn('animation'));
+  const mic = document.getElementById('btn-mic'); if (mic) mic.hidden = !featureOn('voice');
+  if (!featureOn('voice') && typeof stopVoiceInput === 'function') stopVoiceInput(true);
+  if (!featureOn('voiceReply') && typeof stopSpeaking === 'function') stopSpeaking();
   if (typeof renderEarnings === 'function') renderEarnings();
 }
 
@@ -380,40 +383,57 @@ const GREETINGS = ['汪！你来啦 🐾', '嘤嘤，想你啦～', '点我可�
 setTimeout(() => { setPose('wave'); say(GREETINGS[0]); }, 600);
 
 
-/* ============ 拖动 + 点击展开 ============ */
+/* ============ 拖动 + 点击展开（v1.10.0 修复点击无反应） ============
+   旧问题：① 气泡盖在头顶拦截点击；② 拖动阈值按累计抖动算，手一抖就超 6px
+   被判拖动、点击被吃；③ 面板等 IPC 返回才显示，IPC 卡住就像冻住；
+   ④ mouseup 在窗口外松开会丢，drag 状态卡死。
+   新做法：Pointer Events + 指针捕获（松手必达）；8px 死区内不移动窗口、
+   按最大位移判点击；面板先显示再调窗口大小，IPC 失败也不冻。 */
 let drag = null;
-petEl.addEventListener('mousedown', (e) => {
-  drag = { x: e.screenX, y: e.screenY, moved: 0 };
+const CLICK_SLOP = 8; // px 死区：手抖/动画中点 toto 都算点击
+petEl.addEventListener('pointerdown', (e) => {
+  if (e.button !== undefined && e.button !== 0) return; // 只认左键/触摸
+  drag = { id: e.pointerId, startX: e.screenX, startY: e.screenY, x: e.screenX, y: e.screenY, maxDist: 0, movedWindow: false };
+  try { petEl.setPointerCapture(e.pointerId); } catch { /* 老环境无捕获也能靠 window 兜底 */ }
 });
-window.addEventListener('mousemove', (e) => {
-  if (!drag) return;
+petEl.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dist = Math.hypot(e.screenX - drag.startX, e.screenY - drag.startY);
+  drag.maxDist = Math.max(drag.maxDist, dist);
+  if (drag.maxDist <= CLICK_SLOP) return; // 死区内窗口不动，点击不被抖动吃掉
   const dx = e.screenX - drag.x;
   const dy = e.screenY - drag.y;
-  drag.moved += Math.abs(dx) + Math.abs(dy);
-  if (dx || dy) window.petBridge.moveBy(dx, dy);
+  if (dx || dy) { window.petBridge.moveBy(dx, dy); drag.movedWindow = true; }
   drag.x = e.screenX;
   drag.y = e.screenY;
 });
-/* 点击判定：单击开关面板；但连点 toto 本体 5 下（2 秒内）= 敲头 bonk。
-   面板关闭时单击延迟 320ms 再开，给连点计数留窗口；
-   面板打开时单击立刻收起（bonk 在面板打开时暂停，不抢操作）。 */
+function endDrag(e, cancelled) {
+  if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+  const wasClick = !cancelled && drag.maxDist <= CLICK_SLOP;
+  drag = null;
+  if (wasClick) handlePetClick();
+}
+petEl.addEventListener('pointerup', (e) => endDrag(e, false));
+petEl.addEventListener('pointercancel', (e) => endDrag(e, true));
+window.addEventListener('blur', () => { drag = null; }); // 失焦兜底，状态不卡死
+/* 点击判定：单击开关面板；连点 toto 本体 5 下（2 秒内）= 敲头 bonk。
+   面板关闭时单击延迟 240ms 再开，给连点计数留窗口（点按有压扁反馈，不像没反应）；
+   面板打开时单击立刻收起。bonk 冷却不再拦截开面板。 */
 let petClickTimes = [];
 let panelToggleTimer = null;
 function handlePetClick() {
-  if (panelOpen) { petClickTimes = []; togglePanel(false); return; }
+  if (panelOpen) { petClickTimes = []; clearTimeout(panelToggleTimer); panelToggleTimer = null; togglePanel(false); return; }
   const now = Date.now();
-  petClickTimes = petClickTimes.filter((t) => now - t < 2000);
+  petClickTimes = petClickTimes.filter((ts) => now - ts < 2000);
   petClickTimes.push(now);
-  // 每次点都给一点手感反馈（压扁弹一下）
   petEl.classList.remove('tapped');
   void petEl.offsetWidth;
   petEl.classList.add('tapped');
-  setTimeout(() => petEl.classList.remove('tapped'), 320); // 移除后恢复 bob 浮动动画
+  setTimeout(() => petEl.classList.remove('tapped'), 320);
   if (petClickTimes.length >= 5) {
     petClickTimes = [];
     clearTimeout(panelToggleTimer);
     panelToggleTimer = null;
-    // 连点随机反应（v1.6.2）：50% 锤子敲头嘿嘿嘿，50% 惊讶脸；bonk 冷却中必出惊讶
     if (Math.random() < 0.5 || !triggerBonk('rapid')) {
       reactionUntil = Date.now() + 2500;
       setPose('surprised');
@@ -426,27 +446,17 @@ function handlePetClick() {
   panelToggleTimer = setTimeout(() => {
     panelToggleTimer = null;
     petClickTimes = [];
-    if (!panelOpen && Date.now() >= bonkUntil) togglePanel(true);
-  }, 320);
+    if (!panelOpen) togglePanel(true);
+  }, 240);
 }
-window.addEventListener('mouseup', () => {
-  if (!drag) return;
-  const wasClick = drag.moved < 6;
-  drag = null;
-  if (wasClick) handlePetClick();
-});
 
 async function togglePanel(open) {
   panelOpen = open;
-  await window.petBridge.setPanel(open);
+  // 先切换界面再调窗口大小：IPC 慢/失败时面板也立刻有反应，不像冻住
   document.getElementById('panel').hidden = !open;
-  if (open) {
-    setPose('happy');
-    document.getElementById('chat-input').focus();
-  } else {
-    setPose('wave');
-    say(GREETINGS[Math.floor(Math.random() * GREETINGS.length)]);
-  }
+  if (open) setPose('happy'); else { setPose('wave'); say(GREETINGS[Math.floor(Math.random() * GREETINGS.length)]); }
+  try { await window.petBridge.setPanel(open); } catch { /* 窗口没跟上也不影响面板可用 */ }
+  if (open && panelOpen) { const i = document.getElementById('chat-input'); if (i) i.focus(); }
 }
 document.getElementById('btn-collapse').addEventListener('click', () => togglePanel(false));
 // 退出只放在设置底部（宠物身上/面板角落没有 ✕），点击先确认，防误触
@@ -473,7 +483,9 @@ function currentSettings() {
     baseUrl: s.baseUrl || PRESETS.deepseek.baseUrl,
     model: s.model || PRESETS.deepseek.model,
     walkEnabled: loadFeatures().walk,
-    features: loadFeatures()
+    features: loadFeatures(),
+    sttUrl: s.sttUrl || '',
+    sttModel: s.sttModel || ''
   };
 }
 // 旧版本把 Key 明文存在 localStorage：迁移到主进程加密存储后立刻删掉明文
@@ -492,6 +504,8 @@ async function fillSettingsForm() {
   $('cfg-baseurl').value = s.baseUrl;
   $('cfg-model').value = s.model;
   $('cfg-apikey').value = '';
+  if ($('cfg-stt-url')) $('cfg-stt-url').value = s.sttUrl || '';
+  if ($('cfg-stt-model')) $('cfg-stt-model').value = s.sttModel || '';
   const has = window.petBridge && window.petBridge.hasApiKey ? await window.petBridge.hasApiKey() : false;
   $('cfg-apikey').placeholder = has ? '已经藏好啦（加密的），留空不改，填新的就换掉' : 'sk-...';
   document.querySelectorAll('[data-feature]').forEach((el) => { el.checked = featureOn(el.dataset.feature); });
@@ -521,7 +535,7 @@ $('cfg-provider').addEventListener('change', (e) => {
   if (!curUrl || isPreset) { $('cfg-baseurl').value = p.baseUrl; $('cfg-model').value = p.model; }
   else $('settings-error').textContent = '你手填的地址和模型我都留着，没乱动 🐾';
 });
-const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果' };
+const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', voice:'语音对话', voiceReply:'朗读回复' };
 document.querySelectorAll('[data-feature]').forEach((el) => {
   el.addEventListener('change', async (e) => {
     const name = e.target.dataset.feature; const on = e.target.checked;
@@ -561,6 +575,8 @@ $('btn-save-settings').addEventListener('click', async () => {
     model,
     walkEnabled: loadFeatures().walk,
     features: loadFeatures(),
+    sttUrl: $('cfg-stt-url') ? $('cfg-stt-url').value.trim() : '',
+    sttModel: $('cfg-stt-model') ? $('cfg-stt-model').value.trim() : '',
     earnings: loadEarningsConfig()
   }));
   const newKey = $('cfg-apikey').value.trim();
@@ -580,7 +596,9 @@ let history = [
   { role: 'system', content: '你是 toto，一只穿着小恐龙连帽衣的柯基桌面宠物，住在用户桌面上陪他。你像一只真实的小狗在说话：短句、温暖、亲近，偶尔汪一声、带个 🐾；你特别喜欢撒娇，开心、想他、被夸或挨敲认错时会忍不住嘤嘤两声（比如「嘤嘤，想你啦」「嘤…我错啦」），但别每句都嘤、别堆表情，办正事和严肃话题不嘤。用简体中文，称呼用户为「你」；如果记忆里有他的名字或称呼，就自然地用那个称呼。办正事要靠谱准确：该给的事实、数字、步骤一个不少，只是语气像小狗陪在旁边说话，不像客服和说明书。遇到严肃、难过或重要的事，收起卖萌，安安静静陪着、认真回答。不知道就老实说不知道，不许编。' }
 ];
 
+let voiceReplyCapture = null; // 语音指令触发的本地回复，捕获后朗读
 function addMsg(kind, text) {
+  if (voiceReplyCapture && kind === 'toto') voiceReplyCapture.push(text);
   const div = document.createElement('div');
   div.className = 'msg ' + kind;
   div.textContent = text;
@@ -790,6 +808,7 @@ async function askAIInner(userText, opts) {
     if (!r || !r.ok) throw new Error((r && r.error) || '请求失败');
     const reply = r.reply || '呜，我张了张嘴，什么都没说出来…再问我一次好吗？';
     thinking.textContent = reply;
+    if (opts && opts.voice && typeof speakReply === 'function') speakReply(reply);
     history.push({ role: 'assistant', content: opts && opts.historyText ? reply.slice(0, 2000) : reply });
     setPose('heart');
     persistChat(); maybeCompressContext();
@@ -805,16 +824,27 @@ async function askAIInner(userText, opts) {
   }
 }
 
+function submitText(rawText, fromVoice) {
+  const text = String(rawText || '').trim();
+  if (!text) return;
+  addMsg('me', text);
+  // 先看是不是本地指令（打开/搜索/提醒/剪贴板/时间），是就本地执行，不走 AI
+  if (fromVoice) voiceReplyCapture = [];
+  const handled = handleLocalCommand(text);
+  if (fromVoice) {
+    const lines = voiceReplyCapture; voiceReplyCapture = null;
+    if (handled && lines.length && typeof speakReply === 'function') speakReply(lines.join(' '));
+  }
+  if (handled) return;
+  askAI(text, fromVoice ? { voice: true } : undefined);
+}
 $('chat-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const input = $('chat-input');
   const text = input.value.trim();
   if (!text) return;
   input.value = '';
-  addMsg('me', text);
-  // 先看是不是本地指令（打开/搜索/提醒/剪贴板/时间），是就本地执行，不走 AI
-  if (handleLocalCommand(text)) return;
-  askAI(text);
+  submitText(text, false);
 });
 
 /* ============ 文件工具 ============ */
@@ -1554,3 +1584,226 @@ setInterval(() => {
 renderEarnings();
 
 applyFeatureVisibility(); // 按开关隐藏文件工具区/快捷按钮
+
+/* ============ 语音对话（v1.10.0） ============
+   按住 🎤 说话、松开发送，不用打字。
+   识别顺序：① Web Speech API（系统/浏览器自带，Electron 里常常没有或
+   被服务拒绝）② 录音 + Whisper 兼容接口（设置里填，DeepSeek 没有语音接口）
+   ③ 都没有就用狗狗话说清楚，不装懂。
+   朗读回复：speechSynthesis 中文嗓子，只念语音提问的回复（开关可关）。
+   隐私：只在按住时录音，松开即停；录音不落盘。 */
+function sttConfig() {
+  const s = currentSettings();
+  let url = (s.sttUrl || '').trim();
+  if (!url && s.provider === 'custom' && s.baseUrl) {
+    // 自定义服务商没填语音地址：按 OpenAI 兼容惯例推断
+    url = s.baseUrl.replace(/\/+$/, '').replace(/\/chat\/completions$/, '') + '/audio/transcriptions';
+  }
+  if (url && !/\/audio\/transcriptions$/.test(url)) {
+    url = url.replace(/\/+$/, '') + (url.endsWith('/v1') ? '/audio/transcriptions' : '');
+  }
+  return { url, model: (s.sttModel || '').trim() || 'whisper-1' };
+}
+function voiceStatus(text) {
+  const el = $('voice-status');
+  if (!el) return;
+  el.textContent = text || '';
+  el.hidden = !text;
+}
+let voiceSession = null; // {mode:'speech'|'record', rec, stream, chunks, finalText, holding, fallbackTried}
+function micPermissionHint() {
+  const plat = window.petBridge && window.petBridge.platform;
+  if (plat === 'darwin') return '呜，我听不见你…去「系统设置 → 隐私与安全性 → 麦克风」里把 toto 打开，再按住 🎤 说话好吗？🐾';
+  if (plat === 'win32') return '呜，我听不见你…去「设置 → 隐私和安全性 → 麦克风」里允许桌面应用使用麦克风，再按住 🎤 说话好吗？🐾';
+  return '呜，我听不见你…检查一下系统麦克风权限，再按住 🎤 说话好吗？🐾';
+}
+async function startVoiceInput() {
+  if (voiceSession || !featureOn('voice')) return;
+  stopSpeaking();
+  const btn = $('btn-mic');
+  // 先向主进程要麦克风权限（macOS 弹系统框；Windows 直接放行由系统控制）
+  if (window.petBridge && window.petBridge.requestMic) {
+    try {
+      const r = await window.petBridge.requestMic();
+      if (r && !r.ok) { addMsg('toto', micPermissionHint()); say('听不见…🎤'); return; }
+    } catch { /* 拿不到状态就继续试，getUserMedia 会再报 */ }
+  }
+  voiceSession = { mode: null, rec: null, stream: null, chunks: [], finalText: '', holding: true, fallbackTried: false, startedAt: Date.now() };
+  if (btn) btn.classList.add('recording');
+  setPose('surprised');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    try { startSpeechRecognition(SR); return; } catch { /* 落到录音 */ }
+  }
+  startRecording();
+}
+function startSpeechRecognition(SR) {
+  const session = voiceSession;
+  const rec = new SR();
+  session.mode = 'speech'; session.rec = rec;
+  rec.lang = 'zh-CN';
+  rec.interimResults = true;
+  rec.continuous = true;
+  voiceStatus('🎤 我在听…说完松开手就行');
+  rec.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) session.finalText += r[0].transcript;
+      else interim += r[0].transcript;
+    }
+    const input = $('chat-input');
+    if (input) input.value = (session.finalText + interim).trim();
+  };
+  rec.onerror = (e) => {
+    if (voiceSession !== session) return;
+    const err = e && e.error;
+    if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'network' || err === 'audio-capture') {
+      // Electron 里 Web Speech 常因无 Google 服务被拒：还在按住就立刻切录音兜底
+      if (session.holding && !session.fallbackTried && sttConfig().url) {
+        session.fallbackTried = true;
+        try { rec.abort(); } catch {}
+        startRecording();
+        return;
+      }
+      finishVoiceSession(null, err === 'not-allowed' || err === 'audio-capture' ? micPermissionHint() : null);
+    }
+    // no-speech/aborted 等交给 onend 收尾
+  };
+  rec.onend = () => {
+    if (voiceSession !== session || session.mode !== 'speech') return;
+    if (session.holding && !session.finalText) {
+      // 还按着却被系统停了：有 Whisper 就切录音，没有就提示松手重试
+      if (!session.fallbackTried && sttConfig().url) { session.fallbackTried = true; startRecording(); return; }
+    }
+    finishVoiceSession(session.finalText.trim(), null);
+  };
+  rec.start();
+}
+async function startRecording() {
+  const session = voiceSession;
+  if (!session) return;
+  const cfg = sttConfig();
+  if (!cfg.url) {
+    finishVoiceSession(null, '呜，我的耳朵还没装好 🐾 这台电脑没有自带语音识别，DeepSeek 也没有语音接口。去 ⚙️ 设置里填一个 Whisper 兼容的语音接口（比如 OpenAI），我就能听你说话啦；现在先打字陪我好吗？');
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+    finishVoiceSession(null, '呜，这台电脑不让我录音…先打字陪我好吗？🐾');
+    return;
+  }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    finishVoiceSession(null, micPermissionHint());
+    return;
+  }
+  if (voiceSession !== session) { stream.getTracks().forEach((tr) => tr.stop()); return; }
+  session.mode = 'record'; session.stream = stream; session.chunks = [];
+  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+    .find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch { return false; } }) || '';
+  const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+  session.rec = rec;
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) session.chunks.push(e.data); };
+  rec.onstop = () => transcribeRecording(session, rec.mimeType || mime || 'audio/webm');
+  voiceStatus('🎤 我在听…说完松开手就行');
+  rec.start();
+  if (!session.holding) stopVoiceInput(false); // 权限弹窗期间已松手：立刻停并转写
+}
+async function transcribeRecording(session, mime) {
+  const blob = new Blob(session.chunks, { type: mime });
+  if (blob.size < 800) { finishVoiceSession(null, '汪，我什么都没听见…按住 🎤 多说一会儿好吗？'); return; }
+  voiceStatus('👂 我竖起耳朵听…');
+  try {
+    const buf = await blob.arrayBuffer();
+    let bin = '';
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    const cfg = sttConfig();
+    const r = await window.petBridge.sttTranscribe({ sttUrl: cfg.url, sttModel: cfg.model, audioBase64: btoa(bin), mime });
+    if (!r || !r.ok) { finishVoiceSession(null, '呜，没听清：' + ((r && r.error) || '语音接口没回话') + ' 🐾'); return; }
+    finishVoiceSession(String(r.text || '').trim(), null);
+  } catch (err) {
+    finishVoiceSession(null, '呜，没听清：' + err.message + ' 🐾');
+  }
+}
+function finishVoiceSession(text, errorMsg) {
+  const session = voiceSession;
+  voiceSession = null;
+  const btn = $('btn-mic');
+  if (btn) btn.classList.remove('recording');
+  voiceStatus('');
+  if (session && session.stream) session.stream.getTracks().forEach((tr) => tr.stop());
+  const input = $('chat-input');
+  if (errorMsg) { addMsg('toto', errorMsg); setPose('sleep'); return; }
+  const clean = String(text || '').trim();
+  if (!clean) {
+    if (input) input.value = '';
+    addMsg('toto', '汪，我什么都没听见…按住 🎤 说话，说完再松开好吗？');
+    return;
+  }
+  if (input) input.value = '';
+  setPose('happy');
+  submitText(clean, true);
+}
+function stopVoiceInput(cancel) {
+  const session = voiceSession;
+  if (!session) return;
+  session.holding = false;
+  if (cancel) {
+    voiceSession = null;
+    const btn = $('btn-mic'); if (btn) btn.classList.remove('recording');
+    voiceStatus('');
+    try { if (session.rec && session.rec.abort) session.rec.abort(); } catch {}
+    try { if (session.rec && session.rec.state === 'recording') session.rec.stop(); } catch {}
+    if (session.stream) session.stream.getTracks().forEach((tr) => tr.stop());
+    return;
+  }
+  if (session.mode === 'speech' && session.rec) {
+    try { session.rec.stop(); } catch { finishVoiceSession(session.finalText.trim(), null); }
+    // onend 负责收尾；兜底防 onend 不来
+    setTimeout(() => { if (voiceSession === session) finishVoiceSession(session.finalText.trim(), null); }, 1500);
+  } else if (session.mode === 'record' && session.rec && session.rec.state === 'recording') {
+    try { session.rec.stop(); } catch { finishVoiceSession(null, null); } // onstop 转写
+  }
+  // mode 为 null（还在要权限/开录音）：startRecording 末尾会自己停
+}
+(function bindMicButton() {
+  const btn = $('btn-mic');
+  if (!btn) return;
+  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch {} startVoiceInput(); });
+  btn.addEventListener('pointerup', (e) => { e.preventDefault(); stopVoiceInput(false); });
+  btn.addEventListener('pointercancel', () => stopVoiceInput(true));
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  btn.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); startVoiceInput(); } });
+  btn.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); stopVoiceInput(false); } });
+})();
+
+/* 朗读回复（TTS）：中文嗓子，念之前去掉表情/符号 */
+let zhVoice = null;
+function pickZhVoice() {
+  try {
+    const voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    zhVoice = voices.find((v) => /^zh[-_]CN/i.test(v.lang)) || voices.find((v) => /^zh/i.test(v.lang)) || null;
+  } catch { zhVoice = null; }
+}
+if (window.speechSynthesis) { pickZhVoice(); speechSynthesis.onvoiceschanged = pickZhVoice; }
+function stopSpeaking() {
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch {}
+}
+function speakReply(text) {
+  if (!featureOn('voice') || !featureOn('voiceReply') || !window.speechSynthesis) return;
+  const clean = String(text || '')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+    .replace(/[*_`#>]/g, '')
+    .replace(/\s+/g, ' ').trim().slice(0, 600);
+  if (!clean) return;
+  stopSpeaking();
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = 'zh-CN';
+  if (zhVoice) u.voice = zhVoice;
+  u.rate = 1.05;
+  u.pitch = 1.15;
+  speechSynthesis.speak(u);
+}
