@@ -506,6 +506,17 @@ document.getElementById('btn-collapse').addEventListener('click', () => togglePa
 document.getElementById('btn-quit').addEventListener('click', () => {
   if (window.confirm('真的要让 toto 先回家吗？\n退出后点程序图标就能把我叫回来 🐾')) window.petBridge.quit();
 });
+// 一键卸载：主进程再弹一次狗狗话确认（列清要删的位置），确认后清数据+删程序并退出
+document.getElementById('btn-uninstall').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  try {
+    const r = await window.petBridge.uninstall();
+    if (r && r.ok) { say('呜…我走啦，要想我哦 🥺🐾', 4000); addMsg('sys', 'toto 正在收拾小窝离开…记忆、Key、设置和程序本体都会删干净。以后想我了，去 GitHub 重新下载就能把我接回来 🐾'); }
+    else if (r && r.cancelled) { say('嘤嘤，我就知道你舍不得我 🐾', 3000); btn.disabled = false; }
+    else { addMsg('sys', '呜，卸载没走完：' + ((r && r.error) || '不知道出了啥问题')); btn.disabled = false; }
+  } catch (err) { addMsg('sys', '呜，卸载被绊了一下：' + err.message); btn.disabled = false; }
+});
 
 /* ============ 设置（localStorage，只存本机） ============ */
 const PRESETS = {

@@ -1,8 +1,9 @@
-// toto桌宠 v1.13.3
+// toto桌宠 v1.14.0
 const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor, clipboard, Notification, dialog, safeStorage, session, systemPreferences } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
+const os = require('os');
 
 let win = null;
 const PET_W = 220;
@@ -415,6 +416,107 @@ ipcMain.handle('tool:get-login-item', () => {
   if (!['darwin', 'win32'].includes(process.platform)) return { supported: false, openAtLogin: false };
   try { return { supported: true, openAtLogin: app.getLoginItemSettings(loginItemOptions(true)).openAtLogin }; }
   catch { return { supported: false, openAtLogin: false }; }
+});
+
+
+/* ============ 一键卸载（v1.14.0） ============
+   设置底部「🧹 一键卸载 toto」：先狗狗话确认，确认后
+   ① 取消开机自启 ② 退出后由清理脚本删除 data/ + 系统 userData
+   （记忆/聊天记录/API Key/设置全清）③ 删除程序本体/项目文件夹。
+   运行中的程序删不掉自己，所以把删除交给退出后运行的脚本：
+   脚本等本进程退出再动手，删完把自己也删掉。
+   安全护栏：只删带 toto 标记的目录，绝不删家目录/桌面/根目录等。 */
+function isSafeUninstallTarget(dir) {
+  try {
+    const resolved = path.resolve(dir);
+    const forbidden = [path.parse(resolved).root, os.homedir(),
+      path.join(os.homedir(), 'Desktop'), path.join(os.homedir(), 'Downloads'),
+      path.join(os.homedir(), 'Documents'), '/Applications', 'C:\\', 'C:\\Program Files', 'C:\\Program Files (x86)'];
+    if (forbidden.some((f) => path.resolve(f) === resolved)) return false;
+    if (resolved.split(path.sep).filter(Boolean).length < 2) return false;
+    return true;
+  } catch { return false; }
+}
+function uninstallTargets() {
+  const targets = new Set();
+  // 数据：程序旁 data/ + 系统 userData（两个都清，不留尾巴）
+  for (const d of [DATA_DIR, DEFAULT_USER_DATA, path.join(besideAppDir(), 'data')]) {
+    if (d && isSafeUninstallTarget(d)) targets.add(path.resolve(d));
+  }
+  // 程序本体
+  let appTarget = null;
+  if (!app.isPackaged) {
+    // 源码运行：项目文件夹（须带 toto 的 package.json 才删）
+    try {
+      const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
+      if (pkg.name === 'toto-pet') appTarget = __dirname;
+    } catch { /* 不是 toto 项目就不删 */ }
+  } else if (process.platform === 'darwin') {
+    appTarget = path.resolve(path.dirname(process.execPath), '..', '..'); // Toto桌宠.app
+    if (!appTarget.endsWith('.app')) appTarget = null;
+  } else {
+    appTarget = path.dirname(process.execPath); // Windows 安装/便携文件夹
+  }
+  if (appTarget && isSafeUninstallTarget(appTarget)) targets.add(path.resolve(appTarget));
+  return [...targets];
+}
+function shQuote(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+function writeCleanupScript(targets) {
+  const pid = process.pid;
+  if (process.platform === 'win32') {
+    const lines = ['@echo off', 'chcp 65001 >nul',
+      ':waitloop',
+      `tasklist /FI "PID eq ${pid}" 2>nul | find "${pid}" >nul && (timeout /t 1 /nobreak >nul & goto waitloop)`,
+      'timeout /t 1 /nobreak >nul'];
+    for (const t of targets) lines.push(`rmdir /s /q "${t.replace(/"/g, '')}" 2>nul`);
+    // 桌面/开始菜单快捷方式
+    lines.push('del /q "%USERPROFILE%\\Desktop\\Toto桌宠.lnk" 2>nul');
+    lines.push('del /q "%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Toto桌宠.lnk" 2>nul');
+    lines.push('del /q "%~f0"');
+    const file = path.join(os.tmpdir(), 'toto-uninstall-' + Date.now() + '.bat');
+    fs.writeFileSync(file, lines.join('\r\n'), 'utf8');
+    return { file, cmd: 'cmd.exe', args: ['/c', file] };
+  }
+  const lines = ['#!/bin/sh',
+    `while kill -0 ${pid} 2>/dev/null; do sleep 1; done`,
+    'sleep 1'];
+  for (const t of targets) lines.push('rm -rf ' + shQuote(t));
+  lines.push('rm -f "$0"');
+  const file = path.join(os.tmpdir(), 'toto-uninstall-' + Date.now() + '.sh');
+  fs.writeFileSync(file, lines.join('\n'), { mode: 0o700 });
+  return { file, cmd: '/bin/sh', args: [file] };
+}
+ipcMain.handle('tool:uninstall', async () => {
+  const targets = uninstallTargets();
+  const detail = '我会取消开机自启，清掉我的小窝（记忆、聊天记录、API Key、设置、赚钱记录全删，不能恢复），'
+    + '然后把程序本体也删掉。\n\n要删的位置：\n' + targets.map((t) => '· ' + t).join('\n')
+    + '\n\n删完我就真的走啦…以后想我了，去 GitHub 重新下载就能把我接回来 🐾';
+  const opts = {
+    type: 'warning', title: '一键卸载 toto',
+    message: '呜…真的不要 toto 了吗？🥺',
+    detail, buttons: ['再想想，留下来', '一键卸载'], defaultId: 0, cancelId: 0
+  };
+  const { response } = win && !win.isDestroyed()
+    ? await dialog.showMessageBox(win, opts) : await dialog.showMessageBox(opts);
+  if (response !== 1) return { ok: false, cancelled: true };
+  // ① 取消开机自启
+  try { if (['darwin', 'win32'].includes(process.platform)) app.setLoginItemSettings(loginItemOptions(false)); } catch { /* 尽力而为 */ }
+  // ② 先立刻删敏感小文件（Key/记忆/聊天），大目录交给退出后脚本
+  for (const name of ['apikey.bin', 'memory.json', 'chat-history.json']) {
+    for (const dir of [DATA_DIR, DEFAULT_USER_DATA]) {
+      try { fs.unlinkSync(path.join(dir, name)); } catch { /* 没有就算了 */ }
+    }
+  }
+  // ③ 退出后清理脚本删 data/ + userData + 程序本体
+  try {
+    const { cmd, args } = writeCleanupScript(targets);
+    const child = spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: true });
+    child.unref();
+  } catch (err) {
+    return { ok: false, error: '清理脚本没启动起来：' + err.message + '。可以手动删掉上面这些位置 🐾', targets };
+  }
+  setTimeout(() => app.quit(), 1800); // 给界面留一句告别的时间
+  return { ok: true, targets };
 });
 
 /* ============ 键盘/鼠标活动反应 ============

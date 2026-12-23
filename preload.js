@@ -1,4 +1,4 @@
-// toto桌宠 v1.13.3
+// toto桌宠 v1.14.0
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('petBridge', {
@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('petBridge', {
   physicsStep: (dx, dy) => ipcRenderer.invoke('pet:physics-step', dx, dy),
   onCursor: (cb) => ipcRenderer.on('pet:cursor', (_event, payload) => cb(payload)),
   quit: () => ipcRenderer.send('pet:quit'),
+  uninstall: () => ipcRenderer.invoke('tool:uninstall'),
   // 键鼠活动反应（主进程只发类型，不含任何按键内容）
   onActivity: (cb) => ipcRenderer.on('pet:activity', (_event, payload) => cb(payload)),
   // 小工具「手」：白名单能力，只有用户指令/按钮触发
