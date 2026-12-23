@@ -34,7 +34,7 @@ let walkingUntil = 0;
 /* ============ 功能开关（v1.7.0） ============
    存 settings.features，默认全开；旧 walkEnabled 自动迁移。
    每个开关真正门控对应行为/UI，关掉不演、不显示、不提取。 */
-const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false }; // 赚钱计数默认关
+const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false }; // 赚钱计数、开机自启默认关
 let featureCache = null;
 function loadFeatures() {
   if (featureCache) return featureCache;
@@ -467,6 +467,12 @@ async function fillSettingsForm() {
   const has = window.petBridge && window.petBridge.hasApiKey ? await window.petBridge.hasApiKey() : false;
   $('cfg-apikey').placeholder = has ? '已经藏好啦（加密的），留空不改，填新的就换掉' : 'sk-...';
   document.querySelectorAll('[data-feature]').forEach((el) => { el.checked = featureOn(el.dataset.feature); });
+  if (window.petBridge && window.petBridge.getLoginItem) {
+    try { const li = await window.petBridge.getLoginItem();
+      if (li && li.supported) { setFeature('autoStart', !!li.openAtLogin);
+        document.querySelectorAll('[data-feature="autoStart"]').forEach((el) => { el.checked = !!li.openAtLogin; }); }
+    } catch {}
+  }
   if (typeof fillEarningsForm === 'function') fillEarningsForm();
   if (window.petBridge && window.petBridge.dataPath) {
     try { const d = await window.petBridge.dataPath();
@@ -487,12 +493,19 @@ $('cfg-provider').addEventListener('change', (e) => {
   if (!curUrl || isPreset) { $('cfg-baseurl').value = p.baseUrl; $('cfg-model').value = p.model; }
   else $('settings-error').textContent = '你手填的地址和模型我都留着，没乱动 🐾';
 });
-const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数' };
+const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启' };
 document.querySelectorAll('[data-feature]').forEach((el) => {
-  el.addEventListener('change', (e) => {
-    setFeature(e.target.dataset.feature, e.target.checked);
-    addMsg('sys', '汪，' + (FEATURE_NAMES[e.target.dataset.feature] || e.target.dataset.feature) + (e.target.checked ? '打开啦 ✅' : '关掉啦，我乖乖的'));
-    if (e.target.dataset.feature === 'bubble' && e.target.checked) say('气泡回来啦 🐾');
+  el.addEventListener('change', async (e) => {
+    const name = e.target.dataset.feature; const on = e.target.checked;
+    if (name === 'autoStart') {
+      const r = window.petBridge && window.petBridge.setLoginItem ? await window.petBridge.setLoginItem(on) : null;
+      if (!r || !r.ok) { e.target.checked = !on; setFeature('autoStart', !on);
+        addMsg('sys', '呜，开机自启没设置上' + (r && r.error ? '：' + r.error : '') + '，可以去系统设置里手动加我 🐾'); return; }
+    }
+    setFeature(name, on);
+    addMsg('sys', '汪，' + (FEATURE_NAMES[name] || name) + (on ? '打开啦 ✅' : '关掉啦，我乖乖的'));
+    if (name === 'autoStart' && on) say('以后开机我就自己跑出来啦 🐾');
+    if (name === 'bubble' && on) say('气泡回来啦 🐾');
   });
 });
 $('btn-delete-key').addEventListener('click', async () => {

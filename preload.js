@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld('petBridge', {
   readClipboard: () => ipcRenderer.invoke('tool:read-clipboard'),
   notify: (title, body) => ipcRenderer.invoke('tool:notify', title, body),
   checkUpdate: () => ipcRenderer.invoke('tool:check-update'),
+  setLoginItem: (open) => ipcRenderer.invoke('tool:set-login-item', !!open),
+  getLoginItem: () => ipcRenderer.invoke('tool:get-login-item'),
   // API Key 只进主进程加密存储，渲染进程只能设置/查询是否存在，拿不到 Key 本身
   setApiKey: (key) => ipcRenderer.invoke('tool:set-api-key', key),
   hasApiKey: () => ipcRenderer.invoke('tool:has-api-key'),

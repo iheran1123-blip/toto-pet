@@ -342,6 +342,28 @@ if (autoUpdater) {
 ipcMain.handle('tool:check-update', () => checkForUpdates(true));
 ipcMain.handle('tool:app-version', () => app.getVersion());
 
+/* 开机自启（v1.8.5）：设置「功能开关」里可开/关，默认关。
+   开发模式（npm start）需带上项目路径，否则自启的是裸 Electron；
+   打包版直接注册程序本身。Linux 不支持，返回失败让界面如实提示。 */
+function loginItemOptions(open) {
+  const opts = { openAtLogin: !!open, openAsHidden: false };
+  if (!app.isPackaged) { opts.path = process.execPath; opts.args = [app.getAppPath()]; }
+  return opts;
+}
+ipcMain.handle('tool:set-login-item', (_e, open) => {
+  if (!['darwin', 'win32'].includes(process.platform)) return { ok: false, error: '这个系统不支持开机自启设置' };
+  try {
+    app.setLoginItemSettings(loginItemOptions(open));
+    const actual = app.getLoginItemSettings(loginItemOptions(open)).openAtLogin;
+    return { ok: actual === !!open, openAtLogin: actual, error: actual === !!open ? '' : '系统没接受这个设置' };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
+ipcMain.handle('tool:get-login-item', () => {
+  if (!['darwin', 'win32'].includes(process.platform)) return { supported: false, openAtLogin: false };
+  try { return { supported: true, openAtLogin: app.getLoginItemSettings(loginItemOptions(true)).openAtLogin }; }
+  catch { return { supported: false, openAtLogin: false }; }
+});
+
 /* ============ 键盘/鼠标活动反应 ============
    隐私原则：只统计「活动次数和时间」，绝不记录按了哪个键、不写日志、不外传。
    uiohook-napi 是可选依赖：装不上/没权限时应用照常运行，
