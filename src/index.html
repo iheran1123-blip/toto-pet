@@ -49,12 +49,12 @@
           <label class="switch-row"><span>语音对话<small>按住输入框旁的 🎤 说话，松开我就听懂啦（要麦克风权限）</small></span><input type="checkbox" class="switch" data-feature="voice" checked></label>
           <label class="switch-row"><span>亲密互动<small>摸头、提起、视线跟随、喂零食、靠边坐好</small></span><input type="checkbox" class="switch" data-feature="interact" checked></label>
           <label class="switch-row"><span>工作模式<small>椅子滑入、跳上坐好、戴耳机陪你打字</small></span><input type="checkbox" class="switch" data-feature="workScene" checked></label>
-          <label class="switch-row"><span>甩抛物理<small>拎起来用力甩，我会飞出去弹一弹再落地</small></span><input type="checkbox" class="switch" data-feature="fling" checked></label>
+          <label class="switch-row"><span>拎起小短腿乱蹬<small>拎起我小短腿乱蹬，落地摔屁墩嘿嘿嘿</small></span><input type="checkbox" class="switch" data-feature="fling" checked></label>
           <label class="switch-row"><span>右键点播<small>右键点我，点播动作/喂零食/工作模式</small></span><input type="checkbox" class="switch" data-feature="actionMenu" checked></label>
-          <label class="switch-row"><span>碎碎念<small>闲着时约每 10 分钟自己嘀咕一句（本地台词，不联网）</small></span><input type="checkbox" class="switch" data-feature="mutter" checked></label>
-          <label class="switch-row"><span>DDL 便签<small>面板里贴截止日期便签，我帮你盯着</small></span><input type="checkbox" class="switch" data-feature="sticky" checked></label>
+          <label class="switch-row"><span>柯基碎碎念<small>闲着时约每 10 分钟自己嘀咕一句（本地台词，不联网）</small></span><input type="checkbox" class="switch" data-feature="mutter" checked></label>
+          <label class="switch-row"><span>狗爪便签<small>面板里贴截止日期便签，我帮你盯着</small></span><input type="checkbox" class="switch" data-feature="sticky" checked></label>
           <label class="switch-row"><span>工作状态<small>思考/搜索/完成/失败时换姿势冒气泡</small></span><input type="checkbox" class="switch" data-feature="workStatus" checked></label>
-          <label class="switch-row"><span>WASD 控制<small>开控制模式后 WASD/方向键指挥我跑，F 扔零食，Esc 退出</small></span><input type="checkbox" class="switch" data-feature="wasd" checked></label>
+          <label class="switch-row"><span>遛狗模式<small>开遛狗模式后 WASD/方向键指挥我跑，F 抛接零食，Esc 退出</small></span><input type="checkbox" class="switch" data-feature="wasd" checked></label>
           <label class="switch-row"><span>朗读回复<small>你用语音问我时，我把回复念出来给你听</small></span><input type="checkbox" class="switch" data-feature="voiceReply" checked></label>
         </fieldset>
         <fieldset id="stt-settings">
@@ -92,9 +92,9 @@
       <div id="quick">
         <button data-quick="work" id="btn-work-mode">💻 工作模式</button>
         <button data-quick="feed">🍖 喂零食</button>
-        <button data-quick="throw-food">🎯 扔零食</button>
-        <button data-quick="sticky">📌 DDL便签</button>
-        <button data-quick="wasd">🎮 控制模式</button>
+        <button data-quick="throw-food">🦴 抛接零食</button>
+        <button data-quick="sticky">🐾 狗爪便签</button>
+        <button data-quick="wasd">🦮 遛狗模式</button>
         <button data-quick="search">🔍 搜索</button>
         <button data-quick="clip-summary">📋 总结剪贴板</button>
         <button data-quick="clip-translate">🌐 翻译剪贴板</button>
@@ -114,7 +114,7 @@
         <div class="hint">你点「开始上班」我才数钱钱；月薪只藏在本机，不发给 AI、不上传。</div>
       </div>
       <div id="sticky-box" hidden>
-        <div class="reminders-title">📌 DDL 便签</div>
+        <div class="reminders-title">🐾 狗爪便签</div>
         <ul id="sticky-list"></ul>
         <div class="hint">跟我说「便签 明天18:00 交报告」就贴上；点便签上的 ✓ 是完成，✕ 是撕掉。只存本机。</div>
       </div>

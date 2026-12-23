@@ -316,7 +316,7 @@ body.no-anim #work-chair,body.no-anim #work-desk,body.no-anim #work-phones{trans
 body.no-anim #pet-stage.work-hop #pet-react{animation:none!important}
 @media (prefers-reduced-motion:reduce){#work-chair,#work-desk,#work-phones{transition:none!important}#pet-stage.work-hop #pet-react{animation:none!important}}
 
-/* v1.13.0 toto 玩法：右键菜单/便签/扔零食/甩抛 */
+/* v1.13.0 toto 玩法：右键菜单/便签/抛接零食/甩抛 */
 #action-menu{position:absolute;bottom:228px;right:6px;z-index:30;display:flex;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;min-width:138px}
 #action-menu[hidden]{display:none}
 #action-menu button{text-align:left;background:none;border:none;border-radius:9px;padding:6px 10px;cursor:pointer;color:var(--ink)}

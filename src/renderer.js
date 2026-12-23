@@ -578,7 +578,7 @@ $('cfg-provider').addEventListener('change', (e) => {
   if (!curUrl || isPreset) { $('cfg-baseurl').value = p.baseUrl; $('cfg-model').value = p.model; }
   else $('settings-error').textContent = '你手填的地址和模型我都留着，没乱动 🐾';
 });
-const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', voice:'语音对话', voiceReply:'朗读回复', interact:'亲密互动', workScene:'工作模式', fling:'甩抛物理', actionMenu:'右键点播', mutter:'碎碎念', sticky:'DDL便签', workStatus:'工作状态', wasd:'WASD控制' };
+const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', voice:'语音对话', voiceReply:'朗读回复', interact:'亲密互动', workScene:'工作模式', fling:'拎起小短腿乱蹬', actionMenu:'右键点播', mutter:'柯基碎碎念', sticky:'狗爪便签', workStatus:'工作状态', wasd:'遛狗模式' };
 document.querySelectorAll('[data-feature]').forEach((el) => {
   el.addEventListener('change', async (e) => {
     const name = e.target.dataset.feature; const on = e.target.checked;
@@ -1403,12 +1403,12 @@ function handleLocalCommand(raw) {
     }
     return true;
   }
-  // DDL 便签：便签 明天18:00 交报告 / 便签 12月25日 交报告 / 我的便签
-  m = text.match(/^(?:便签|DDL|ddl)[：:]?\s*(.+)$/);
+  // 狗爪便签：便签 明天18:00 交报告 / 便签 12月25日 交报告 / 我的便签
+  m = text.match(/^(?:狗爪便签|便签|DDL|ddl)[：:]?\s*(.+)$/);
   if (m && typeof addStickyFromText === 'function') { addStickyFromText(m[1].trim()); return true; }
   if (/^(我的便签|便签列表|查看便签)[？?。!！]*$/.test(text)) { if (typeof showSticky === 'function') showSticky(); return true; }
-  if (/^(控制模式|WASD|wasd)[。!！]*$/.test(text)) { if (typeof toggleWasd === 'function') toggleWasd(); return true; }
-  if (/^(扔零食|丢零食)[。!！]*$/.test(text)) { if (typeof throwFood === 'function') throwFood(); return true; }
+  if (/^(遛狗模式|控制模式|WASD|wasd)[。!！]*$/.test(text)) { if (typeof toggleWasd === 'function') toggleWasd(); return true; }
+  if (/^(抛接零食|扔零食|丢零食)[。!！]*$/.test(text)) { if (typeof throwFood === 'function') throwFood(); return true; }
   return false;
 }
 
@@ -2004,11 +2004,11 @@ function toggleWorkMode() {
 updateWorkButton();
 
 /* ============ v1.13.0 toto 新玩法 ============
-   对应到 toto：拖拽甩抛物理 / 右键点播动作 / 本地碎碎念 /
-   DDL 便签 / 工作状态联动 / WASD 控制（奔跑+摔倒）/ 扔饭(扔零食)。
+   对应到 toto：拖拽拎起小短腿乱蹬 / 右键点播动作 / 本地柯基碎碎念 /
+   狗爪便签 / 工作状态联动 / 遛狗模式（奔跑+摔倒）/ 扔饭(抛接零食)。
    全部有独立开关；台词本地生成不联网。 */
 
-/* ---- 甩抛物理：松手速度 -> 重力+撞边反弹+落地压扁，偶尔摔个屁墩 ---- */
+/* ---- 拎起小短腿乱蹬：松手速度 -> 重力+撞边反弹+落地压扁，偶尔摔个屁墩 ---- */
 let flingAnim = null;
 function flingPet(vx, vy) {
   if (!window.petBridge || !window.petBridge.physicsStep) return;
@@ -2070,10 +2070,10 @@ const ACTION_MENU = [
   ['🌞 伸懒腰', () => playAction('stretch', '伸个大懒腰～')],
   ['🥱 打哈欠', () => playAction('yawn', '哈——欠…困困')],
   ['🍖 喂零食', () => feedToto()],
-  ['🎯 扔零食', () => throwFood()],
+  ['🦴 抛接零食', () => throwFood()],
   ['💻 工作模式', () => toggleWorkMode()],
-  ['📌 DDL便签', () => { if (!panelOpen) togglePanel(true); showSticky(); }],
-  ['🎮 控制模式', () => toggleWasd()],
+  ['🐾 狗爪便签', () => { if (!panelOpen) togglePanel(true); showSticky(); }],
+  ['🦮 遛狗模式', () => toggleWasd()],
   ['⚙️ 设置', () => { if (!panelOpen) togglePanel(true); $('settings').hidden = false; fillSettingsForm(); }]
 ];
 function playAction(pose, line) {
@@ -2100,7 +2100,7 @@ document.addEventListener('pointerdown', (e) => {
 });
 window.addEventListener('blur', hideActionMenu);
 
-/* ---- 碎碎念：闲着约每 10 分钟本地嘀咕一句，不联网不花 API ---- */
+/* ---- 柯基碎碎念：闲着约每 10 分钟本地嘀咕一句，不联网不花 API ---- */
 const MUTTER_LINES = [
   '尾巴…哦我尾巴是个小球球 🐾', '今天的风闻起来像肉干', '爪爪痒，想挠挠',
   '你忙你的，我在这儿守着', '小恐龙睡衣暖暖的，嘿嘿', '数了数，我有四只爪爪',
@@ -2117,7 +2117,7 @@ setInterval(() => {
   say(MUTTER_LINES[Math.floor(Math.random() * MUTTER_LINES.length)], 4200);
 }, 60000);
 
-/* ---- DDL 便签：贴在面板+头顶小便签，本地存，过期标红提醒 ---- */
+/* ---- 狗爪便签：贴在面板+头顶小便签，本地存，过期标红提醒 ---- */
 function loadSticky() { try { return JSON.parse(localStorage.getItem('toto-sticky')) || []; } catch { return []; } }
 function saveSticky(list) { try { localStorage.setItem('toto-sticky', JSON.stringify(list)); } catch {} renderSticky(); }
 function parseSticky(text) {
@@ -2146,7 +2146,7 @@ function fmtDue(ts) {
   return when + ' · 还剩' + (h >= 24 ? Math.floor(h / 24) + '天' + (h % 24) + '小时' : h >= 1 ? h + '小时' : Math.max(1, Math.floor(diff / 60000)) + '分钟');
 }
 function addStickyFromText(text) {
-  if (!featureOn('sticky')) { addMsg('sys', '「DDL便签」关着呢，设置里打开我就能贴便签啦 📌'); return; }
+  if (!featureOn('sticky')) { addMsg('sys', '「狗爪便签」关着呢，设置里打开我就能贴便签啦 📌'); return; }
   const { due, title } = parseSticky(text);
   const list = loadSticky();
   list.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), title, due, done: false, warned: false });
@@ -2157,7 +2157,7 @@ function addStickyFromText(text) {
 function showSticky() {
   renderSticky();
   const list = loadSticky().filter((x) => !x.done);
-  addMsg('toto', list.length ? '汪，你有 ' + list.length + ' 张便签，都在下面「📌 DDL 便签」里，我帮你盯着' : '还没有便签呢。跟我说「便签 明天18:00 交报告」，我就贴上 📌');
+  addMsg('toto', list.length ? '汪，你有 ' + list.length + ' 张便签，都在下面「🐾 狗爪便签」里，我帮你盯着' : '还没有便签呢。跟我说「便签 明天18:00 交报告」，我就贴上 📌');
 }
 function renderSticky() {
   const box = $('sticky-box'), ul = $('sticky-list'), note = $('sticky-note');
@@ -2221,10 +2221,10 @@ function setWorkStatus(state) {
   nextPoseAt = Date.now() + 3000;
 }
 
-/* ---- WASD 控制模式：奔跑、20% 摔倒、F 扔零食、Esc 退出 ---- */
+/* ---- 遛狗模式模式：奔跑、20% 摔倒、F 抛接零食、Esc 退出 ---- */
 let wasdOn = false, wasdKeys = {}, wasdTimer = null, wasdRunSince = 0, wasdTrippedUntil = 0;
 function toggleWasd() {
-  if (!featureOn('wasd')) { addMsg('sys', '「WASD控制」关着呢，设置里打开就能指挥我跑啦 🎮'); return; }
+  if (!featureOn('wasd')) { addMsg('sys', '「遛狗模式」关着呢，设置里打开就能指挥我跑啦 🎮'); return; }
   wasdOn ? exitWasd(false) : enterWasd();
 }
 function enterWasd() {
@@ -2232,8 +2232,8 @@ function enterWasd() {
   if (panelOpen) togglePanel(false);
   sleeping = false; walkingUntil = 0;
   reactionUntil = Date.now() + 86400000; // 控制期间暂停自主行为
-  say('控制模式！WASD 指挥我跑，F 扔零食，Esc 退出 🎮', 5000, true);
-  addMsg('sys', '🎮 控制模式开啦：WASD/方向键跑，F 扔零食，Esc 退出。跑太久小心我摔倒哦');
+  say('遛狗模式！WASD 指挥我跑，F 抛接零食，Esc 退出 🎮', 5000, true);
+  addMsg('sys', '🦮 遛狗模式开啦：WASD/方向键跑，F 抛接零食，Esc 退出。跑太久小心我摔倒哦');
   clearInterval(wasdTimer);
   wasdTimer = setInterval(wasdTick, 33);
 }
@@ -2287,7 +2287,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => { wasdKeys[e.key.toLowerCase()] = false; });
 window.addEventListener('blur', () => { wasdKeys = {}; });
 
-/* ---- 扔零食：零食抛物线飞过来，toto 闻闻再吧唧吃掉 ---- */
+/* ---- 抛接零食：零食抛物线飞过来，toto 闻闻再吧唧吃掉 ---- */
 let throwingUntil = 0;
 function throwFood() {
   const now = Date.now();
