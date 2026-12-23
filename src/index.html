@@ -46,6 +46,7 @@
           <label class="switch-row"><span>快捷按钮<small>面板里的搜索/剪贴板等按钮</small></span><input type="checkbox" class="switch" data-feature="quick" checked></label>
           <label class="switch-row"><span>赚钱计数<small>上班时小木牌实时显示赚了多少钱</small></span><input type="checkbox" class="switch" data-feature="earnings"></label>
           <label class="switch-row"><span>开机自启<small>打开电脑 toto 就自己跑出来陪你（默认关）</small></span><input type="checkbox" class="switch" data-feature="autoStart"></label>
+          <label class="switch-row"><span>动画效果<small>呼吸、迈步、打字等活灵活现的小动作；关掉就安安静静</small></span><input type="checkbox" class="switch" data-feature="animation" checked></label>
         </fieldset>
         <fieldset id="earnings-settings">
           <legend>💰 赚钱计数（只存本机，不上传）</legend>
@@ -134,7 +135,17 @@
       <div id="earn-coins" aria-hidden="true"></div>
       <div id="bonk-stars" aria-hidden="true"></div>
       <div id="bonk-hammer" aria-hidden="true" hidden>🔨</div>
-      <img id="pet" src="../assets/toto-wave.png" alt="toto" draggable="false">
+      <div id="pet-stage" data-pose="wave" title="toto">
+        <div id="pet-shadow" aria-hidden="true"></div>
+        <div id="pet-react">
+          <div id="pet-flip">
+            <img class="pet-layer show" id="pet-layer-a" src="../assets/toto-wave.png" alt="toto" draggable="false">
+            <img class="pet-layer" id="pet-layer-b" src="../assets/toto-wave.png" alt="" aria-hidden="true" draggable="false">
+          </div>
+        </div>
+        <div id="pet-zzz" aria-hidden="true"><span>z</span><span>Z</span><span>Z</span></div>
+        <div id="pet-hearts" aria-hidden="true"><span>💗</span><span>💛</span><span>💗</span></div>
+      </div>
     </div>
   </div>
 <script src="renderer.js"></script>

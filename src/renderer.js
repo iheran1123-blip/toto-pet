@@ -21,7 +21,10 @@ const POSES = {
   bonk: '../assets/bonk.png',       // 被敲头：肿眼嘿嘿嘿 + 星星
   working: '../assets/working.png'  // 坐小桌前打字工作
 };
-const petEl = document.getElementById('pet');
+const petEl = document.getElementById('pet-stage');
+let petLayerFront = document.getElementById('pet-layer-a');
+let petLayerBack = document.getElementById('pet-layer-b');
+let walkStartAt = 0; // 走路步态周期起点，与 CSS 0.64s 两步周期同步
 const bubbleEl = document.getElementById('bubble');
 let panelOpen = false;
 let bubbleTimer = null;
@@ -34,7 +37,7 @@ let walkingUntil = 0;
 /* ============ 功能开关（v1.7.0） ============
    存 settings.features，默认全开；旧 walkEnabled 自动迁移。
    每个开关真正门控对应行为/UI，关掉不演、不显示、不提取。 */
-const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false }; // 赚钱计数、开机自启默认关
+const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false, animation:true }; // 赚钱计数、开机自启默认关
 let featureCache = null;
 function loadFeatures() {
   if (featureCache) return featureCache;
@@ -60,18 +63,25 @@ function applyFeatureVisibility() {
   if (!featureOn('bubble')) { const b = document.getElementById('bubble'); if (b) b.hidden = true; }
   const eb = document.getElementById('earnings-box'); if (eb) eb.hidden = !featureOn('earnings');
   if (!featureOn('earnings') && typeof pauseEarning === 'function') pauseEarning(true);
+  document.body.classList.toggle('no-anim', !featureOn('animation'));
   if (typeof renderEarnings === 'function') renderEarnings();
 }
 
+// 预加载全部姿势图，交叉淡入时不闪白
+Object.values(POSES).forEach((src) => { const i = new Image(); i.src = src; });
 function setPose(name, flip) {
+  const changed = name !== currentPose;
   currentPose = name;
-  petEl.classList.toggle('working', name === 'working'); // 打字小幅晃动动画
-  petEl.style.opacity = '0.35';
-  setTimeout(() => {
-    petEl.src = POSES[name];
-    petEl.classList.toggle('flip', !!flip);
-    petEl.style.opacity = '1';
-  }, 160);
+  petEl.dataset.pose = name; // CSS 按姿势播专属关键帧（呼吸/迈步/打字…）
+  petEl.classList.toggle('flip', !!flip);
+  if (name === 'walk' && changed) walkStartAt = Date.now();
+  const src = POSES[name];
+  if (!src || petLayerFront.getAttribute('src') === src) return;
+  // 双层交叉淡入淡出，不再硬切/闪烁
+  petLayerBack.src = src;
+  petLayerBack.classList.add('show');
+  petLayerFront.classList.remove('show');
+  const tmp = petLayerFront; petLayerFront = petLayerBack; petLayerBack = tmp;
 }
 
 let lastSayAt = 0;
@@ -173,14 +183,14 @@ const LINES = {
 // 每状态：[姿势, 权重, 最短停留秒, 最长停留秒]
 const BEHAVIOR = {
   calm:    [['happy', 3, 6, 12], ['wave', 1, 4, 7], ['sniff', 2, 4, 8],
-            ['scratch', 1.5, 3, 6], ['sploot', 1.5, 8, 15], ['walk', 1, 3, 6]],
+            ['scratch', 1.5, 3, 6], ['sploot', 1.5, 8, 15], ['walk', 0.55, 3, 5]],
   relaxed: [['sploot', 4, 12, 25], ['roll', 2, 4, 8], ['stretch', 1.5, 3, 6],
             ['scratch', 1, 3, 6], ['sniff', 1.5, 4, 8], ['sleep', 1, 10, 20]],
   sleepy:  [['yawn', 2, 3, 5], ['sleep', 6, 20, 45], ['sploot', 2, 12, 25]],
-  active:  [['happy', 3, 5, 10], ['walk', 2.5, 3, 7], ['wave', 1, 3, 6],
+  active:  [['happy', 3, 5, 10], ['walk', 1.3, 3, 5.5], ['wave', 1, 3, 6],
             ['sniff', 1, 3, 6], ['heart', 0.7, 3, 5]],
   excited: [['happy', 4, 2, 5], ['surprised', 2, 2, 4], ['heart', 1.5, 2, 4],
-            ['walk', 2, 2, 5], ['roll', 0.8, 3, 5]]
+            ['walk', 1.1, 2, 4], ['roll', 0.8, 3, 5]]
 };
 
 let state = 'calm';
@@ -215,19 +225,34 @@ function pickPose(st) {
 }
 function walkEnabled() { return featureOn('walk'); }
 
-// 走动：小步横移，撞到屏幕边缘掉头；面板打开/拖动时停
+// 走动 v1.9.0：迈步脉冲推进——只在蹬地相位移动，抬腿相位停顿，
+ // 与 CSS 0.64s 两步周期同步，看起来是一步一步走而不是平移滑动。
+ // 平均速度约 17px/s（比旧版慢），撞边先停顿、压扁转身再继续。
+let walkPauseUntil = 0;
+let walkAcc = 0;
 setInterval(async () => {
   if (panelOpen || drag || currentPose !== 'walk') return;
-  if (Date.now() > walkingUntil || !walkEnabled()) return;
+  const now = Date.now();
+  if (now > walkingUntil || !walkEnabled() || now < walkPauseUntil) return;
   if (!window.petBridge || !window.petBridge.walkStep) return;
+  const phase = ((now - walkStartAt) % 640) / 640; // 0~1 = 两步
+  const pushing = phase < 0.30 || (phase > 0.50 && phase < 0.80); // 落地支撑蹬地时推进，换腿腾空时停顿
+  if (!pushing) return; // 抬腿/腾空：不位移
+  walkAcc += 1.35; // 蹬地相位内累积，整周期约 11px
+  const dx = Math.floor(walkAcc);
+  if (!dx) return;
+  walkAcc -= dx;
   try {
-    const res = await window.petBridge.walkStep(walkDir * 3);
+    const res = await window.petBridge.walkStep(walkDir * dx);
     if (res && res.hitEdge) {
       walkDir *= -1;
-      petEl.classList.toggle('flip', walkDir > 0);
+      walkPauseUntil = Date.now() + 1050; // 停顿转身，不瞬间掉头
+      petEl.classList.add('turning');
+      setTimeout(() => petEl.classList.toggle('flip', walkDir > 0), 400);
+      setTimeout(() => { petEl.classList.remove('turning'); walkStartAt = Date.now(); }, 1000);
     }
   } catch { /* 忽略 */ }
-}, 120);
+}, 50);
 
 /* ============ 工作姿势（v1.8.1） ============
    赚钱计数上班中（未暂停），或用户持续快速打字时，
@@ -493,7 +518,7 @@ $('cfg-provider').addEventListener('change', (e) => {
   if (!curUrl || isPreset) { $('cfg-baseurl').value = p.baseUrl; $('cfg-model').value = p.model; }
   else $('settings-error').textContent = '你手填的地址和模型我都留着，没乱动 🐾';
 });
-const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启' };
+const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果' };
 document.querySelectorAll('[data-feature]').forEach((el) => {
   el.addEventListener('change', async (e) => {
     const name = e.target.dataset.feature; const on = e.target.checked;
