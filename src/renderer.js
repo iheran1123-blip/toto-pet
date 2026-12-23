@@ -37,7 +37,7 @@ let walkingUntil = 0;
 /* ============ 功能开关（v1.7.0） ============
    存 settings.features，默认全开；旧 walkEnabled 自动迁移。
    每个开关真正门控对应行为/UI，关掉不演、不显示、不提取。 */
-const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false, animation:true, voice:true, voiceReply:true, interact:true }; // 赚钱计数、开机自启默认关
+const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false, animation:true, voice:true, voiceReply:true, interact:true, workScene:true }; // 赚钱计数、开机自启默认关
 let featureCache = null;
 function loadFeatures() {
   if (featureCache) return featureCache;
@@ -67,6 +67,8 @@ function applyFeatureVisibility() {
   const mic = document.getElementById('btn-mic'); if (mic) mic.hidden = !featureOn('voice');
   if (!featureOn('voice') && typeof stopVoiceInput === 'function') stopVoiceInput(true);
   if (!featureOn('voiceReply') && typeof stopSpeaking === 'function') stopSpeaking();
+  const wb = document.getElementById('btn-work-mode'); if (wb) wb.hidden = !featureOn('workScene');
+  if (!featureOn('workScene')) { try { exitWorkScene(true); } catch { /* 尚未初始化 */ } }
   if (typeof renderEarnings === 'function') renderEarnings();
 }
 
@@ -271,6 +273,7 @@ function workMode() {
       return earnData.session.running ? 'working' : 'paused';
     }
   } catch { /* earnData 尚未初始化时忽略 */ }
+  if (typeof manualWork !== 'undefined' && manualWork) return 'working';
   if (featureOn('activity') && Date.now() < typingWorkUntil) return 'working';
   return null;
 }
@@ -560,7 +563,7 @@ $('cfg-provider').addEventListener('change', (e) => {
   if (!curUrl || isPreset) { $('cfg-baseurl').value = p.baseUrl; $('cfg-model').value = p.model; }
   else $('settings-error').textContent = '你手填的地址和模型我都留着，没乱动 🐾';
 });
-const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', voice:'语音对话', voiceReply:'朗读回复', interact:'亲密互动' };
+const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', voice:'语音对话', voiceReply:'朗读回复', interact:'亲密互动', workScene:'工作模式' };
 document.querySelectorAll('[data-feature]').forEach((el) => {
   el.addEventListener('change', async (e) => {
     const name = e.target.dataset.feature; const on = e.target.checked;
@@ -1302,6 +1305,8 @@ function handleLocalCommand(raw) {
     addMsg('toto', HELP_TEXT);
     return true;
   }
+  if (/^(工作模式|开始工作|陪我工作)[。!！]*$/.test(text)) { if (!manualWork) toggleWorkMode(); return true; }
+  if (/^(退出工作模式|休息啦|不工作了)[。!！]*$/.test(text)) { if (manualWork) toggleWorkMode(); else exitWorkScene(false); return true; }
   if (/^(开始上班|上班啦|开始赚钱)[。!！]*$/.test(text)) { startEarning(); return true; }
   if (/^(下班啦|下班了|结束上班)[。!！]*$/.test(text)) { endEarning(); return true; }
   // 我的提醒
@@ -1391,7 +1396,8 @@ document.querySelectorAll('#quick button').forEach((btn) => {
   btn.addEventListener('click', () => {
     const kind = btn.dataset.quick;
     const input = $('chat-input');
-    if (kind === 'feed') feedToto();
+    if (kind === 'work') toggleWorkMode();
+    else if (kind === 'feed') feedToto();
     else if (kind === 'search') { input.value = '搜索 '; input.focus(); }
     else if (kind === 'clip-summary') clipboardToAI('总结');
     else if (kind === 'clip-translate') clipboardToAI('翻译');
@@ -1555,21 +1561,21 @@ function startEarning() {
   if (!earnData.session) earnData.session = { date: earnTodayKey(), running: true, startedAt: Date.now() };
   else earnData.session.running = true;
   saveEarnings(earnData); renderEarnings();
-  say('开工！钱钱开始跳啦 🪙'); setPose('working'); nextPoseAt = 0;
+  say('开工！钱钱开始跳啦 🪙'); nextPoseAt = 0; enterWorkScene();
   addMsg('sys', '汪，开工啦！钱钱开始一分一分跳，时薪约 ' + fmtMoney(earnRatePerSecond() * 3600) + ' 💰');
 }
 function pauseEarning(silent) {
   if (!earnData.session || !earnData.session.running) { renderEarnings(); return; }
   earnData.session.running = false;
   saveEarnings(earnData); renderEarnings();
-  nextPoseAt = 0; if (!panelOpen) setPose('sploot');
+  nextPoseAt = 0; if (!manualWork) exitWorkScene(true); if (!panelOpen) setPose('sploot');
   if (!silent) { say('暂停一下，喝口水 🥤'); addMsg('sys', '好，先歇会儿，钱钱暂停跳啦 ⏸'); }
 }
 function resumeEarning() {
   if (!earnData.session) { startEarning(); return; }
   earnData.session.running = true;
   saveEarnings(earnData); renderEarnings();
-  nextPoseAt = 0; setPose('working');
+  nextPoseAt = 0; enterWorkScene();
   say('继续赚钱 🪙');
 }
 function endEarning() {
@@ -1578,7 +1584,7 @@ function endEarning() {
   earnData.session = null;
   saveEarnings(earnData); renderEarnings();
   say('下班啦！今天赚了 ' + fmtMoney(today.amount) + ' 🎉', 4200);
-  typingWorkUntil = 0; nextPoseAt = 0; setPose('heart');
+  typingWorkUntil = 0; nextPoseAt = 0; manualWork = false; exitWorkScene(false); setTimeout(() => setPose('heart'), 900);
   addMsg('toto', '汪，下班啦 🎉 今天你工作了 ' + fmtDuration(today.seconds) + '，赚了 ' + fmtMoney(today.amount) + '，辛苦啦，摸摸头！');
 }
 if ($('btn-earn-toggle')) $('btn-earn-toggle').addEventListener('click', () => {
@@ -1905,3 +1911,70 @@ function feedToto() {
     say(fed % 10 === 0 ? '第 ' + fed + ' 块零食！肚子圆圆啦 💗' : ['谢谢投喂，嘤嘤 💗', '吃饱啦，陪你干活！', '嘿嘿，你对我真好 🐾'][Math.floor(Math.random() * 3)], 3200);
   }, 3800);
 }
+
+
+/* ============ 工作模式 v1.12.0 ============
+   入场：椅子+小桌从右侧滑入 -> toto 跳上椅子坐好 -> 连椅带狗滑到桌前
+   -> 耳机从天而降戴好 -> working 打字姿势。退出全程反向。
+   与赚钱计数联动：开始上班/继续 自动入场，暂停/下班 自动退场；
+   也可点「💻 工作模式」或说「工作模式」单独陪工作（不计数）。
+   受「工作模式」开关门控，关掉隐藏按钮并立即退场。 */
+let manualWork = false;
+let workSceneOn = false;
+let workTimers = [];
+function salaryRunning() {
+  try { return !!(featureOn('earnings') && earnData && earnData.session && earnData.session.running); } catch { return false; }
+}
+function clearWorkTimers() { workTimers.forEach(clearTimeout); workTimers = []; }
+function updateWorkButton() {
+  const b = document.getElementById('btn-work-mode');
+  if (b) b.textContent = (manualWork || salaryRunning()) ? '🌙 退出工作' : '💻 工作模式';
+}
+function enterWorkScene() {
+  updateWorkButton();
+  if (!featureOn('workScene') || workSceneOn) { setPose('working'); return; }
+  clearWorkTimers();
+  workSceneOn = true;
+  sleeping = false; walkingUntil = 0;
+  reactionUntil = Math.max(reactionUntil, Date.now() + 2600);
+  const wrap = document.getElementById('pet-wrap');
+  wrap.classList.remove('work-exiting');
+  wrap.classList.add('work-scene', 'work-entering');
+  setPose('happy'); say('椅子来啦，我跳上去！🐾', 2400);
+  workTimers.push(setTimeout(() => { petEl.classList.add('work-hop'); }, 650));            // 跳上椅子
+  workTimers.push(setTimeout(() => { petEl.classList.remove('work-hop'); wrap.classList.add('work-seated'); setPose('working'); }, 1250)); // 坐好滑到桌前
+  workTimers.push(setTimeout(() => { wrap.classList.add('work-phones-on'); say('耳机戴好，开工！🎧', 2600); }, 1750));
+  workTimers.push(setTimeout(() => { wrap.classList.remove('work-entering'); nextPoseAt = 0; }, 2400));
+}
+function exitWorkScene(silent) {
+  updateWorkButton();
+  if (!workSceneOn) return;
+  clearWorkTimers();
+  workSceneOn = false;
+  const wrap = document.getElementById('pet-wrap');
+  reactionUntil = Math.max(reactionUntil, Date.now() + 2200);
+  wrap.classList.remove('work-entering');
+  wrap.classList.add('work-exiting');
+  wrap.classList.remove('work-phones-on');                       // 先摘耳机
+  if (!silent) say('耳机摘啦，下班休息～🌙', 2600);
+  workTimers.push(setTimeout(() => { wrap.classList.remove('work-seated'); petEl.classList.add('work-hop'); setPose('happy'); }, 550)); // 滑开+跳下来
+  workTimers.push(setTimeout(() => { petEl.classList.remove('work-hop'); }, 1150));
+  workTimers.push(setTimeout(() => { wrap.classList.remove('work-scene', 'work-exiting'); nextPoseAt = 0; }, 1900)); // 椅子桌子滑走
+}
+function toggleWorkMode() {
+  if (!featureOn('workScene')) { addMsg('sys', '「工作模式」关着呢，设置里打开我就能陪你开工啦 💻'); return; }
+  if (manualWork) {
+    manualWork = false;
+    if (!salaryRunning()) exitWorkScene(false); else say('我继续陪你赚钱钱哦 💰', 2400);
+  } else if (salaryRunning() && workSceneOn) {
+    say('正在上班赚钱钱呢，点「暂停」或「下班啦」我就休息 💰', 3000);
+    return;
+  } else {
+    manualWork = true;
+    enterWorkScene();
+    addMsg('sys', '汪，工作模式开啦！说「退出工作模式」或再点按钮我就休息 💻');
+  }
+  nextPoseAt = 0;
+  updateWorkButton();
+}
+updateWorkButton();

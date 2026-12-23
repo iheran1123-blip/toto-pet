@@ -284,3 +284,34 @@ button.danger-ghost:hover{background:#fdf0ee;border-color:#e5b3ab}
 @keyframes food-eat{0%{transform:translate(-50%,16px) scale(.6) rotate(-14deg);opacity:0}16%{transform:translate(-50%,0) scale(1.05) rotate(6deg);opacity:1}34%{transform:translate(-50%,-4px) scale(.88) rotate(-8deg)}52%{transform:translate(-50%,0) scale(.72) rotate(7deg)}70%{transform:translate(-50%,-3px) scale(.5) rotate(-6deg)}88%{transform:translate(-50%,-8px) scale(.3);opacity:1}100%{transform:translate(-50%,-14px) scale(.12);opacity:0}}
 body.no-anim #pet-stage.lifted #pet-react,body.no-anim #pet-food.eating{animation:none!important}
 @media (prefers-reduced-motion:reduce){#pet-stage.lifted #pet-react,#pet-food.eating{animation:none!important}}
+
+/* 工作模式 v1.12.0：CSS 椅子/小桌/耳机入场动画（无 emoji 形状） */
+#work-chair{position:absolute;left:50%;bottom:8px;width:120px;height:150px;margin-left:-86px;z-index:0;opacity:0;transform:translateX(190px);transition:transform .65s var(--ease),opacity .4s;pointer-events:none}
+#pet-wrap.work-scene #work-chair{opacity:1;transform:translateX(0)}
+#pet-wrap.work-seated #work-chair{transform:translateX(16px)}
+#pet-wrap.work-exiting #work-chair{transform:translateX(190px);opacity:0;transition-delay:.75s}
+.chair-back{position:absolute;left:8px;top:0;width:74px;height:86px;border-radius:20px 20px 14px 14px;background:linear-gradient(160deg,#8fbf74,#5d8a4a);box-shadow:inset 0 0 0 5px rgba(255,255,255,.18),0 6px 14px rgba(47,74,56,.25)}
+.chair-seat{position:absolute;left:2px;top:88px;width:92px;height:18px;border-radius:9px;background:linear-gradient(180deg,#7cad62,#4f7a3e);box-shadow:0 4px 8px rgba(47,74,56,.25)}
+.chair-post{position:absolute;left:42px;top:106px;width:10px;height:30px;background:#8a97a3;border-radius:4px}
+.chair-base{position:absolute;left:12px;top:136px;width:72px;height:9px;border-radius:5px;background:#6b7a86}
+.chair-base::before,.chair-base::after{content:"";position:absolute;top:7px;width:13px;height:13px;border-radius:50%;background:#46525c}
+.chair-base::before{left:2px}.chair-base::after{right:2px}
+#work-desk{position:absolute;left:50%;bottom:4px;width:150px;height:104px;margin-left:6px;z-index:3;opacity:0;transform:translateX(200px);transition:transform .65s var(--ease) .12s,opacity .4s .12s;pointer-events:none}
+#pet-wrap.work-scene #work-desk{opacity:1;transform:translateX(0)}
+#pet-wrap.work-exiting #work-desk{transform:translateX(200px);opacity:0;transition-delay:.85s}
+.desk-top{position:absolute;left:0;top:58px;width:150px;height:13px;border-radius:6px;background:linear-gradient(180deg,#c98f4e,#a96f35);box-shadow:0 5px 10px rgba(90,58,25,.3)}
+.desk-leg{position:absolute;top:71px;width:10px;height:32px;background:#7c4f22;border-radius:3px}
+.desk-leg.left{left:10px}.desk-leg.right{right:10px}
+.desk-laptop{position:absolute;left:38px;top:0;width:76px;height:60px}
+.desk-screen{position:absolute;left:6px;top:0;width:64px;height:46px;border-radius:7px;background:linear-gradient(160deg,#dff0d2,#a8cf97);border:4px solid #3d5a45;box-shadow:0 4px 10px rgba(47,74,56,.25)}
+.desk-screen::after{content:"";position:absolute;left:8px;top:8px;width:34px;height:5px;border-radius:3px;background:rgba(61,90,69,.55);box-shadow:0 10px 0 rgba(61,90,69,.4),0 20px 0 rgba(61,90,69,.28)}
+.desk-keys{position:absolute;left:0;top:48px;width:76px;height:10px;border-radius:4px;background:#46525c;transform:perspective(60px) rotateX(38deg)}
+#work-phones{position:absolute;left:50%;top:2px;width:150px;margin-left:-75px;z-index:4;opacity:0;transform:translateY(-64px) scale(.8);transition:transform .5s var(--ease),opacity .35s;pointer-events:none;filter:drop-shadow(0 5px 7px rgba(47,74,56,.3))}
+#pet-wrap.work-phones-on #work-phones{opacity:1;transform:translateY(0) scale(1)}
+#pet-flip{transition:transform .38s var(--ease),margin-left .55s var(--ease)}
+#pet-wrap.work-seated #pet-flip{margin-left:16px}
+#pet-stage.work-hop #pet-react{animation:work-hop .6s var(--ease)}
+@keyframes work-hop{0%{transform:translateY(0) scale(1.06,.92)}38%{transform:translateY(-46px) rotate(-4deg) scale(.96,1.05)}68%{transform:translateY(-8px) rotate(2deg)}84%{transform:translateY(2px) scale(1.07,.91)}100%{transform:translateY(0) scale(1,1)}}
+body.no-anim #work-chair,body.no-anim #work-desk,body.no-anim #work-phones{transition:none!important}
+body.no-anim #pet-stage.work-hop #pet-react{animation:none!important}
+@media (prefers-reduced-motion:reduce){#work-chair,#work-desk,#work-phones{transition:none!important}#pet-stage.work-hop #pet-react{animation:none!important}}
