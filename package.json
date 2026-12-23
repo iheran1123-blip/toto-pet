@@ -1,0 +1,73 @@
+{
+  "author": "赫然",
+  "build": {
+    "appId": "com.heran.toto-pet",
+    "dmg": {
+      "title": "Toto桌宠"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.entertainment",
+      "identity": null,
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "productName": "Toto桌宠",
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "iheran1123-blip",
+        "repo": "toto-pet"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Toto桌宠"
+    }
+  },
+  "description": "toto 桌面宠物（macOS / Windows）：穿小恐龙连帽衣的柯基，可聊天、接 DeepSeek / OpenAI 兼容接口、做文件小工具",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^24.13.3"
+  },
+  "license": "MIT",
+  "main": "main.js",
+  "name": "toto-pet",
+  "scripts": {
+    "dist": "electron-builder",
+    "pack": "electron-builder --dir",
+    "start": "electron .",
+    "release": "electron-builder --publish always",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win",
+    "release:mac": "electron-builder --mac --publish always",
+    "release:win": "electron-builder --win --publish always"
+  },
+  "version": "1.8.4",
+  "optionalDependencies": {
+    "uiohook-napi": "^1.5.4"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  }
+}

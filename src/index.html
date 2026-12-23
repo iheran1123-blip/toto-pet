@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src https: http://localhost:* http://127.0.0.1:*">
+<title>toto桌宠</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <section id="panel" hidden>
+      <header id="panel-head">
+        <div class="title">🐾 toto 在这儿陪你</div>
+        <div class="head-btns">
+          <button id="btn-settings" title="设置">⚙️</button>
+          <button id="btn-collapse" title="收起">—</button>
+          <button id="btn-quit" title="退出桌宠">✕</button>
+        </div>
+      </header>
+      <div id="panel-scroll">
+      <div id="settings" hidden>
+        <label>服务商
+          <select id="cfg-provider">
+            <option value="deepseek">DeepSeek（预设）</option>
+            <option value="custom">自定义（OpenAI 兼容）</option>
+          </select>
+        </label>
+        <label>接口地址 Base URL
+          <input id="cfg-baseurl" type="text" spellcheck="false" placeholder="https://api.deepseek.com/chat/completions">
+        </label>
+        <label>模型 Model
+          <input id="cfg-model" type="text" spellcheck="false" placeholder="deepseek-chat">
+        </label>
+        <label>API Key（只存在本机，不上传）
+          <input id="cfg-apikey" type="password" spellcheck="false" placeholder="sk-..." autocomplete="off">
+        </label>
+        <fieldset id="feature-toggles">
+          <legend>功能开关（关掉的就不演、不显示；随时可开回来）</legend>
+          <label class="switch-row"><span>自主走动<small>在桌面边上自己溜达</small></span><input type="checkbox" class="switch" data-feature="walk" checked></label>
+          <label class="switch-row"><span>键盘鼠标反应<small>打字快、鼠标靠近时有反应</small></span><input type="checkbox" class="switch" data-feature="activity" checked></label>
+          <label class="switch-row"><span>敲头彩蛋<small>连点或犯错时锤子敲头嘿嘿嘿</small></span><input type="checkbox" class="switch" data-feature="bonk" checked></label>
+          <label class="switch-row"><span>气泡台词<small>头顶冒日常小台词（提醒气泡不受影响）</small></span><input type="checkbox" class="switch" data-feature="bubble" checked></label>
+          <label class="switch-row"><span>时间小剧场<small>早安、饭点、夜深提醒休息</small></span><input type="checkbox" class="switch" data-feature="flavor" checked></label>
+          <label class="switch-row"><span>长期记忆自动提取<small>聊天后自动记重要事（手动「记住」不受影响）</small></span><input type="checkbox" class="switch" data-feature="memoryAuto" checked></label>
+          <label class="switch-row"><span>文件工具区<small>面板里的拖文件转换/总结区</small></span><input type="checkbox" class="switch" data-feature="tools" checked></label>
+          <label class="switch-row"><span>快捷按钮<small>面板里的搜索/剪贴板等按钮</small></span><input type="checkbox" class="switch" data-feature="quick" checked></label>
+          <label class="switch-row"><span>赚钱计数<small>上班时小木牌实时显示赚了多少钱</small></span><input type="checkbox" class="switch" data-feature="earnings"></label>
+        </fieldset>
+        <fieldset id="earnings-settings">
+          <legend>💰 赚钱计数（只存本机，不上传）</legend>
+          <label>月薪 / 每月大概收入（元）
+            <input id="earn-salary" type="number" min="0" step="100" inputmode="decimal" placeholder="比如 8000">
+          </label>
+          <div class="earn-grid">
+            <label>每月工作天数<input id="earn-days" type="number" min="1" max="31" step="1" value="22"></label>
+            <label>每天工作小时<input id="earn-hours" type="number" min="0.5" max="24" step="0.5" value="8"></label>
+          </div>
+          <div id="earn-rate" class="hint">填好月薪，我就帮你算每秒赚多少钱钱 🪙</div>
+        </fieldset>
+        <div class="row"><button id="btn-save-settings" class="primary">保存设置</button><button id="btn-delete-key">删除已保存的 Key</button></div>
+        <div id="settings-error" class="hint" role="alert"></div>
+        <div class="row">
+          <button id="btn-check-update">🔄 检查更新</button>
+          <span id="app-version" class="hint"></span>
+        </div>
+        <p class="hint" id="data-path">📁 我的小窝（记忆/聊天记录存这里）：读取中…</p>
+        <p class="hint">还没有 Key？去 platform.deepseek.com 注册，在「API Keys」里给我创建一个吧。Key 会加密藏在本机，不上传，放心 🐾</p>
+      </div>
+      <div id="messages"></div>
+      <div id="quick">
+        <button data-quick="search">🔍 搜索</button>
+        <button data-quick="clip-summary">📋 总结剪贴板</button>
+        <button data-quick="clip-translate">🌐 翻译剪贴板</button>
+        <button data-quick="remind">⏰ 设提醒</button>
+        <button data-quick="memory">📖 记忆本</button>
+        <button data-quick="help">❓ 能干啥</button>
+        <button data-quick="feedback">💬 反馈给开发者</button>
+      </div>
+      <div id="earnings-box" hidden>
+        <div class="reminders-title">💰 赚钱计数 <span id="earn-state" class="hint"></span></div>
+        <div class="earn-today">今日已赚 <strong id="earn-today-amount">¥0.00</strong><span id="earn-today-time" class="hint"></span></div>
+        <div class="row">
+          <button id="btn-earn-toggle" class="primary">▶ 开始上班</button>
+          <button id="btn-earn-pause" hidden>⏸ 暂停</button>
+        </div>
+        <ul id="earn-history"></ul>
+        <div class="hint">你点「开始上班」我才数钱钱；月薪只藏在本机，不发给 AI、不上传。</div>
+      </div>
+      <div id="reminders" hidden>
+        <div class="reminders-title">⏰ 我的提醒</div>
+        <ul id="reminder-list"></ul>
+      </div>
+      <div id="memory-box" hidden>
+        <div class="reminders-title">📖 toto的记忆本 <button id="btn-memory-clear" class="link">清空</button></div>
+        <ul id="memory-list"></ul>
+        <div class="hint">这是我的小本本，只存在本机；聊天时会带给 AI 看。说「记住…」我记下，说「忘掉…」我忘掉。</div>
+      </div>
+      <div id="tools">
+        <div id="dropzone">📂 把文件拖到这里，或<button id="btn-pick" class="link">点我选择</button>
+          <div class="hint">图片可转格式 · 文本/Markdown 可转 .txt 或让 AI 总结</div>
+        </div>
+        <input id="file-input" type="file" hidden>
+        <div id="file-actions" hidden>
+          <div id="file-name"></div>
+          <div class="row">
+            <select id="img-format">
+              <option value="image/png">转 PNG</option>
+              <option value="image/jpeg">转 JPG</option>
+              <option value="image/webp">转 WebP</option>
+            </select>
+            <button id="btn-convert-img">转换图片</button>
+            <button id="btn-to-txt">转 .txt</button>
+            <button id="btn-summarize">AI 总结</button>
+          </div>
+        </div>
+      </div>
+      </div>
+      <form id="chat-form">
+        <input id="chat-input" type="text" placeholder="跟我说说话，或试试：打开微信 / 搜索柯基 / 提醒我10分钟后喝水" autocomplete="off">
+        <button id="btn-send" type="submit" class="primary">发送</button>
+      </form>
+    </section>
+    <div id="pet-wrap">
+      <div id="bubble" hidden></div>
+      <div id="earn-sign" hidden aria-hidden="true">
+        <div class="earn-sign-board">
+          <div class="earn-sign-title">💰 今日已赚</div>
+          <div id="earn-sign-amount">¥0.00</div>
+          <div id="earn-sign-time">00:00:00</div>
+        </div>
+        <div class="earn-sign-post"></div>
+      </div>
+      <div id="earn-coins" aria-hidden="true"></div>
+      <div id="bonk-stars" aria-hidden="true"></div>
+      <div id="bonk-hammer" aria-hidden="true" hidden>🔨</div>
+      <img id="pet" src="../assets/toto-wave.png" alt="toto" draggable="false">
+    </div>
+  </div>
+<script src="renderer.js"></script>
+</body>
+</html>

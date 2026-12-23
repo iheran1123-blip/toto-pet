@@ -1,0 +1,583 @@
+const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor, clipboard, Notification, dialog, safeStorage } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { execFile } = require('child_process');
+
+let win = null;
+const PET_W = 220;
+const PET_H = 260;
+const PANEL_W = 400;
+const PANEL_H = 600;
+
+/* ============ 数据目录（v1.8.4）：优先程序旁 data/ ============
+   Windows 把程序放 D 盘时，记忆/聊天记录/设置就跟着在 D 盘，
+   不占 C 盘系统盘；程序旁不可写（如装在 Program Files、/Applications）
+   时自动退回系统 userData。旧数据（memory.json / apikey.bin / localStorage）
+   首次迁移到新位置，不丢记忆和 Key。 */
+function besideAppDir() {
+  if (!app.isPackaged) return __dirname;
+  const exeDir = path.dirname(process.execPath);
+  // macOS 打包版：.../Toto桌宠.app/Contents/MacOS/Toto桌宠 -> .app 所在文件夹
+  if (process.platform === 'darwin') return path.resolve(exeDir, '..', '..', '..');
+  return exeDir; // Windows portable/安装版、Linux：exe 所在文件夹
+}
+function tryWritableDir(dir) {
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const probe = path.join(dir, '.toto-write-test');
+    fs.writeFileSync(probe, 'ok'); fs.unlinkSync(probe);
+    return true;
+  } catch { return false; }
+}
+function copyIfMissing(src, dst) {
+  try {
+    if (!fs.existsSync(src) || fs.existsSync(dst)) return;
+    fs.cpSync(src, dst, { recursive: true });
+  } catch (err) { console.error('[toto] migrate data failed:', src, err.message); }
+}
+const DEFAULT_USER_DATA = app.getPath('userData');
+let DATA_DIR = DEFAULT_USER_DATA;
+let DATA_BESIDE_APP = false;
+{
+  const candidate = path.join(besideAppDir(), 'data');
+  if (path.resolve(candidate) !== path.resolve(DEFAULT_USER_DATA) && tryWritableDir(candidate)) {
+    DATA_DIR = candidate; DATA_BESIDE_APP = true;
+    for (const name of ['memory.json', 'apikey.bin', 'chat-history.json', 'Local Storage', 'Session Storage']) {
+      copyIfMissing(path.join(DEFAULT_USER_DATA, name), path.join(DATA_DIR, name));
+    }
+    try { app.setPath('userData', DATA_DIR); } catch { /* 退回默认 */ }
+  }
+}
+ipcMain.handle('tool:data-path', () => ({ path: DATA_DIR, besideApp: DATA_BESIDE_APP }));
+
+/* 聊天记录 + 上下文摘要：本地文件 data/chat-history.json，重启不丢。
+   历史超过 20 条时渲染进程把旧对话压缩成摘要存这里，
+   之后请求只带「摘要 + 最近对话 + 记忆本」，省 token 又记得住。 */
+function chatFilePath() { return path.join(DATA_DIR, 'chat-history.json'); }
+ipcMain.handle('chat:load', () => {
+  try {
+    const d = JSON.parse(fs.readFileSync(chatFilePath(), 'utf8'));
+    return { summary: typeof d.summary === 'string' ? d.summary : '',
+             history: Array.isArray(d.history) ? d.history.filter((m) => m && ['user','assistant'].includes(m.role) && typeof m.content === 'string').slice(-60) : [] };
+  } catch { return { summary: '', history: [] }; }
+});
+ipcMain.handle('chat:save', (_e, payload) => {
+  try {
+    const history = (Array.isArray(payload && payload.history) ? payload.history : [])
+      .filter((m) => m && ['user','assistant'].includes(m.role) && typeof m.content === 'string')
+      .slice(-60).map((m) => ({ role: m.role, content: m.content.slice(0, 20000) }));
+    const data = { summary: String((payload && payload.summary) || '').slice(0, 8000), history, updatedAt: Date.now() };
+    fs.writeFileSync(chatFilePath(), JSON.stringify(data, null, 2), { mode: 0o600 });
+    return { ok: true };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
+
+function createWindow() {
+  const { workArea } = screen.getPrimaryDisplay();
+  win = new BrowserWindow({
+    width: PET_W,
+    height: PET_H,
+    x: workArea.x + workArea.width - PET_W - 40,
+    y: workArea.y + workArea.height - PET_H - 40,
+    transparent: true,
+    frame: false,
+    resizable: false,
+    hasShadow: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    fullscreenable: false,
+    maximizable: false,
+    minimizable: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+
+  // 置顶：macOS 用 floating 层级并浮在所有桌面/全屏应用之上；
+  // Windows 用 screen-saver 层级确保盖住普通窗口（setVisibleOnAllWorkspaces 是 macOS 专有）
+  if (process.platform === 'darwin') {
+    win.setAlwaysOnTop(true, 'floating');
+    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  } else {
+    win.setAlwaysOnTop(true, 'screen-saver');
+  }
+
+  // 渲染进程崩溃自动重载，toto 不会无声消失
+  win.webContents.on('render-process-gone', (_e, details) => {
+    console.error('[toto] renderer gone:', details.reason);
+    if (details.reason !== 'clean-exit' && win && !win.isDestroyed()) win.reload();
+  });
+  // 禁止页面内导航到外部地址（防误跳/注入页面带走桌宠窗口）
+  win.webContents.on('will-navigate', (e, url) => {
+    if (!url.startsWith('file://')) e.preventDefault();
+  });
+
+  win.loadFile(path.join(__dirname, 'src', 'index.html'));
+  win.webContents.once('did-finish-load', () => {
+    startActivityMonitor();
+    sendActivity({ type: 'hook-status', ok: hookOk });
+  });
+
+  // 外部链接用系统浏览器打开，不在桌宠窗口里跳转（只允许 http/https）
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+}
+
+// 单实例锁：防止开出好几只 toto、提醒重复响
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (win && !win.isDestroyed()) { win.show(); win.focus(); }
+  });
+}
+// 主进程未捕获异常：记日志不静默崩掉（渲染进程崩溃在 createWindow 里自动重载）
+process.on('uncaughtException', (err) => console.error('[toto] uncaughtException:', err));
+
+if (gotSingleInstanceLock) app.whenReady().then(() => {
+  // Windows 通知需要 AppUserModelID，否则通知可能不显示/显示为 Electron
+  if (process.platform === 'win32') app.setAppUserModelId('com.heran.toto-pet');
+  createWindow();
+  // 启动后延迟几秒悄悄检查更新（失败不打扰）
+  setTimeout(() => checkForUpdates(false), 6000);
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+// 桌宠常驻：macOS 关掉窗口不退出（用面板「退出」或 Cmd+Q）；
+// Windows/Linux 窗口关了就退出，避免留一个看不见的进程（skipTaskbar 下更找不到）
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
+
+// ---- IPC ----
+// 展开 / 收起聊天面板（保持窗口右下角位置不变）
+ipcMain.handle('pet:set-panel', (_event, open) => {
+  if (!win) return;
+  const b = win.getBounds();
+  const { workArea } = screen.getDisplayMatching(b);
+  const w = open ? Math.min(PANEL_W, Math.max(320, workArea.width - 16)) : PET_W;
+  const h = open ? Math.min(PANEL_H, Math.max(360, workArea.height - 16)) : PET_H;
+  // 展开时钳制在当前显示器工作区内；小屏幕动态缩小，面板内部可滚动、输入框固定底部
+  const x = Math.max(workArea.x, Math.min(workArea.x + workArea.width - w, b.x + b.width - w));
+  const y = Math.max(workArea.y, Math.min(workArea.y + workArea.height - h, b.y + b.height - h));
+  win.setBounds({ x, y, width: w, height: h });
+});
+
+// 拖动桌宠：渲染进程把鼠标位移发过来
+ipcMain.on('pet:move-by', (_event, dx, dy) => {
+  if (!win || !Number.isFinite(dx) || !Number.isFinite(dy)) return;
+  const b = win.getBounds();
+  // 按所有显示器工作区的联合区域钳制，跨屏拖动不卡在单屏边缘；至少留 60px 可抓
+  const areas = screen.getAllDisplays().map((d) => d.workArea);
+  const minX = Math.min(...areas.map((a) => a.x));
+  const minY = Math.min(...areas.map((a) => a.y));
+  const maxX = Math.max(...areas.map((a) => a.x + a.width));
+  const maxY = Math.max(...areas.map((a) => a.y + a.height));
+  const x = Math.max(minX - b.width + 60, Math.min(maxX - 60, b.x + dx));
+  const y = Math.max(minY, Math.min(maxY - 60, b.y + dy));
+  win.setPosition(Math.round(x), Math.round(y));
+});
+
+ipcMain.on('pet:quit', () => app.quit());
+
+// toto 自己走动：水平小步移动，限制在当前显示器工作区内，撞边回报
+ipcMain.handle('pet:walk-step', (_event, dx) => {
+  if (!win) return { hitEdge: true };
+  const b = win.getBounds();
+  const { workArea } = screen.getDisplayMatching(b);
+  const minX = workArea.x;
+  const maxX = workArea.x + workArea.width - b.width;
+  const nx = Math.max(minX, Math.min(maxX, b.x + dx));
+  win.setPosition(Math.round(nx), b.y);
+  return { x: nx, minX, maxX, hitEdge: nx === minX || nx === maxX };
+});
+
+/* ============ 小工具「手」（本地能力，白名单） ============
+   安全边界：只允许打开 http/https 网址、按应用名打开应用（macOS open -a / Windows start）、
+   读剪贴板文本、发系统通知。绝不执行任意 shell 命令，
+   AI 的回复也永远不会自动触发这些动作——只有用户在聊天框
+   亲手输入的指令或点按钮才会调用。 */
+ipcMain.handle('tool:open-external', async (_e, url) => {
+  let parsed;
+  try { parsed = new URL(String(url)); } catch { return { ok: false, error: '这个网址我闻着不对' }; }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { ok: false, error: '我只敢打开 http/https 的网址哦' };
+  }
+  try { await shell.openExternal(parsed.href); return { ok: true }; }
+  catch (err) { return { ok: false, error: err.message }; }
+});
+
+// Windows 常见中文应用名 -> 可执行文件名（start 命令靠 PATH / 注册表 App Paths 查找）
+const WIN_APP_ALIASES = {
+  '微信': 'WeChat', '企业微信': 'WXWork', '钉钉': 'DingTalk', '飞书': 'Feishu',
+  '记事本': 'notepad', '计算器': 'calc', '画图': 'mspaint', '资源管理器': 'explorer',
+  '文件资源管理器': 'explorer', '控制面板': 'control', '任务管理器': 'taskmgr'
+};
+
+ipcMain.handle('tool:open-app', (_e, name) => new Promise((resolve) => {
+  // 应用名清洗：只留中英文、数字、空格和常见符号（去掉 & 等 shell 元字符），长度受限
+  const clean = String(name || '').trim().replace(/[^\p{L}\p{N} .\-_+()]/gu, '').slice(0, 60);
+  if (!clean) return resolve({ ok: false, error: '没告诉我打开哪个呀' });
+  // 防注入/误启动：不允许以 - 开头（会被当命令行参数）、不允许带可执行扩展名或路径点段
+  if (/^-/.test(clean) || /\.(exe|bat|cmd|com|ps1|msi|vbs|js|scr|sh|app)$/i.test(clean) || clean.includes('..')) {
+    return resolve({ ok: false, error: '这个名字怪怪的，我不敢打开' });
+  }
+  const fail = () => resolve({ ok: false, error: '到处闻了，没找到「' + clean + '」' });
+  if (process.platform === 'darwin') {
+    execFile('open', ['-a', clean], (err) => (err ? fail() : resolve({ ok: true })));
+  } else if (process.platform === 'win32') {
+    // cmd /c start "" <name>：空标题参数避免把应用名当窗口标题。
+    // clean 已去掉 & | ^ % " 等元字符，execFile 也不走 shell 字符串拼接。
+    const target = WIN_APP_ALIASES[clean] || clean;
+    execFile('cmd.exe', ['/c', 'start', '', target], { windowsHide: true }, (err) => {
+      // start 对找不到的应用也可能返回 0，这里只能尽力而为
+      if (err) fail(); else resolve({ ok: true });
+    });
+  } else {
+    execFile('xdg-open', [clean], (err) => (err ? fail() : resolve({ ok: true })));
+  }
+}));
+
+ipcMain.handle('tool:read-clipboard', () => {
+  try { return { ok: true, text: clipboard.readText() || '' }; }
+  catch (err) { return { ok: false, error: err.message, text: '' }; }
+});
+
+ipcMain.handle('tool:notify', (_e, title, body) => {
+  try {
+    if (Notification.isSupported()) {
+      new Notification({ title: String(title || 'toto 提醒').slice(0, 60),
+        body: String(body || '').slice(0, 200) }).show();
+      return { ok: true };
+    }
+    return { ok: false, error: '这个系统不让我汪出声通知' };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
+
+/* ============ 自动更新（electron-updater + GitHub Releases） ============
+   新版本发布在 GitHub 仓库 iheran1123-blip/toto-pet 的 Releases。
+   流程：检查 -> 有新版弹窗询问 -> 用户确认才下载 -> 下载完询问重启安装。
+   开发模式（npm start）或还没发 Release 时静默失败，不报错打扰。
+   注意：macOS 未签名应用的自动更新可能被 Gatekeeper 限制；Windows 未签名一般能自动更新（NSIS），
+   失败时请手动下载新版 zip 覆盖（见 README）。 */
+let autoUpdater = null;
+try { ({ autoUpdater } = require('electron-updater')); } catch { autoUpdater = null; }
+let manualCheck = false;
+
+function sendUpdateStatus(text) {
+  if (win && !win.isDestroyed()) win.webContents.send('pet:update-status', text);
+}
+
+function checkForUpdates(manual) {
+  manualCheck = !!manual;
+  if (!autoUpdater || !app.isPackaged) {
+    if (manual) sendUpdateStatus('汪，我现在是练习模式，还学不了新本领，打包版才可以哦 🐾');
+    return { ok: false, reason: 'dev-or-missing' };
+  }
+  autoUpdater.autoDownload = false; // 先问用户，再下载
+  autoUpdater.allowDowngrade = false;   // 不允许降级（防被诱导装回旧漏洞版）
+  autoUpdater.allowPrerelease = false;  // 只跟正式版 Release
+  autoUpdater.checkForUpdates().catch((err) => {
+    if (manualCheck) sendUpdateStatus('呜，刚才没闻到新本领的味道：' + err.message + '（可能还没发布，或网络不太好）');
+  });
+  return { ok: true };
+}
+
+if (autoUpdater) {
+  autoUpdater.on('update-available', async (info) => {
+    sendUpdateStatus('汪！我学会新本领啦，要看看吗？🐾');
+    const { response } = await dialog.showMessageBox({
+      type: 'info',
+      title: 'toto 学会新本领啦',
+      message: '汪！我学会新本领啦（v' + info.version + '），要看看吗？🐾',
+      detail: '点「好呀好呀」我就开始学，学好后会再问你要不要重启。',
+      buttons: ['好呀好呀', '等会儿再说'],
+      defaultId: 0, cancelId: 1
+    });
+    if (response === 0) {
+      sendUpdateStatus('我在努力长大…0%');
+      autoUpdater.downloadUpdate().catch((err) =>
+        sendUpdateStatus('呜，学新本领时摔了一跤：' + err.message + '，可以手动下载新版 zip 覆盖哦'));
+    } else {
+      sendUpdateStatus('好哒，我先乖乖等着，想学了再叫我 🐾');
+    }
+  });
+  let lastProgressAt = 0;
+  autoUpdater.on('download-progress', (progress) => {
+    const now = Date.now();
+    if (now - lastProgressAt < 800) return;
+    lastProgressAt = now;
+    const percent = Math.max(0, Math.min(100, Math.round(progress.percent || 0)));
+    sendUpdateStatus('我在努力长大…' + percent + '%');
+  });
+  autoUpdater.on('update-not-available', () => {
+    if (manualCheck) sendUpdateStatus('汪，我已经是最厉害的 toto 啦，没有新本领要学 🐾');
+  });
+  autoUpdater.on('update-downloaded', async () => {
+    sendUpdateStatus('新本领学好啦，重启我就变厉害！');
+    const { response } = await dialog.showMessageBox({
+      type: 'info',
+      title: 'toto 变厉害啦',
+      message: '新本领学好啦，重启我就变厉害！',
+      detail: '现在重启会安装新版本；选「晚点」可以下次打开时再变厉害。',
+      buttons: ['现在重启', '晚点'],
+      defaultId: 0, cancelId: 1
+    });
+    if (response === 0) autoUpdater.quitAndInstall();
+    else sendUpdateStatus('好哒，我先把新本领藏好，晚点再给你看 🐾');
+  });
+  autoUpdater.on('error', (err) => {
+    if (manualCheck) sendUpdateStatus('呜，学新本领时被绊了一下：' + err.message + '（系统可能拦住了我，可以手动下载新版覆盖）');
+  });
+}
+
+ipcMain.handle('tool:check-update', () => checkForUpdates(true));
+ipcMain.handle('tool:app-version', () => app.getVersion());
+
+/* ============ 键盘/鼠标活动反应 ============
+   隐私原则：只统计「活动次数和时间」，绝不记录按了哪个键、不写日志、不外传。
+   uiohook-napi 是可选依赖：装不上/没权限时应用照常运行，
+   只是少了打字/点击/鼠标靠近反应；「闲置睡觉」靠 Electron 自带
+   powerMonitor.getSystemIdleTime() 兜底，不需要任何权限。 */
+let hookOk = false;
+let uIOhook = null;
+let lastActivityAt = Date.now();
+let isIdle = false;
+let keyTimes = [];    // 最近按键的时间戳（只有时间，没有键值）
+let clickTimes = [];  // 最近点击的时间戳
+const lastSentAt = {}; // 各类反应节流，避免刷屏
+
+function sendActivity(payload) {
+  if (win && !win.isDestroyed()) win.webContents.send('pet:activity', payload);
+}
+
+function throttled(kind, ms) {
+  const now = Date.now();
+  if (now - (lastSentAt[kind] || 0) < ms) return true;
+  lastSentAt[kind] = now;
+  return false;
+}
+
+function markActive() {
+  lastActivityAt = Date.now();
+  if (isIdle) {
+    isIdle = false;
+    sendActivity({ type: 'wake' });
+  }
+}
+
+function prune(arr, windowMs) {
+  const cutoff = Date.now() - windowMs;
+  while (arr.length && arr[0] < cutoff) arr.shift();
+  return arr;
+}
+
+function startActivityMonitor() {
+  if (startActivityMonitor.started) return;
+  startActivityMonitor.started = true;
+
+  // --- 闲置检测（兜底，免权限）：系统空闲 >=60s -> 睡觉 ---
+  setInterval(() => {
+    let idleSec = null;
+    try { idleSec = powerMonitor.getSystemIdleTime(); } catch { /* 忽略 */ }
+    const idleMs = idleSec != null ? idleSec * 1000 : Date.now() - lastActivityAt;
+    sendActivity({ type: 'idle-tick', idleSec: Math.round(idleMs / 1000) });
+    if (idleMs >= 60000 && !isIdle) {
+      isIdle = true;
+      sendActivity({ type: 'idle' });
+    } else if (idleMs < 5000 && isIdle) {
+      isIdle = false;
+      sendActivity({ type: 'wake' });
+    }
+  }, 5000);
+
+  // --- 全局键鼠钩子（可选） ---
+  try {
+    ({ uIOhook } = require('uiohook-napi'));
+  } catch (err) {
+    hookOk = false;
+    return; // 优雅降级：没有钩子也能跑
+  }
+
+  try {
+    // 打字：只计数。3 秒内 >=14 次按键算「打字很快」
+    uIOhook.on('keydown', () => {
+      markActive();
+      keyTimes.push(Date.now());
+      if (prune(keyTimes, 3000).length >= 14 && !throttled('typing-fast', 5000)) {
+        sendActivity({ type: 'typing-fast' });
+      }
+    });
+
+    // 连点：2 秒内 >=5 次点击算「狂点」
+    uIOhook.on('mousedown', (e) => {
+      markActive();
+      // 点在 toto 本体上由渲染进程处理连点 bonk，全局狂点不重复抢反应
+      if (win && !win.isDestroyed() && e && Number.isFinite(e.x)) {
+        const b = win.getBounds();
+        if (e.x >= b.x && e.x <= b.x + b.width && e.y >= b.y && e.y <= b.y + b.height) return;
+      }
+      clickTimes.push(Date.now());
+      if (prune(clickTimes, 2000).length >= 5 && !throttled('rapid-click', 4000)) {
+        sendActivity({ type: 'rapid-click' });
+      }
+    });
+
+    // 鼠标靠近桌宠窗口（外扩 140px）-> 招手
+    let lastMouseCheck = 0;
+    uIOhook.on('mousemove', (e) => {
+      const nowMs = Date.now();
+      if (nowMs - lastMouseCheck < 120) return; // 节流：鼠标事件极频繁，不必逐个处理
+      lastMouseCheck = nowMs;
+      markActive();
+      if (!win || win.isDestroyed()) return;
+      const b = win.getBounds();
+      const near = e.x >= b.x - 140 && e.x <= b.x + b.width + 140 &&
+                   e.y >= b.y - 140 && e.y <= b.y + b.height + 140;
+      if (near && !throttled('mouse-near', 8000)) {
+        sendActivity({ type: 'mouse-near' });
+      }
+    });
+
+    uIOhook.on('wheel', () => markActive());
+    uIOhook.start();
+    hookOk = true;
+  } catch (err) {
+    // macOS 没给「输入监控/辅助功能」权限、或 Windows 上原生模块加载失败时可能走到这里（优雅降级）
+    hookOk = false;
+    try { uIOhook.stop(); } catch { /* 忽略 */ }
+  }
+}
+
+app.on('before-quit', () => {
+  try { if (uIOhook) uIOhook.stop(); } catch { /* 忽略 */ }
+});
+
+/* ============ API Key 安全存储 + AI 请求代理 ============
+   Key 用 Electron safeStorage 加密后存数据目录 apikey.bin（优先程序旁 data/）
+   （macOS 走钥匙串、Windows 走 DPAPI）。渲染进程拿不到 Key 本身，
+   聊天请求由主进程带 Key 发出，避免 Key 出现在 localStorage 明文、
+   页面脚本或日志里。safeStorage 不可用时（个别 Linux 环境）退化为
+   仅本机文件存储并在 README 说明。 */
+function keyFilePath() { return path.join(DATA_DIR, 'apikey.bin'); }
+
+function storeApiKey(key) {
+  const k = String(key || '').trim();
+  if (!k) { try { fs.unlinkSync(keyFilePath()); } catch { /* 无文件 */ } return { ok: true, cleared: true }; }
+  try {
+    const buf = safeStorage.isEncryptionAvailable()
+      ? safeStorage.encryptString(k)
+      : Buffer.from(k, 'utf8');
+    fs.writeFileSync(keyFilePath(), buf, { mode: 0o600 });
+    return { ok: true, encrypted: safeStorage.isEncryptionAvailable() };
+  } catch (err) { return { ok: false, error: err.message }; }
+}
+function loadApiKey() {
+  try {
+    const buf = fs.readFileSync(keyFilePath());
+    if (!buf.length) return '';
+    return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(buf) : buf.toString('utf8');
+  } catch { return ''; }
+}
+ipcMain.handle('tool:set-api-key', (_e, key) => storeApiKey(key));
+ipcMain.handle('tool:has-api-key', () => !!loadApiKey());
+
+// AI 聊天代理：校验接口地址（只允许 https，本机 localhost 除外防 Key 明文外发）、
+// 消息条数与长度上限、60 秒超时。
+ipcMain.handle('tool:ai-chat', async (_e, args) => {
+  const { baseUrl, model, messages } = args || {};
+  const apiKey = loadApiKey();
+  if (!apiKey) return { ok: false, error: 'no-key' };
+  let url;
+  try {
+    const u = new URL(String(baseUrl || '').replace(/\/+$/, ''));
+    const isLocal = ['localhost', '127.0.0.1', '::1'].includes(u.hostname);
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && isLocal)) {
+      return { ok: false, error: '接口要用 https 哦，不然 Key 会被偷看（本机 localhost 除外）' };
+    }
+    if (!u.pathname.endsWith('/chat/completions')) u.pathname = u.pathname.replace(/\/+$/, '') + '/chat/completions';
+    url = u.href;
+  } catch { return { ok: false, error: '接口地址我闻着不对' }; }
+  if (!Array.isArray(messages) || messages.length > 40) return { ok: false, error: '这句话我没听懂，格式怪怪的' };
+  const safeMessages = messages.map((m) => ({
+    role: ['system', 'user', 'assistant'].includes(m && m.role) ? m.role : 'user',
+    content: String((m && m.content) || '').slice(0, 60000)
+  }));
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 60000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+      body: JSON.stringify({ model: String(model || 'deepseek-chat').slice(0, 100), messages: safeMessages, stream: false }),
+      signal: ctrl.signal
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '');
+      return { ok: false, error: '大脑那边回了个 ' + res.status + (detail ? '：' + detail.slice(0, 200) : '') };
+    }
+    const data = await res.json();
+    return { ok: true, reply: (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '' };
+  } catch (err) {
+    return { ok: false, error: err.name === 'AbortError' ? '等了 60 秒大脑没回话，看看网络再试试' : err.message };
+  } finally { clearTimeout(timer); }
+});
+
+/* ============ 长期记忆（本地记忆本） ============
+   存数据目录 memory.json（优先程序旁 data/），只在本机。渲染进程通过 IPC 增删查，
+   聊天时把相关记忆拼进 system prompt 发给 AI 服务商作上下文
+   （隐私说明见 README）。不存 API Key 等密钥类内容由提取提示词约束，
+   用户可在面板「toto的记忆本」逐条删除或清空。 */
+const MEMORY_MAX = 100;
+function memoryFilePath() { return path.join(DATA_DIR, 'memory.json'); }
+function loadMemories() {
+  try {
+    const arr = JSON.parse(fs.readFileSync(memoryFilePath(), 'utf8'));
+    return Array.isArray(arr) ? arr.filter((m) => m && typeof m.text === 'string') : [];
+  } catch { return []; }
+}
+function saveMemories(list) {
+  try { fs.writeFileSync(memoryFilePath(), JSON.stringify(list.slice(-MEMORY_MAX), null, 2), { mode: 0o600 }); return { ok: true }; }
+  catch (err) { console.error('[toto] save memory failed:', err.message); return { ok: false, error: err.message }; }
+}
+function normalizeMemory(t) { return String(t || '').trim().replace(/\s+/g, ' ').replace(/[。！!？?]+$/, ''); }
+function addMemories(texts, source) {
+  const list = loadMemories();
+  const seen = new Set(list.map((m) => normalizeMemory(m.text).toLowerCase()));
+  let added = 0; let blocked = 0; let duplicate = 0;
+  for (const raw of Array.isArray(texts) ? texts : [texts]) {
+    const text = normalizeMemory(raw).slice(0, 200);
+    if (text.length < 2) { blocked++; continue; }
+    if (seen.has(text.toLowerCase())) { duplicate++; continue; }
+    // 防把密钥记进记忆本
+    if (/sk-[A-Za-z0-9_-]{8,}|api\s*key\s*[:：=]/i.test(text)) { blocked++; continue; }
+    list.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), text, source: source || 'auto', ts: Date.now() });
+    seen.add(text.toLowerCase());
+    added++;
+  }
+  const saved = added ? saveMemories(list) : { ok: true };
+  return { ok: saved.ok, error: saved.error, added: saved.ok ? added : 0, blocked, duplicate, list: loadMemories() };
+}
+ipcMain.handle('memory:list', () => loadMemories());
+ipcMain.handle('memory:add', (_e, texts, source) => addMemories(texts, source));
+ipcMain.handle('memory:delete', (_e, id) => {
+  const saved = saveMemories(loadMemories().filter((m) => m.id !== id));
+  return { ok: saved.ok, error: saved.error, list: loadMemories() };
+});
+ipcMain.handle('memory:clear', () => { const saved = saveMemories([]); return { ok: saved.ok, error: saved.error, list: loadMemories() }; });
+ipcMain.handle('memory:forget', (_e, keyword) => {
+  const kw = String(keyword || '').trim();
+  if (!kw) return { removed: 0, list: loadMemories() };
+  const before = loadMemories();
+  const after = before.filter((m) => !m.text.includes(kw));
+  const saved = saveMemories(after);
+  return { ok: saved.ok, error: saved.error, removed: saved.ok ? before.length - after.length : 0, list: loadMemories() };
+});
