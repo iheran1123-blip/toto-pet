@@ -1,5 +1,7 @@
 # toto 桌宠（macOS / Windows）
 
+**正式版 v1.0.0**（2026-12-23 发布；此前为内部开发版本，README 下文 v1.x 条目为开发历史记录）。
+
 一只三色柯基 toto，住在你的电脑桌面上（Mac / Windows 都能装）：会招手、散步、睡觉、比心。
 点它展开助手面板，可以聊天（接 DeepSeek 或其他 OpenAI 兼容大模型）、处理文件小任务。
 
@@ -412,4 +414,4 @@ toto 的动作按**定格动画**标准做：每个动作 8 帧、8~12fps、帧�
 | 板鸭趴 sploot | sploot1~8.png | 8 pingpong | 趴着呼吸，后腿偶蹬 |
 | 敲头 bonk | bonk1~8.png | 10 pingpong | 肿眼晕乎左右晃 |
 
-v1.18.0 起形象按定版四视图（不穿睡衣版）：13 个动作全部 8 帧逐帧（walk/wave/working/sleep/scratch/stretch/sniff/yawn/roll/happy/heart/sploot/bonk），surprised 暂用 bonk 峰值帧作姿势图。睡衣版等标记后再做，同名帧图整套替换即可。
+正式版 v1.0.0 起形象按定版四视图（不穿睡衣版）：13 个动作全部 8 帧逐帧（walk/wave/working/sleep/scratch/stretch/sniff/yawn/roll/happy/heart/sploot/bonk），surprised 暂用 bonk 峰值帧作姿势图。睡衣版等标记后再做，同名帧图整套替换即可。
