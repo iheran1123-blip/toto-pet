@@ -24,7 +24,40 @@ const POSES = {
 const petEl = document.getElementById('pet-stage');
 let petLayerFront = document.getElementById('pet-layer-a');
 let petLayerBack = document.getElementById('pet-layer-b');
-let walkStartAt = 0; // 走路步态周期起点，与 CSS 0.64s 两步周期同步
+let walkStartAt = 0; // 走路开始时间（逐帧步态）
+// v1.15.0 真逐帧走路：walk1~4 四帧轮播，腿真的在迈；图片缺失自动回退旧 walk 图
+const WALK_FRAMES = ['../assets/walk1.png','../assets/walk2.png','../assets/walk3.png','../assets/walk4.png'];
+let walkFramesReady = false, walkFrameIdx = 0, walkFrameTimer = null;
+(function preloadWalkFrames(){
+  let loaded = 0, failed = false;
+  WALK_FRAMES.forEach((src) => { const i = new Image();
+    i.onload = () => { if (++loaded === WALK_FRAMES.length && !failed) { walkFramesReady = true; if (currentPose === 'walk') startWalkFrames(); } };
+    i.onerror = () => { failed = true; walkFramesReady = false; };
+    i.src = src; });
+})();
+function walkFps(){ // 遛狗奔跑时帧率跟上速度，平时 8fps
+  try { if (typeof wasdOn !== 'undefined' && wasdOn && Object.values(wasdKeys||{}).some(Boolean)) return 14; } catch {}
+  return 8;
+}
+function showWalkFrame(){
+  if (!walkFramesReady) return false;
+  petLayerBack.classList.remove('show');
+  petLayerFront.src = WALK_FRAMES[walkFrameIdx % WALK_FRAMES.length];
+  petLayerFront.classList.add('show');
+  return true;
+}
+function startWalkFrames(){
+  if (walkFrameTimer || !walkFramesReady || !featureOn('animation')) { if (walkFramesReady) showWalkFrame(); return; }
+  const tick = () => {
+    walkFrameTimer = null;
+    if (currentPose !== 'walk' || !featureOn('animation')) return;
+    if (!panelOpen && !drag && Date.now() >= walkPauseUntil) { walkFrameIdx++; showWalkFrame(); }
+    walkFrameTimer = setTimeout(tick, 1000 / walkFps());
+  };
+  showWalkFrame();
+  walkFrameTimer = setTimeout(tick, 1000 / walkFps());
+}
+function stopWalkFrames(){ if (walkFrameTimer) { clearTimeout(walkFrameTimer); walkFrameTimer = null; } }
 const bubbleEl = document.getElementById('bubble');
 let panelOpen = false;
 let bubbleTimer = null;
@@ -64,6 +97,7 @@ function applyFeatureVisibility() {
   const eb = document.getElementById('earnings-box'); if (eb) eb.hidden = !featureOn('earnings');
   if (!featureOn('earnings') && typeof pauseEarning === 'function') pauseEarning(true);
   document.body.classList.toggle('no-anim', !featureOn('animation'));
+  if (featureOn('animation') && currentPose === 'walk') startWalkFrames(); else if (!featureOn('animation')) stopWalkFrames();
   const mic = document.getElementById('btn-mic'); if (mic) mic.hidden = !featureOn('voice');
   if (!featureOn('voice') && typeof stopVoiceInput === 'function') stopVoiceInput(true);
   if (!featureOn('voiceReply') && typeof stopSpeaking === 'function') stopSpeaking();
@@ -82,7 +116,9 @@ function setPose(name, flip) {
   currentPose = name;
   petEl.dataset.pose = name; // CSS 按姿势播专属关键帧（呼吸/迈步/打字…）
   petEl.classList.toggle('flip', !!flip);
-  if (name === 'walk' && changed) walkStartAt = Date.now();
+  if (name === 'walk' && changed) { walkStartAt = Date.now(); walkFrameIdx = 0; }
+  if (name === 'walk') { if (walkFramesReady) { startWalkFrames(); return; } }
+  else stopWalkFrames();
   const src = POSES[name];
   if (!src || petLayerFront.getAttribute('src') === src) return;
   // 双层交叉淡入淡出，不再硬切/闪烁
@@ -238,15 +274,16 @@ function walkEnabled() { return featureOn('walk'); }
  // 平均速度约 17px/s（比旧版慢），撞边先停顿、压扁转身再继续。
 let walkPauseUntil = 0;
 let walkAcc = 0;
+let lastWalkTick = 0;
+const WALK_SPEED = 36; // px/s，与 8fps 逐帧步态同步（每帧约迈 4.5px），脚不打滑
 setInterval(async () => {
-  if (panelOpen || drag || currentPose !== 'walk') return;
   const now = Date.now();
+  const dt = lastWalkTick ? Math.min(now - lastWalkTick, 200) : 50;
+  lastWalkTick = now;
+  if (panelOpen || drag || currentPose !== 'walk') return;
   if (now > walkingUntil || !walkEnabled() || now < walkPauseUntil) return;
   if (!window.petBridge || !window.petBridge.walkStep) return;
-  const phase = ((now - walkStartAt) % 640) / 640; // 0~1 = 两步
-  const pushing = phase < 0.30 || (phase > 0.50 && phase < 0.80); // 落地支撑蹬地时推进，换腿腾空时停顿
-  if (!pushing) return; // 抬腿/腾空：不位移
-  walkAcc += 1.35; // 蹬地相位内累积，整周期约 11px
+  walkAcc += WALK_SPEED * dt / 1000;
   const dx = Math.floor(walkAcc);
   if (!dx) return;
   walkAcc -= dx;
