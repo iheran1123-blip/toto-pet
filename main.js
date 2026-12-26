@@ -1,5 +1,5 @@
 // toto桌宠 v1.16.0
-const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor, clipboard, Notification, dialog, safeStorage, session, systemPreferences } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor, clipboard, Notification, dialog, safeStorage, session, systemPreferences, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execFile, spawn } = require('child_process');
@@ -155,6 +155,7 @@ if (gotSingleInstanceLock) app.whenReady().then(() => {
   session.defaultSession.setPermissionCheckHandler((_wc, permission, requestingOrigin) =>
     permission === 'media' && String(requestingOrigin || '').startsWith('file://'));
   createWindow();
+  registerHideShortcut();
   // 启动后延迟几秒悄悄检查更新（失败不打扰）
   setTimeout(() => checkForUpdates(false), 6000);
   app.on('activate', () => {
@@ -196,6 +197,23 @@ ipcMain.on('pet:move-by', (_event, dx, dy) => {
   const y = Math.max(minY, Math.min(maxY - 60, b.y + dy));
   win.setPosition(Math.round(x), Math.round(y));
 });
+
+
+/* 一键隐藏：全局快捷键 Ctrl/⌘+Alt+Q 隐藏/叫回 toto（看剧/开会用）。
+   快捷键被其他应用占用时注册失败，面板按钮仍可用，不报错打扰。 */
+let petHidden = false;
+function togglePetHidden() {
+  if (!win || win.isDestroyed()) return petHidden;
+  petHidden = !petHidden;
+  if (petHidden) win.hide();
+  else { win.show(); }
+  sendActivity({ type: 'hide-toggle', hidden: petHidden });
+  return petHidden;
+}
+function registerHideShortcut() {
+  try { globalShortcut.register('CommandOrControl+Alt+Q', togglePetHidden); } catch { /* 被占用就只用按钮 */ }
+}
+ipcMain.handle('pet:toggle-hide', () => ({ hidden: togglePetHidden() }));
 
 ipcMain.on('pet:quit', () => app.quit());
 
@@ -589,6 +607,8 @@ function startActivityMonitor() {
     uIOhook.on('keydown', () => {
       markActive();
       keyTimes.push(Date.now());
+      // 办公同步：逐下节奏信号（只发类型，不含按了哪个键），90ms 节流
+      if (!throttled('key-tap', 90)) sendActivity({ type: 'key-tap' });
       if (prune(keyTimes, 3000).length >= 14 && !throttled('typing-fast', 5000)) {
         sendActivity({ type: 'typing-fast' });
       }
@@ -603,6 +623,7 @@ function startActivityMonitor() {
         if (e.x >= b.x && e.x <= b.x + b.width && e.y >= b.y && e.y <= b.y + b.height) return;
       }
       clickTimes.push(Date.now());
+      if (!throttled('mouse-tap', 120)) sendActivity({ type: 'mouse-tap' });
       if (prune(clickTimes, 2000).length >= 5 && !throttled('rapid-click', 4000)) {
         sendActivity({ type: 'rapid-click' });
       }
@@ -610,8 +631,16 @@ function startActivityMonitor() {
 
     // 鼠标靠近桌宠窗口（外扩 140px）-> 招手
     let lastMouseCheck = 0;
+    let lastMousePos = null;
     uIOhook.on('mousemove', (e) => {
       const nowMs = Date.now();
+      // 快速晃鼠标：算速度（只发类型，不记轨迹），耳朵竖起盯光标
+      if (lastMousePos && e && Number.isFinite(e.x)) {
+        const dt = Math.max(1, nowMs - lastMousePos.t);
+        const speed = Math.hypot(e.x - lastMousePos.x, e.y - lastMousePos.y) / dt; // px/ms
+        if (speed > 2.2 && !throttled('mouse-fast', 2500)) sendActivity({ type: 'mouse-fast' });
+      }
+      if (e && Number.isFinite(e.x)) lastMousePos = { x: e.x, y: e.y, t: nowMs };
       if (nowMs - lastMouseCheck < 120) return; // 节流：鼠标事件极频繁，不必逐个处理
       lastMouseCheck = nowMs;
       markActive();
@@ -624,7 +653,7 @@ function startActivityMonitor() {
       }
     });
 
-    uIOhook.on('wheel', () => markActive());
+    uIOhook.on('wheel', () => { markActive(); if (!throttled('wheel-tap', 300)) sendActivity({ type: 'wheel-tap' }); });
     uIOhook.start();
     hookOk = true;
   } catch (err) {
@@ -636,6 +665,7 @@ function startActivityMonitor() {
 
 app.on('before-quit', () => {
   try { if (uIOhook) uIOhook.stop(); } catch { /* 忽略 */ }
+  try { globalShortcut.unregisterAll(); } catch { /* 忽略 */ }
 });
 
 /* ============ API Key 安全存储 + AI 请求代理 ============

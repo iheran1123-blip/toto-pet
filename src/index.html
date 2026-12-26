@@ -10,12 +10,17 @@
   <div id="app">
     <section id="panel" hidden>
       <header id="panel-head">
-        <div class="title">🐾 toto 在这儿陪你</div>
+        <div class="title"><span class="title-paw" aria-hidden="true">🐾</span> Toto <span id="work-tag" hidden>● 工作中</span></div>
         <div class="head-btns">
-          <button id="btn-settings" title="设置">⚙️</button>
-          <button id="btn-collapse" title="收起">—</button>
+          <button id="btn-settings" title="设置" aria-label="设置">⚙️</button>
+          <button id="btn-collapse" title="最小化" aria-label="最小化">—</button>
+          <button id="btn-panel-close" title="关闭面板" aria-label="关闭面板">✕</button>
         </div>
       </header>
+      <div id="conn-status" class="conn-status" role="status" hidden>
+        <span id="conn-status-text"></span>
+        <button id="btn-conn-settings" type="button">去设置</button>
+      </div>
       <div id="panel-scroll">
       <div id="settings" hidden>
         <label>服务商
@@ -46,6 +51,7 @@
           <label class="switch-row"><span>赚钱计数<small>上班时小木牌实时显示赚了多少钱</small></span><input type="checkbox" class="switch" data-feature="earnings"></label>
           <label class="switch-row"><span>开机自启<small>打开电脑 toto 就自己跑出来陪你（默认关）</small></span><input type="checkbox" class="switch" data-feature="autoStart"></label>
           <label class="switch-row"><span>动画效果<small>呼吸、迈步、打字等活灵活现的小动作；关掉就安安静静</small></span><input type="checkbox" class="switch" data-feature="animation" checked></label>
+          <label class="switch-row"><span>走路颠簸<small>走路时一步一颠、身体轻轻摇；打字时也跟着点头（私人测试）</small></span><input type="checkbox" class="switch" data-feature="walkBob" checked></label>
           <label class="switch-row"><span>语音对话<small>按住输入框旁的 🎤 说话，松开我就听懂啦（要麦克风权限）</small></span><input type="checkbox" class="switch" data-feature="voice" checked></label>
           <label class="switch-row"><span>亲密互动<small>摸头、提起、视线跟随、喂零食、靠边坐好</small></span><input type="checkbox" class="switch" data-feature="interact" checked></label>
           <label class="switch-row"><span>工作模式<small>椅子滑入、跳上坐好、戴耳机陪你打字</small></span><input type="checkbox" class="switch" data-feature="workScene" checked></label>
@@ -56,6 +62,14 @@
           <label class="switch-row"><span>工作状态<small>思考/搜索/完成/失败时换姿势冒气泡</small></span><input type="checkbox" class="switch" data-feature="workStatus" checked></label>
           <label class="switch-row"><span>遛狗模式<small>开遛狗模式后 WASD/方向键指挥我跑，F 抛接零食，Esc 退出</small></span><input type="checkbox" class="switch" data-feature="wasd" checked></label>
           <label class="switch-row"><span>朗读回复<small>你用语音问我时，我把回复念出来给你听</small></span><input type="checkbox" class="switch" data-feature="voiceReply" checked></label>
+          <label class="switch-row"><span>赚钱牌特效<small>老虎机滚轮、整10元金币雨、整100元大奖、每小时爪印</small></span><input type="checkbox" class="switch" data-feature="earnFx" checked></label>
+          <label class="switch-row"><span>办公同步打字<small>工作时你敲键盘/点鼠标，toto爪爪同步（只数节奏不记内容）</small></span><input type="checkbox" class="switch" data-feature="officeSync" checked></label>
+          <label class="switch-row"><span>语音打字效果<small>你语音输入时 toto 在旁打字，字一个个蹦出来</small></span><input type="checkbox" class="switch" data-feature="voiceType" checked></label>
+          <label class="switch-row"><span>输密码捂眼<small>填 API Key 或点「我要输密码」时 toto 捂眼转头</small></span><input type="checkbox" class="switch" data-feature="passwordCover" checked></label>
+          <label class="switch-row"><span>头顶云朵便签<small>最近一张便签飘在 toto 头顶小云朵里</small></span><input type="checkbox" class="switch" data-feature="cloudSticky" checked></label>
+          <label class="switch-row"><span>睡眠序列<small>打哈欠→打盹→熟睡，醒来伸懒腰</small></span><input type="checkbox" class="switch" data-feature="sleepSequence" checked></label>
+          <label class="switch-row"><span>贴边探头<small>靠左右边坐好时半藏着探头，鼠标靠近就出来</small></span><input type="checkbox" class="switch" data-feature="edgePeek" checked></label>
+          <label class="switch-row"><span>看剧安静模式<small>安静陪看，不冒台词不乱动（提醒仍会到）</small></span><input type="checkbox" class="switch" data-feature="quietWatch"></label>
         </fieldset>
         <fieldset id="stt-settings">
           <legend>🎤 语音识别（可选）</legend>
@@ -89,20 +103,35 @@
         <div class="row quit-row"><button id="btn-uninstall" class="danger-ghost">🧹 一键卸载 toto</button><span class="hint">不想要我了就点这里：取消开机自启、清掉记忆/Key/设置、删掉程序本体，一次走干净</span></div>
         <p class="hint">还没有 Key？去 platform.deepseek.com 注册，在「API Keys」里给我创建一个吧。Key 会加密藏在本机，不上传，放心 🐾</p>
       </div>
-      <div id="messages"></div>
+      <div id="messages" aria-live="polite"></div>
       <div id="quick">
-        <button data-quick="work" id="btn-work-mode">💻 工作模式</button>
-        <button data-quick="feed">🍖 喂零食</button>
-        <button data-quick="throw-food">🦴 抛接零食</button>
-        <button data-quick="sticky">🐾 狗爪便签</button>
-        <button data-quick="wasd">🦮 遛狗模式</button>
-        <button data-quick="search">🔍 搜索</button>
-        <button data-quick="clip-summary">📋 总结剪贴板</button>
-        <button data-quick="clip-translate">🌐 翻译剪贴板</button>
-        <button data-quick="remind">⏰ 设提醒</button>
-        <button data-quick="memory">📖 记忆本</button>
-        <button data-quick="help">❓ 能干啥</button>
-        <button data-quick="feedback">💬 反馈给开发者</button>
+        <div id="work-card">
+          <span class="work-card-icon" aria-hidden="true">💼</span>
+          <span class="work-card-text">
+            <span id="work-card-title">工作模式</span>
+            <span id="work-card-desc">专注陪伴 · 减少打扰</span>
+          </span>
+          <button data-quick="work" id="btn-work-mode" aria-pressed="false">开启</button>
+        </div>
+        <div class="quick-row">
+          <button data-quick="feed"><span class="q-icon" aria-hidden="true">🦴</span>喂零食</button>
+          <button data-quick="throw-food"><span class="q-icon" aria-hidden="true">🎾</span>抛接零食</button>
+          <button data-quick="sticky"><span class="q-icon" aria-hidden="true">🐾</span>狗爪便签</button>
+        </div>
+        <button id="btn-more-tools" type="button" aria-expanded="false" aria-controls="more-tools">🛠️ 更多工具 <span class="more-arrow" aria-hidden="true">⌄</span></button>
+        <div id="more-tools" hidden>
+          <button data-quick="wasd"><span class="q-icon" aria-hidden="true">🚶</span>遛狗模式</button>
+          <button data-quick="search"><span class="q-icon" aria-hidden="true">🔍</span>搜索</button>
+          <button data-quick="clip-summary"><span class="q-icon" aria-hidden="true">📋</span>总结剪贴板</button>
+          <button data-quick="clip-translate"><span class="q-icon" aria-hidden="true">🌐</span>翻译剪贴板</button>
+          <button data-quick="remind"><span class="q-icon" aria-hidden="true">⏰</span>设提醒</button>
+          <button data-quick="memory"><span class="q-icon" aria-hidden="true">📖</span>记忆本</button>
+          <button data-quick="help"><span class="q-icon" aria-hidden="true">❓</span>能干啥</button>
+          <button data-quick="feedback"><span class="q-icon" aria-hidden="true">💬</span>反馈给开发者</button>
+          <button data-quick="quiet"><span class="q-icon" aria-hidden="true">🎬</span><span id="quiet-btn-label">看剧安静</span></button>
+          <button data-quick="password"><span class="q-icon" aria-hidden="true">🙈</span>我要输密码</button>
+          <button data-quick="hide"><span class="q-icon" aria-hidden="true">🫥</span>一键隐藏</button>
+        </div>
       </div>
       <div id="earnings-box" hidden>
         <div class="reminders-title">💰 赚钱计数 <span id="earn-state" class="hint"></span></div>
@@ -148,10 +177,23 @@
         </div>
       </div>
       </div>
+      <div id="drawer-scrim" hidden></div>
+      <section id="drawer" hidden aria-label="抽屉">
+        <div class="drawer-grab" aria-hidden="true"></div>
+        <div class="drawer-head"><span id="drawer-title">抽屉</span><button id="btn-drawer-close" type="button" aria-label="收起抽屉">收起</button></div>
+        <div id="drawer-body"></div>
+      </section>
+      <div id="confirm-modal" hidden role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="confirm-card">
+          <div id="confirm-title">确认一下</div>
+          <p id="confirm-text"></p>
+          <div class="row confirm-row"><button id="btn-confirm-cancel" type="button">再想想</button><button id="btn-confirm-ok" type="button" class="primary">确定</button></div>
+        </div>
+      </div>
       <div id="voice-status" class="hint" hidden></div>
       <form id="chat-form">
         <button id="btn-mic" type="button" title="按住说话，松开发送" aria-label="按住说话，松开发送">🎤</button>
-        <input id="chat-input" type="text" placeholder="跟我说说话，或按住 🎤 直接说" autocomplete="off">
+        <input id="chat-input" type="text" placeholder="跟 Toto 说点什么…" aria-label="跟 Toto 说点什么" autocomplete="off">
         <button id="btn-send" type="submit" class="primary">发送</button>
       </form>
     </section>
@@ -159,11 +201,12 @@
       <div id="bubble" hidden></div>
       <div id="sticky-note" hidden></div>
       <div id="action-menu" hidden role="menu"></div>
-      <div id="earn-sign" hidden aria-hidden="true">
+      <div id="earn-sign" hidden role="button" tabindex="0" title="点牌子开始/暂停赚钱计数" aria-label="赚钱牌，点一下开始或暂停">
         <div class="earn-sign-board">
           <div class="earn-sign-title">💰 今日已赚</div>
-          <div id="earn-sign-amount">¥0.00</div>
-          <div id="earn-sign-time">00:00:00</div>
+          <div id="earn-sign-amount" aria-label="¥0.00"></div>
+          <div id="earn-sign-time">未开工</div>
+          <div id="earn-sign-stamps" aria-hidden="true"></div>
         </div>
         <div class="earn-sign-post"></div>
       </div>
@@ -174,13 +217,17 @@
         <div id="work-chair" aria-hidden="true"><div class="chair-back"></div><div class="chair-seat"></div><div class="chair-post"></div><div class="chair-base"></div></div>
         <div id="pet-shadow" aria-hidden="true"></div>
         <div id="pet-react">
+          <div id="pet-bob">
           <div id="pet-flip">
             <img class="pet-layer show" id="pet-layer-a" src="../assets/toto-wave.png" alt="toto" draggable="false">
             <img class="pet-layer" id="pet-layer-b" src="../assets/toto-wave.png" alt="" aria-hidden="true" draggable="false">
           </div>
+          </div>
         </div>
         <div id="work-desk" aria-hidden="true"><div class="desk-laptop"><div class="desk-screen"></div><div class="desk-keys"></div></div><div class="desk-top"></div><div class="desk-leg left"></div><div class="desk-leg right"></div></div>
         <svg id="work-phones" aria-hidden="true" viewBox="0 0 200 120"><path d="M28 96 V62 a72 54 0 0 1 144 0 v34" fill="none" stroke="#3d5a45" stroke-width="11" stroke-linecap="round"/><rect x="12" y="76" width="34" height="42" rx="14" fill="#5d8a4a" stroke="#3d5a45" stroke-width="4"/><rect x="154" y="76" width="34" height="42" rx="14" fill="#5d8a4a" stroke="#3d5a45" stroke-width="4"/><circle cx="29" cy="97" r="7" fill="#dff0d2"/><circle cx="171" cy="97" r="7" fill="#dff0d2"/></svg>
+        <div id="office-sync" aria-hidden="true" hidden><span class="office-paw left">🐾</span><span class="office-keys"><i></i><i></i><i></i><i></i><i></i></span><span class="office-paw right">🐾</span></div>
+        <div id="cover-eyes" aria-hidden="true" hidden><span>🐾</span><span>🐾</span></div>
         <div id="pet-food" aria-hidden="true" hidden>🍖</div>
         <div id="thrown-food" aria-hidden="true" hidden>🍖</div>
         <div id="pet-zzz" aria-hidden="true"><span>z</span><span>Z</span><span>Z</span></div>

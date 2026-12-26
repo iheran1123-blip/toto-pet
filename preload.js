@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('petBridge', {
   moveBy: (dx, dy) => ipcRenderer.send('pet:move-by', dx, dy),
   walkStep: (dx) => ipcRenderer.invoke('pet:walk-step', dx),
   snapEdge: () => ipcRenderer.invoke('pet:snap-edge'),
+  toggleHide: () => ipcRenderer.invoke('pet:toggle-hide'),
   physicsStep: (dx, dy) => ipcRenderer.invoke('pet:physics-step', dx, dy),
   onCursor: (cb) => ipcRenderer.on('pet:cursor', (_event, payload) => cb(payload)),
   quit: () => ipcRenderer.send('pet:quit'),
