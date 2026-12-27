@@ -2943,7 +2943,7 @@ function compareVersions(a, b) {
   }
   return 0;
 }
-let updateDownloadUrl = '';
+let updateDownloadUrl = ''; let updateFiles = [];
 async function checkRemoteUpdateConfig(manual) {
   const url = (loadSettings().updateConfigUrl || '').trim() || 'https://raw.githubusercontent.com/iheran1123-blip/toto-pet/main/update.json';
   let cfg;
@@ -2962,7 +2962,7 @@ async function checkRemoteUpdateConfig(manual) {
     if (manual) addMsg('sys', '汪，我已经是最新的啦（v' + cur + '）🐾');
     return { ok: true, update: false };
   }
-  updateDownloadUrl = /^https:\/\//.test(cfg.downloadUrl || '') ? cfg.downloadUrl : '';
+  updateDownloadUrl = /^https:\/\//.test(cfg.downloadUrl || '') ? cfg.downloadUrl : ''; updateFiles = Array.isArray(cfg.files) ? cfg.files : [];
   const force = cfg.forceUpdate === true;
   $('update-title').textContent = force ? 'toto 需要更新才能继续陪你' : 'toto 有新版本啦';
   $('update-text').textContent = '新版本 v' + cfg.latestVersion + (cfg.notes ? '：' + String(cfg.notes).slice(0, 200) : '') + (force ? '（这次是重要修复，更新后我再回来）' : '');
@@ -2975,7 +2975,7 @@ const btnSkip = document.getElementById('btn-update-skip');
 if (btnSkip) btnSkip.addEventListener('click', () => { $('update-modal').hidden = true; say('好哒，先不更新，我乖乖的 🐾'); });
 const btnDl = document.getElementById('btn-update-download');
 if (btnDl) btnDl.addEventListener('click', async () => {
-  if (updateDownloadUrl && bridge.downloadUpdate) { btnDl.disabled = true; btnDl.textContent = '下载中…'; const r = await bridge.downloadUpdate(updateDownloadUrl); btnDl.disabled = false; btnDl.textContent = '一键下载更新'; if (r && r.ok) { $('update-modal').hidden = true; say('下载好啦，解压覆盖旧文件夹再打开我 🐾', 6000, true); } else say('下载没成功，检查网络再试 🐾', 5000, true); }
+  if (bridge.applyHotUpdate) { btnDl.disabled = true; btnDl.textContent = '更新中…'; const r = await bridge.applyHotUpdate(updateFiles); if (r && r.ok) { btnDl.textContent = '更新好啦，重启中…'; say('更新好啦，我重启一下马上回来 🐾', 4000, true); } else { btnDl.disabled = false; btnDl.textContent = '一键更新'; say('更新没成功：' + ((r && r.error) || '检查网络再试') + ' 🐾', 6000, true); } }
   else if (bridge.checkUpdate) bridge.checkUpdate();
 });
 setTimeout(() => { checkRemoteUpdateConfig(false); }, 8000);

@@ -429,6 +429,34 @@ ipcMain.handle('tool:download-update', async (_e, url) => {
   } catch (err) { return { ok: false, error: err.message }; }
 });
 
+
+/* 真一键更新：从 GitHub raw 直拉小文件覆盖 app 目录后重启，不依赖 Release 附件 */
+ipcMain.handle('tool:apply-hot-update', async (_e, files) => {
+  const allow = ['main.js','preload.js','package.json','src/index.html','src/renderer.js','src/styles.css'];
+  const list = (Array.isArray(files) && files.length ? files : allow).filter(f => allow.includes(f));
+  if (!list.length) return { ok:false, error:'没有可更新文件' };
+  try {
+    const appDir = app.getAppPath();
+    const staged = [];
+    for (const f of list) {
+      const url = 'https://raw.githubusercontent.com/iheran1123-blip/toto-pet/main/' + f;
+      const res = await fetch(url, { cache:'no-store' });
+      if (!res.ok) return { ok:false, error:f+' HTTP '+res.status };
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (!buf.length || buf.length > 2*1024*1024) return { ok:false, error:f+' 大小异常' };
+      staged.push([f, buf]);
+    }
+    for (const [f, buf] of staged) {
+      const dest = path.join(appDir, f);
+      try { fs.copyFileSync(dest, dest + '.bak'); } catch {}
+      fs.mkdirSync(path.dirname(dest), { recursive:true });
+      fs.writeFileSync(dest, buf);
+    }
+    setTimeout(() => { app.relaunch(); app.exit(0); }, 600);
+    return { ok:true, files:list };
+  } catch (err) { return { ok:false, error:err.message }; }
+});
+
 ipcMain.handle('tool:app-version', () => app.getVersion());
 
 /* 开机自启（v1.8.5）：设置「功能开关」里可开/关，默认关。

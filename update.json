@@ -1,6 +1,13 @@
 {
   "latestVersion": "1.0.7",
   "forceUpdate": false,
-  "downloadUrl": "https://github.com/iheran1123-blip/toto-pet/releases/download/v1.0.7/toto-pet-v1.0.7-windows.zip",
-  "notes": "开关开绿关红，颜色一眼分清"
+  "files": [
+    "main.js",
+    "preload.js",
+    "package.json",
+    "src/index.html",
+    "src/renderer.js",
+    "src/styles.css"
+  ],
+  "notes": "开关开绿关红；真一键更新自动下载覆盖重启"
 }
