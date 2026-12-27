@@ -69,7 +69,23 @@
           <label class="switch-row"><span>头顶云朵便签<small>最近一张便签飘在 toto 头顶小云朵里</small></span><input type="checkbox" class="switch" data-feature="cloudSticky" checked></label>
           <label class="switch-row"><span>睡眠序列<small>打哈欠→打盹→熟睡，醒来伸懒腰</small></span><input type="checkbox" class="switch" data-feature="sleepSequence" checked></label>
           <label class="switch-row"><span>贴边探头<small>靠左右边坐好时半藏着探头，鼠标靠近就出来</small></span><input type="checkbox" class="switch" data-feature="edgePeek" checked></label>
+          <label class="switch-row"><span>听话度<small>偶尔装没听见、歪头看别处，像真狗；关掉就百分百听话</small></span><input type="checkbox" class="switch" data-feature="obedience" checked></label>
+          <label class="switch-row"><span>季节限定装扮<small>新年前后自动戴红围巾（12月20日–1月15日）</small></span><input type="checkbox" class="switch" data-feature="seasonal" checked></label>
           <label class="switch-row"><span>看剧安静模式<small>安静陪看，不冒台词不乱动（提醒仍会到）</small></span><input type="checkbox" class="switch" data-feature="quietWatch"></label>
+        </fieldset>
+        <fieldset id="obedience-settings">
+          <legend>🐶 听话度</legend>
+          <label>响应指令的概率 <span id="obedience-val">80%</span>
+            <input id="cfg-obedience" type="range" min="50" max="100" step="5" value="80">
+          </label>
+          <p class="hint">默认 80%：剩下 20% toto 会装没听见、歪头看别处。拉到 100% 就百分百听话。</p>
+        </fieldset>
+        <fieldset id="update-settings">
+          <legend>🔄 版本检查配置（热更新/强更底座）</legend>
+          <label>远程配置 JSON 地址（留空 = 关闭，只用本地）
+            <input id="cfg-update-url" type="text" spellcheck="false" placeholder="https://example.com/toto-update.json">
+          </label>
+          <p class="hint">配置格式：{"latestVersion":"1.0.5","forceUpdate":false,"downloadUrl":"https://…","notes":"…"}。普通更新可跳过；forceUpdate 为 true 时弹窗带下载按钮不可跳过。拉取失败静默，不打扰。</p>
         </fieldset>
         <fieldset id="stt-settings">
           <legend>🎤 语音识别（可选）</legend>
@@ -116,6 +132,7 @@
         <div class="quick-row">
           <button data-quick="feed"><span class="q-icon" aria-hidden="true">🦴</span>喂零食</button>
           <button data-quick="throw-food"><span class="q-icon" aria-hidden="true">🎾</span>抛接零食</button>
+          <button data-quick="actions"><span class="q-icon" aria-hidden="true">🎭</span>点播动作</button>
           <button data-quick="sticky"><span class="q-icon" aria-hidden="true">🐾</span>狗爪便签</button>
         </div>
         <button id="btn-more-tools" type="button" aria-expanded="false" aria-controls="more-tools">🛠️ 更多工具 <span class="more-arrow" aria-hidden="true">⌄</span></button>
@@ -190,6 +207,13 @@
           <div class="row confirm-row"><button id="btn-confirm-cancel" type="button">再想想</button><button id="btn-confirm-ok" type="button" class="primary">确定</button></div>
         </div>
       </div>
+      <div id="update-modal" hidden role="alertdialog" aria-modal="true" aria-labelledby="update-title">
+        <div class="confirm-card">
+          <div id="update-title">toto 有新版本啦</div>
+          <p id="update-text"></p>
+          <div class="row confirm-row"><button id="btn-update-skip" type="button">等会儿再说</button><button id="btn-update-download" type="button" class="primary">去下载</button></div>
+        </div>
+      </div>
       <div id="voice-status" class="hint" hidden></div>
       <form id="chat-form">
         <button id="btn-mic" type="button" title="按住说话，松开发送" aria-label="按住说话，松开发送">🎤</button>
@@ -227,6 +251,7 @@
         <div id="work-desk" aria-hidden="true"><div class="desk-laptop"><div class="desk-screen"></div><div class="desk-keys"></div></div><div class="desk-top"></div><div class="desk-leg left"></div><div class="desk-leg right"></div></div>
         <svg id="work-phones" aria-hidden="true" viewBox="0 0 200 120"><path d="M28 96 V62 a72 54 0 0 1 144 0 v34" fill="none" stroke="#3d5a45" stroke-width="11" stroke-linecap="round"/><rect x="12" y="76" width="34" height="42" rx="14" fill="#5d8a4a" stroke="#3d5a45" stroke-width="4"/><rect x="154" y="76" width="34" height="42" rx="14" fill="#5d8a4a" stroke="#3d5a45" stroke-width="4"/><circle cx="29" cy="97" r="7" fill="#dff0d2"/><circle cx="171" cy="97" r="7" fill="#dff0d2"/></svg>
         <div id="office-sync" aria-hidden="true" hidden><span class="office-paw left">🐾</span><span class="office-keys"><i></i><i></i><i></i><i></i><i></i></span><span class="office-paw right">🐾</span></div>
+        <svg id="season-scarf" aria-hidden="true" hidden viewBox="0 0 200 90"><path d="M38 30 Q100 62 162 30 L168 52 Q100 86 32 52 Z" fill="#c0392b"/><path d="M38 30 Q100 62 162 30 L164 40 Q100 72 36 40 Z" fill="#e74c3c"/><rect x="128" y="48" width="26" height="40" rx="6" fill="#c0392b" transform="rotate(8 141 68)"/><path d="M130 84 l4 8 M140 86 l4 8 M150 84 l4 8" stroke="#e74c3c" stroke-width="4" stroke-linecap="round"/></svg>
         <div id="cover-eyes" aria-hidden="true" hidden><span>🐾</span><span>🐾</span></div>
         <div id="pet-food" aria-hidden="true" hidden>🍖</div>
         <div id="thrown-food" aria-hidden="true" hidden>🍖</div>

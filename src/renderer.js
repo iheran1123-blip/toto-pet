@@ -180,7 +180,7 @@ let walkingUntil = 0;
 /* ============ 功能开关（v1.7.0） ============
    存 settings.features，默认全开；旧 walkEnabled 自动迁移。
    每个开关真正门控对应行为/UI，关掉不演、不显示、不提取。 */
-const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false, animation:true, walkBob:true, voice:true, voiceReply:true, interact:true, workScene:true, fling:true, actionMenu:true, mutter:true, sticky:true, workStatus:true, wasd:true, earnFx:true, officeSync:true, voiceType:true, passwordCover:true, cloudSticky:true, sleepSequence:true, edgePeek:true, quietWatch:false }; // 赚钱计数、开机自启、看剧安静默认关
+const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false, animation:true, walkBob:true, voice:true, voiceReply:true, interact:true, workScene:true, fling:true, actionMenu:true, mutter:true, sticky:true, workStatus:true, wasd:true, earnFx:true, officeSync:true, voiceType:true, passwordCover:true, cloudSticky:true, sleepSequence:true, edgePeek:true, quietWatch:false, obedience:true, seasonal:true }; // 赚钱计数、开机自启、看剧安静默认关
 let featureCache = null;
 function loadFeatures() {
   if (featureCache) return featureCache;
@@ -224,6 +224,7 @@ function applyFeatureVisibility() {
   if (!featureOn('officeSync')) { const os = document.getElementById('office-sync'); if (os) os.hidden = true; }
   if (!featureOn('passwordCover') && typeof setPasswordCover === 'function') setPasswordCover(false, true);
   if (!featureOn('edgePeek')) { petEl.classList.remove('edge-peek-left', 'edge-peek-right'); }
+  if (typeof applySeasonal === 'function') applySeasonal();
   if (typeof renderSticky === 'function') renderSticky();
   if (typeof renderEarnings === 'function') renderEarnings();
 }
@@ -788,7 +789,9 @@ function currentSettings() {
     walkEnabled: loadFeatures().walk,
     features: loadFeatures(),
     sttUrl: s.sttUrl || '',
-    sttModel: s.sttModel || ''
+    sttModel: s.sttModel || '',
+    obedience: (typeof s.obedience === 'number' ? s.obedience : 80),
+    updateConfigUrl: s.updateConfigUrl || ''
   };
 }
 // 旧版本把 Key 明文存在 localStorage：迁移到主进程加密存储后立刻删掉明文
@@ -809,6 +812,8 @@ async function fillSettingsForm() {
   $('cfg-apikey').value = '';
   if ($('cfg-stt-url')) $('cfg-stt-url').value = s.sttUrl || '';
   if ($('cfg-stt-model')) $('cfg-stt-model').value = s.sttModel || '';
+  if ($('cfg-obedience')) { $('cfg-obedience').value = s.obedience; $('obedience-val').textContent = s.obedience + '%'; }
+  if ($('cfg-update-url')) $('cfg-update-url').value = s.updateConfigUrl || '';
   const has = window.petBridge && window.petBridge.hasApiKey ? await window.petBridge.hasApiKey() : false;
   $('cfg-apikey').placeholder = has ? '已经藏好啦（加密的），留空不改，填新的就换掉' : 'sk-...';
   document.querySelectorAll('[data-feature]').forEach((el) => { el.checked = featureOn(el.dataset.feature); });
@@ -850,7 +855,7 @@ $('cfg-provider').addEventListener('change', (e) => {
   if (!curUrl || isPreset) { $('cfg-baseurl').value = p.baseUrl; $('cfg-model').value = p.model; }
   else $('settings-error').textContent = '你手填的地址和模型我都留着，没乱动 🐾';
 });
-const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', voice:'语音对话', voiceReply:'朗读回复', interact:'亲密互动', workScene:'工作模式', fling:'拎起小短腿乱蹬', actionMenu:'右键点播', mutter:'柯基碎碎念', sticky:'狗爪便签', workStatus:'工作状态', wasd:'遛狗模式', earnFx:'赚钱牌特效', officeSync:'办公同步打字', voiceType:'语音打字效果', passwordCover:'输密码捂眼', cloudSticky:'头顶云朵便签', sleepSequence:'睡眠序列', edgePeek:'贴边探头', quietWatch:'看剧安静模式' };
+const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', voice:'语音对话', voiceReply:'朗读回复', interact:'亲密互动', workScene:'工作模式', fling:'拎起小短腿乱蹬', actionMenu:'右键点播', mutter:'柯基碎碎念', sticky:'狗爪便签', workStatus:'工作状态', wasd:'遛狗模式', earnFx:'赚钱牌特效', officeSync:'办公同步打字', voiceType:'语音打字效果', passwordCover:'输密码捂眼', cloudSticky:'头顶云朵便签', sleepSequence:'睡眠序列', edgePeek:'贴边探头', quietWatch:'看剧安静模式', obedience:'听话度', seasonal:'季节限定装扮' };
 document.querySelectorAll('[data-feature]').forEach((el) => {
   el.addEventListener('change', async (e) => {
     const name = e.target.dataset.feature; const on = e.target.checked;
@@ -893,7 +898,9 @@ $('btn-save-settings').addEventListener('click', async () => {
     features: loadFeatures(),
     sttUrl: $('cfg-stt-url') ? $('cfg-stt-url').value.trim() : '',
     sttModel: $('cfg-stt-model') ? $('cfg-stt-model').value.trim() : '',
-    earnings: loadEarningsConfig()
+    earnings: loadEarningsConfig(),
+    obedience: $('cfg-obedience') ? Number($('cfg-obedience').value) : 80,
+    updateConfigUrl: $('cfg-update-url') ? $('cfg-update-url').value.trim() : ''
   }));
   const newKey = $('cfg-apikey').value.trim();
   if (newKey && window.petBridge && window.petBridge.setApiKey) {
@@ -1731,6 +1738,7 @@ document.querySelectorAll('#quick button').forEach((btn) => {
     if (kind === 'work') toggleWorkMode();
     else if (kind === 'feed') feedToto();
     else if (kind === 'throw-food') throwFood();
+    else if (kind === 'actions') { if (typeof showActionMenu === 'function') showActionMenu(); }
     else if (kind === 'sticky') { input.value = '便签 明天18:00 '; openStickyDrawer(); showSticky(); }
     else if (kind === 'wasd') toggleWasd();
     else if (kind === 'search') { input.value = '搜索 '; input.focus(); }
@@ -1754,6 +1762,10 @@ if (bridge.appVersion) {
 }
 $('btn-check-update').addEventListener('click', async () => {
   addMsg('sys', '我去闻闻有没有新本领…🐾');
+  if (typeof checkRemoteUpdateConfig === 'function') {
+    const r = await checkRemoteUpdateConfig(true);
+    if (r && r.update) return;
+  }
   if (bridge.checkUpdate) await bridge.checkUpdate();
 });
 if (bridge.onUpdateStatus) {
@@ -2465,13 +2477,19 @@ function endFling() {
 /* ---- 右键点播动作菜单 ---- */
 const ACTION_MENU = [
   ['👋 招手', () => playAction('wave', '汪！在这儿呢 🐾')],
+  ['😄 开心蹦', () => playAction('happy', '嘿嘿嘿，开心！')],
   ['💗 比心', () => playAction('heart', '嘤嘤，喜欢你 💗')],
+  ['😲 惊讶', () => playAction('surprised', '哇！吓我一跳')],
   ['🐾 板鸭趴', () => playAction('sploot', '板鸭趴，舒服～')],
   ['🌀 打滚', () => playAction('roll', '滚来滚去，嘿嘿')],
   ['👃 嗅闻', () => playAction('sniff', '闻闻…有好吃的吗 👀')],
   ['🦴 挠耳朵', () => playAction('scratch', '耳朵痒痒，挠挠')],
   ['🌞 伸懒腰', () => playAction('stretch', '伸个大懒腰～')],
   ['🥱 打哈欠', () => playAction('yawn', '哈——欠…困困')],
+  ['😴 睡觉', () => playAction('sleep', '呼…呼…💤')],
+  ['🔨 敲头', () => playAction('bonk', '哎哟，嘿嘿嘿')],
+  ['💻 打字工作', () => playAction('working', '认真打字中 💻')],
+  ['🚶 走两步', () => playAction('walk', '溜达溜达 🐾')],
   ['🍖 喂零食', () => feedToto()],
   ['🦴 抛接零食', () => throwFood()],
   ['💻 工作模式', () => toggleWorkMode()],
@@ -2481,13 +2499,26 @@ const ACTION_MENU = [
   ['🦮 遛狗模式', () => toggleWasd()],
   ['⚙️ 设置', () => { if (!panelOpen) togglePanel(true); openSettingsDrawer(); }]
 ];
-function playAction(pose, line) {
+function obedienceRate() {
+  if (!featureOn('obedience')) return 100;
+  const s = loadSettings();
+  const v = typeof s.obedience === 'number' ? s.obedience : 80;
+  return Math.max(0, Math.min(100, v));
+}
+function pretendNotHearing() {
+  sleeping = false; reactionUntil = Date.now() + 2600; nextPoseAt = Date.now() + 2600;
+  petEl.classList.add('pretend-ignore');
+  setPose('sniff');
+  say(['嗯？风好大，没听见…🍃', '（歪头看别处）那边的鸟好好看', '汪？刚才有人叫我吗…'][Math.floor(Math.random() * 3)], 2600);
+  setTimeout(() => petEl.classList.remove('pretend-ignore'), 2600);
+}
+function playAction(pose, line, force) {
+  if (!force && Math.random() * 100 >= obedienceRate()) { pretendNotHearing(); return false; }
   sleeping = false; reactionUntil = Date.now() + 3600; nextPoseAt = Date.now() + 3600;
   setPose(pose); if (line) say(line, 3000);
+  return true;
 }
-function hideActionMenu() { const m = $('action-menu'); if (m) m.hidden = true; }
-petEl.addEventListener('contextmenu', (e) => {
-  e.preventDefault();
+function showActionMenu() {
   if (!featureOn('actionMenu')) return;
   const menu = $('action-menu');
   menu.innerHTML = '';
@@ -2498,7 +2529,9 @@ petEl.addEventListener('contextmenu', (e) => {
     menu.appendChild(b);
   });
   menu.hidden = false;
-});
+}
+function hideActionMenu() { const m = $('action-menu'); if (m) m.hidden = true; }
+petEl.addEventListener('contextmenu', (e) => { e.preventDefault(); showActionMenu(); });
 document.addEventListener('pointerdown', (e) => {
   const menu = $('action-menu');
   if (menu && !menu.hidden && !menu.contains(e.target)) hideActionMenu();
@@ -2865,3 +2898,66 @@ function typeVoiceThenSubmit(text) {
   }, Math.max(18, Math.min(46, 900 / Math.max(1, text.length))));
 }
 
+
+/* ============ v1.0.4-private：季节限定 + 热更新/强更底座 ============ */
+function isNewYearSeason(d = new Date()) {
+  const m = d.getMonth() + 1, day = d.getDate();
+  return (m === 12 && day >= 20) || (m === 1 && day <= 15);
+}
+function applySeasonal() {
+  const scarf = document.getElementById('season-scarf');
+  if (!scarf) return;
+  scarf.hidden = !(featureOn('seasonal') && isNewYearSeason());
+}
+applySeasonal();
+setInterval(applySeasonal, 3600000);
+const obSlider = document.getElementById('cfg-obedience');
+if (obSlider) obSlider.addEventListener('input', () => { $('obedience-val').textContent = obSlider.value + '%'; });
+
+function compareVersions(a, b) {
+  const pa = String(a).replace(/[^0-9.].*$/, '').split('.').map(Number);
+  const pb = String(b).replace(/[^0-9.].*$/, '').split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d;
+  }
+  return 0;
+}
+let updateDownloadUrl = '';
+async function checkRemoteUpdateConfig(manual) {
+  const url = (loadSettings().updateConfigUrl || '').trim();
+  if (!url) return { ok: false, reason: 'disabled' }; // 默认关闭/本地
+  let cfg;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+    clearTimeout(timer);
+    if (!res.ok) return { ok: false, reason: 'http' };
+    cfg = await res.json();
+  } catch { return { ok: false, reason: 'fetch-failed' }; } // 拉取失败静默
+  if (!cfg || !cfg.latestVersion) return { ok: false, reason: 'bad-config' };
+  let cur = '1.0.4';
+  try { if (bridge.appVersion) cur = await bridge.appVersion(); } catch {}
+  if (compareVersions(cfg.latestVersion, cur) <= 0) {
+    if (manual) addMsg('sys', '汪，我已经是最新的啦（v' + cur + '）🐾');
+    return { ok: true, update: false };
+  }
+  updateDownloadUrl = /^https:\/\//.test(cfg.downloadUrl || '') ? cfg.downloadUrl : '';
+  const force = cfg.forceUpdate === true;
+  $('update-title').textContent = force ? 'toto 需要更新才能继续陪你' : 'toto 有新版本啦';
+  $('update-text').textContent = '新版本 v' + cfg.latestVersion + (cfg.notes ? '：' + String(cfg.notes).slice(0, 200) : '') + (force ? '（这次是重要修复，更新后我再回来）' : '');
+  $('btn-update-skip').hidden = force;
+  $('update-modal').hidden = false;
+  if (panelOpen === false && typeof togglePanel === 'function') togglePanel(true);
+  return { ok: true, update: true, force };
+}
+const btnSkip = document.getElementById('btn-update-skip');
+if (btnSkip) btnSkip.addEventListener('click', () => { $('update-modal').hidden = true; say('好哒，先不更新，我乖乖的 🐾'); });
+const btnDl = document.getElementById('btn-update-download');
+if (btnDl) btnDl.addEventListener('click', () => {
+  if (updateDownloadUrl && bridge.openExternal) bridge.openExternal(updateDownloadUrl);
+  else if (bridge.checkUpdate) bridge.checkUpdate();
+});
+setTimeout(() => { checkRemoteUpdateConfig(false); }, 8000);
+window.totoV104 = { obedienceRate, playAction, showActionMenu, isNewYearSeason, applySeasonal, compareVersions, checkRemoteUpdateConfig, ACTION_MENU };

@@ -611,3 +611,11 @@ body.quiet-watch #pet-stage{animation-duration:5.2s}
 @media (prefers-reduced-motion:reduce){
   #drawer,#earn-sign.jackpot .earn-sign-board,.earn-rain,.slot-strip{animation:none!important;transition:none!important}
 }
+
+/* v1.0.4-private */
+#season-scarf{position:absolute;left:50%;top:52%;width:150px;transform:translateX(-50%);z-index:4;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(90,20,10,.35))}
+#pet-stage.pretend-ignore #pet-react{transform:rotate(-7deg) translateX(6px);transition:transform .35s var(--ease)}
+#update-modal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(43,33,24,.28);z-index:60;border-radius:inherit}
+#update-modal[hidden]{display:none}
+#action-menu{max-height:70vh;overflow-y:auto}
+input[type=range]{width:100%}
