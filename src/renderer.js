@@ -180,7 +180,7 @@ let walkingUntil = 0;
 /* ============ 功能开关（v1.7.0） ============
    存 settings.features，默认全开；旧 walkEnabled 自动迁移。
    每个开关真正门控对应行为/UI，关掉不演、不显示、不提取。 */
-const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false, animation:true, walkBob:true, voice:true, voiceReply:true, interact:true, workScene:true, fling:true, actionMenu:true, mutter:true, sticky:true, workStatus:true, wasd:true, earnFx:true, officeSync:true, voiceType:true, passwordCover:true, cloudSticky:true, sleepSequence:true, edgePeek:true, quietWatch:false, obedience:true, seasonal:true }; // 赚钱计数、开机自启、看剧安静默认关
+const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false, animation:true, walkBob:true, voice:true, voiceReply:true, interact:true, workScene:true, fling:true, actionMenu:true, mutter:true, sticky:true, workStatus:true, wasd:true, earnFx:true, officeSync:true, voiceType:true, passwordCover:true, cloudSticky:true, sleepSequence:true, edgePeek:true, quietWatch:false, obedience:true }; // 赚钱计数、开机自启、看剧安静默认关
 let featureCache = null;
 function loadFeatures() {
   if (featureCache) return featureCache;
@@ -224,7 +224,6 @@ function applyFeatureVisibility() {
   if (!featureOn('officeSync')) { const os = document.getElementById('office-sync'); if (os) os.hidden = true; }
   if (!featureOn('passwordCover') && typeof setPasswordCover === 'function') setPasswordCover(false, true);
   if (!featureOn('edgePeek')) { petEl.classList.remove('edge-peek-left', 'edge-peek-right'); }
-  if (typeof applySeasonal === 'function') applySeasonal();
   if (typeof renderSticky === 'function') renderSticky();
   if (typeof renderEarnings === 'function') renderEarnings();
 }
@@ -349,14 +348,14 @@ const LINES = {
 // 每状态：[姿势, 权重, 最短停留秒, 最长停留秒]
 const BEHAVIOR = {
   calm:    [['happy', 3, 6, 12], ['wave', 1, 4, 7], ['sniff', 2, 4, 8],
-            ['scratch', 1.5, 3, 6], ['sploot', 1.5, 8, 15], ['walk', 0.55, 3, 5]],
-  relaxed: [['sploot', 4, 12, 25], ['roll', 2, 4, 8], ['stretch', 1.5, 3, 6],
+            ['scratch', 1.5, 3, 6], ['sploot', 1.5, 8, 15], ['walk', 3, 8, 14]],
+  relaxed: [['walk', 1.5, 6, 10], ['sploot', 4, 12, 25], ['roll', 2, 4, 8], ['stretch', 1.5, 3, 6],
             ['scratch', 1, 3, 6], ['sniff', 1.5, 4, 8], ['sleep', 1, 10, 20]],
   sleepy:  [['yawn', 2, 3, 5], ['sleep', 6, 20, 45], ['sploot', 2, 12, 25]],
-  active:  [['happy', 3, 5, 10], ['walk', 1.3, 3, 5.5], ['wave', 1, 3, 6],
+  active:  [['happy', 3, 5, 10], ['walk', 3, 8, 14], ['wave', 1, 3, 6],
             ['sniff', 1, 3, 6], ['heart', 0.7, 3, 5]],
   excited: [['happy', 4, 2, 5], ['surprised', 2, 2, 4], ['heart', 1.5, 2, 4],
-            ['walk', 1.1, 2, 4], ['roll', 0.8, 3, 5]]
+            ['walk', 2, 6, 10], ['roll', 0.8, 3, 5]]
 };
 
 let state = 'calm';
@@ -397,7 +396,7 @@ function walkEnabled() { return featureOn('walk'); }
 let walkPauseUntil = 0;
 let walkAcc = 0;
 let lastWalkTick = 0;
-const WALK_SPEED = 36; // px/s，与 12fps 八帧步态同步（每帧约迈 3px），脚不打滑
+const WALK_SPEED = 52; // px/s，与 12fps 八帧步态同步（每帧约迈 3px），脚不打滑
 setInterval(async () => {
   const now = Date.now();
   const dt = lastWalkTick ? Math.min(now - lastWalkTick, 200) : 50;
@@ -411,7 +410,8 @@ setInterval(async () => {
   walkAcc -= dx;
   try {
     const res = await window.petBridge.walkStep(walkDir * dx);
-    if (res && res.hitEdge) {
+    if (res && res.hitEdge && ((walkDir > 0 && res.x >= res.maxX) || (walkDir < 0 && res.x <= res.minX))) {
+      walkingUntil = Math.max(walkingUntil, Date.now() + 6000);
       walkDir *= -1;
       walkPauseUntil = Date.now() + 1050; // 停顿转身，不瞬间掉头
       petEl.classList.add('turning');
@@ -499,6 +499,15 @@ function behaviorTick() {
     nextPoseAt = now + 6000;
     return;
   }
+  if (currentPose === 'walk' && state !== 'sleepy' && Math.random() < 0.55) {
+    // 溜达完转个圈再趴下，像小狗找窝
+    petEl.classList.add('spinning'); setTimeout(() => petEl.classList.remove('spinning'), 1700);
+    setPose('roll'); nextPoseAt = now + 2200; walkingUntil = 0;
+    setTimeout(() => { if (!panelOpen && !drag) setPose('sploot'); }, 2200);
+    nextPoseAt = now + 2200 + (8 + Math.random() * 10) * 1000;
+    maybeSay(['转个圈，趴下歇会儿 🐾','溜达完啦，板鸭趴～'], 0.5);
+    return;
+  }
   let [pose, , minS, maxS] = pickPose(state);
   if (pose === 'walk' && !featureOn('walk')) pose = 'happy'; // 走动关：不摆走路姿势干站着
   const dwell = (minS + Math.random() * (maxS - minS)) * 1000;
@@ -525,6 +534,7 @@ function behaviorTick() {
   }
 }
 setInterval(behaviorTick, 1000);
+setTimeout(() => { if (featureOn('walk') && !panelOpen && !drag) { walkingUntil = Date.now() + 12000; nextPoseAt = walkingUntil; setPose('walk', walkDir > 0); } }, 3000);
 
 /* 时间段小剧场：每天每项只演一次 */
 const flavorDone = {};
@@ -697,6 +707,11 @@ function openDrawer(kind, elId, title) {
   drawerHome = { el, parent: el.parentNode, next: el.nextSibling, wasHidden: el.hidden };
   drawerKind = kind;
   document.getElementById('drawer-title').textContent = title;
+  const crumbText = '主页 / ' + title.replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\s]+/u, '');
+  const drawerCrumb = document.getElementById('drawer-crumb');
+  if (drawerCrumb) drawerCrumb.textContent = crumbText;
+  const panelCrumb = document.getElementById('panel-crumb');
+  if (panelCrumb) panelCrumb.textContent = crumbText;
   body.appendChild(el);
   el.hidden = false;
   drawer.hidden = false;
@@ -719,6 +734,10 @@ function closeDrawer(instant) {
   drawerKind = null;
   drawer.hidden = true;
   if (scrim) scrim.hidden = true;
+  const panelCrumb = document.getElementById('panel-crumb');
+  if (panelCrumb) panelCrumb.textContent = '主页';
+  const drawerCrumb = document.getElementById('drawer-crumb');
+  if (drawerCrumb) drawerCrumb.textContent = '主页';
   const moreBtn = document.getElementById('btn-more-tools');
   if (moreBtn) { moreBtn.setAttribute('aria-expanded', 'false'); moreBtn.classList.remove('open'); }
   if (typeof renderSticky === 'function') renderSticky();
@@ -726,6 +745,7 @@ function closeDrawer(instant) {
 function openSettingsDrawer() { openDrawer('settings', 'settings', '⚙️ 设置'); fillSettingsForm(); }
 function openStickyDrawer() { renderSticky(); openDrawer('sticky', 'sticky-box', '🐾 狗爪便签'); const b = document.getElementById('sticky-box'); if (b) b.hidden = false; }
 document.getElementById('btn-drawer-close').addEventListener('click', () => closeDrawer());
+document.getElementById('btn-drawer-back').addEventListener('click', () => closeDrawer());
 document.getElementById('drawer-scrim').addEventListener('click', () => closeDrawer());
 
 /* 确认弹窗（Promise 版，替代 window.confirm 的退出/删除场景） */
@@ -855,7 +875,7 @@ $('cfg-provider').addEventListener('change', (e) => {
   if (!curUrl || isPreset) { $('cfg-baseurl').value = p.baseUrl; $('cfg-model').value = p.model; }
   else $('settings-error').textContent = '你手填的地址和模型我都留着，没乱动 🐾';
 });
-const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', voice:'语音对话', voiceReply:'朗读回复', interact:'亲密互动', workScene:'工作模式', fling:'拎起小短腿乱蹬', actionMenu:'右键点播', mutter:'柯基碎碎念', sticky:'狗爪便签', workStatus:'工作状态', wasd:'遛狗模式', earnFx:'赚钱牌特效', officeSync:'办公同步打字', voiceType:'语音打字效果', passwordCover:'输密码捂眼', cloudSticky:'头顶云朵便签', sleepSequence:'睡眠序列', edgePeek:'贴边探头', quietWatch:'看剧安静模式', obedience:'听话度', seasonal:'季节限定装扮' };
+const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', voice:'语音对话', voiceReply:'朗读回复', interact:'亲密互动', workScene:'工作模式', fling:'拎起小短腿乱蹬', actionMenu:'右键点播', mutter:'柯基碎碎念', sticky:'狗爪便签', workStatus:'工作状态', wasd:'遛狗模式', earnFx:'赚钱牌特效', officeSync:'办公同步打字', voiceType:'语音打字效果', passwordCover:'输密码捂眼', cloudSticky:'头顶云朵便签', sleepSequence:'睡眠序列', edgePeek:'贴边探头', quietWatch:'看剧安静模式', obedience:'听话度' };
 document.querySelectorAll('[data-feature]').forEach((el) => {
   el.addEventListener('change', async (e) => {
     const name = e.target.dataset.feature; const on = e.target.checked;
@@ -2518,15 +2538,26 @@ function playAction(pose, line, force) {
   setPose(pose); if (line) say(line, 3000);
   return true;
 }
+const ACTION_MENU_GROUPS = [
+  ['动作', 0, 14],
+  ['互动', 14, 16],
+  ['模式与系统', 16, 22]
+];
 function showActionMenu() {
   if (!featureOn('actionMenu')) return;
   const menu = $('action-menu');
   menu.innerHTML = '';
-  ACTION_MENU.forEach(([label, fn]) => {
-    const b = document.createElement('button');
-    b.textContent = label; b.setAttribute('role', 'menuitem');
-    b.addEventListener('click', () => { hideActionMenu(); fn(); });
-    menu.appendChild(b);
+  ACTION_MENU_GROUPS.forEach(([group, from, to]) => {
+    const h = document.createElement('div');
+    h.className = 'menu-group-title';
+    h.textContent = group;
+    menu.appendChild(h);
+    ACTION_MENU.slice(from, to).forEach(([label, fn]) => {
+      const b = document.createElement('button');
+      b.textContent = label; b.setAttribute('role', 'menuitem');
+      b.addEventListener('click', () => { hideActionMenu(); fn(); });
+      menu.appendChild(b);
+    });
   });
   menu.hidden = false;
 }
@@ -2899,18 +2930,7 @@ function typeVoiceThenSubmit(text) {
 }
 
 
-/* ============ v1.0.4-private：季节限定 + 热更新/强更底座 ============ */
-function isNewYearSeason(d = new Date()) {
-  const m = d.getMonth() + 1, day = d.getDate();
-  return (m === 12 && day >= 20) || (m === 1 && day <= 15);
-}
-function applySeasonal() {
-  const scarf = document.getElementById('season-scarf');
-  if (!scarf) return;
-  scarf.hidden = !(featureOn('seasonal') && isNewYearSeason());
-}
-applySeasonal();
-setInterval(applySeasonal, 3600000);
+/* ============ v1.0.4-private：热更新/强更底座 ============ */
 const obSlider = document.getElementById('cfg-obedience');
 if (obSlider) obSlider.addEventListener('input', () => { $('obedience-val').textContent = obSlider.value + '%'; });
 
@@ -2925,8 +2945,7 @@ function compareVersions(a, b) {
 }
 let updateDownloadUrl = '';
 async function checkRemoteUpdateConfig(manual) {
-  const url = (loadSettings().updateConfigUrl || '').trim();
-  if (!url) return { ok: false, reason: 'disabled' }; // 默认关闭/本地
+  const url = (loadSettings().updateConfigUrl || '').trim() || 'https://raw.githubusercontent.com/iheran1123-blip/toto-pet/main/update.json';
   let cfg;
   try {
     const ctrl = new AbortController();
@@ -2955,9 +2974,9 @@ async function checkRemoteUpdateConfig(manual) {
 const btnSkip = document.getElementById('btn-update-skip');
 if (btnSkip) btnSkip.addEventListener('click', () => { $('update-modal').hidden = true; say('好哒，先不更新，我乖乖的 🐾'); });
 const btnDl = document.getElementById('btn-update-download');
-if (btnDl) btnDl.addEventListener('click', () => {
-  if (updateDownloadUrl && bridge.openExternal) bridge.openExternal(updateDownloadUrl);
+if (btnDl) btnDl.addEventListener('click', async () => {
+  if (updateDownloadUrl && bridge.downloadUpdate) { btnDl.disabled = true; btnDl.textContent = '下载中…'; const r = await bridge.downloadUpdate(updateDownloadUrl); btnDl.disabled = false; btnDl.textContent = '一键下载更新'; if (r && r.ok) { $('update-modal').hidden = true; say('下载好啦，解压覆盖旧文件夹再打开我 🐾', 6000, true); } else say('下载没成功，检查网络再试 🐾', 5000, true); }
   else if (bridge.checkUpdate) bridge.checkUpdate();
 });
 setTimeout(() => { checkRemoteUpdateConfig(false); }, 8000);
-window.totoV104 = { obedienceRate, playAction, showActionMenu, isNewYearSeason, applySeasonal, compareVersions, checkRemoteUpdateConfig, ACTION_MENU };
+window.totoV104 = { obedienceRate, playAction, showActionMenu, compareVersions, checkRemoteUpdateConfig, ACTION_MENU, ACTION_MENU_GROUPS, openDrawer, closeDrawer };

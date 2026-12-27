@@ -10,7 +10,10 @@
   <div id="app">
     <section id="panel" hidden>
       <header id="panel-head">
-        <div class="title"><span class="title-paw" aria-hidden="true">🐾</span> Toto <span id="work-tag" hidden>● 工作中</span></div>
+        <div class="title-wrap">
+          <div class="title"><span class="title-paw" aria-hidden="true">🐾</span> Toto <span id="work-tag" hidden>● 工作中</span></div>
+          <div id="panel-crumb" class="panel-crumb" aria-label="当前位置">主页</div>
+        </div>
         <div class="head-btns">
           <button id="btn-settings" title="设置" aria-label="设置">⚙️</button>
           <button id="btn-collapse" title="最小化" aria-label="最小化">—</button>
@@ -23,6 +26,7 @@
       </div>
       <div id="panel-scroll">
       <div id="settings" hidden>
+        <details class="fold"><summary>账号与连接</summary>
         <label>服务商
           <select id="cfg-provider">
             <option value="deepseek">DeepSeek（预设）</option>
@@ -38,41 +42,13 @@
         <label>API Key（只存在本机，不上传）
           <input id="cfg-apikey" type="password" spellcheck="false" placeholder="sk-..." autocomplete="off">
         </label>
+        </details>
         <fieldset id="feature-toggles">
-          <legend>功能开关（关掉的就不演、不显示；随时可开回来）</legend>
-          <label class="switch-row"><span>自主走动<small>在桌面边上自己溜达</small></span><input type="checkbox" class="switch" data-feature="walk" checked></label>
-          <label class="switch-row"><span>键盘鼠标反应<small>打字快、鼠标靠近时有反应</small></span><input type="checkbox" class="switch" data-feature="activity" checked></label>
-          <label class="switch-row"><span>敲头彩蛋<small>连点或犯错时锤子敲头嘿嘿嘿</small></span><input type="checkbox" class="switch" data-feature="bonk" checked></label>
-          <label class="switch-row"><span>气泡台词<small>头顶冒日常小台词（提醒气泡不受影响）</small></span><input type="checkbox" class="switch" data-feature="bubble" checked></label>
-          <label class="switch-row"><span>时间小剧场<small>早安、饭点、夜深提醒休息</small></span><input type="checkbox" class="switch" data-feature="flavor" checked></label>
-          <label class="switch-row"><span>长期记忆自动提取<small>聊天后自动记重要事（手动「记住」不受影响）</small></span><input type="checkbox" class="switch" data-feature="memoryAuto" checked></label>
-          <label class="switch-row"><span>文件工具区<small>面板里的拖文件转换/总结区</small></span><input type="checkbox" class="switch" data-feature="tools" checked></label>
-          <label class="switch-row"><span>快捷按钮<small>面板里的搜索/剪贴板等按钮</small></span><input type="checkbox" class="switch" data-feature="quick" checked></label>
-          <label class="switch-row"><span>赚钱计数<small>上班时小木牌实时显示赚了多少钱</small></span><input type="checkbox" class="switch" data-feature="earnings"></label>
-          <label class="switch-row"><span>开机自启<small>打开电脑 toto 就自己跑出来陪你（默认关）</small></span><input type="checkbox" class="switch" data-feature="autoStart"></label>
-          <label class="switch-row"><span>动画效果<small>呼吸、迈步、打字等活灵活现的小动作；关掉就安安静静</small></span><input type="checkbox" class="switch" data-feature="animation" checked></label>
-          <label class="switch-row"><span>走路颠簸<small>走路时一步一颠、身体轻轻摇；打字时也跟着点头（私人测试）</small></span><input type="checkbox" class="switch" data-feature="walkBob" checked></label>
-          <label class="switch-row"><span>语音对话<small>按住输入框旁的 🎤 说话，松开我就听懂啦（要麦克风权限）</small></span><input type="checkbox" class="switch" data-feature="voice" checked></label>
-          <label class="switch-row"><span>亲密互动<small>摸头、提起、视线跟随、喂零食、靠边坐好</small></span><input type="checkbox" class="switch" data-feature="interact" checked></label>
-          <label class="switch-row"><span>工作模式<small>椅子滑入、跳上坐好、戴耳机陪你打字</small></span><input type="checkbox" class="switch" data-feature="workScene" checked></label>
-          <label class="switch-row"><span>拎起小短腿乱蹬<small>拎起我小短腿乱蹬，落地摔屁墩嘿嘿嘿</small></span><input type="checkbox" class="switch" data-feature="fling" checked></label>
-          <label class="switch-row"><span>右键点播<small>右键点我，点播动作/喂零食/工作模式</small></span><input type="checkbox" class="switch" data-feature="actionMenu" checked></label>
-          <label class="switch-row"><span>柯基碎碎念<small>闲着时约每 10 分钟自己嘀咕一句（本地台词，不联网）</small></span><input type="checkbox" class="switch" data-feature="mutter" checked></label>
-          <label class="switch-row"><span>狗爪便签<small>面板里贴截止日期便签，我帮你盯着</small></span><input type="checkbox" class="switch" data-feature="sticky" checked></label>
-          <label class="switch-row"><span>工作状态<small>思考/搜索/完成/失败时换姿势冒气泡</small></span><input type="checkbox" class="switch" data-feature="workStatus" checked></label>
-          <label class="switch-row"><span>遛狗模式<small>开遛狗模式后 WASD/方向键指挥我跑，F 抛接零食，Esc 退出</small></span><input type="checkbox" class="switch" data-feature="wasd" checked></label>
-          <label class="switch-row"><span>朗读回复<small>你用语音问我时，我把回复念出来给你听</small></span><input type="checkbox" class="switch" data-feature="voiceReply" checked></label>
-          <label class="switch-row"><span>赚钱牌特效<small>老虎机滚轮、整10元金币雨、整100元大奖、每小时爪印</small></span><input type="checkbox" class="switch" data-feature="earnFx" checked></label>
-          <label class="switch-row"><span>办公同步打字<small>工作时你敲键盘/点鼠标，toto爪爪同步（只数节奏不记内容）</small></span><input type="checkbox" class="switch" data-feature="officeSync" checked></label>
-          <label class="switch-row"><span>语音打字效果<small>你语音输入时 toto 在旁打字，字一个个蹦出来</small></span><input type="checkbox" class="switch" data-feature="voiceType" checked></label>
-          <label class="switch-row"><span>输密码捂眼<small>填 API Key 或点「我要输密码」时 toto 捂眼转头</small></span><input type="checkbox" class="switch" data-feature="passwordCover" checked></label>
-          <label class="switch-row"><span>头顶云朵便签<small>最近一张便签飘在 toto 头顶小云朵里</small></span><input type="checkbox" class="switch" data-feature="cloudSticky" checked></label>
-          <label class="switch-row"><span>睡眠序列<small>打哈欠→打盹→熟睡，醒来伸懒腰</small></span><input type="checkbox" class="switch" data-feature="sleepSequence" checked></label>
-          <label class="switch-row"><span>贴边探头<small>靠左右边坐好时半藏着探头，鼠标靠近就出来</small></span><input type="checkbox" class="switch" data-feature="edgePeek" checked></label>
-          <label class="switch-row"><span>听话度<small>偶尔装没听见、歪头看别处，像真狗；关掉就百分百听话</small></span><input type="checkbox" class="switch" data-feature="obedience" checked></label>
-          <label class="switch-row"><span>季节限定装扮<small>新年前后自动戴红围巾（12月20日–1月15日）</small></span><input type="checkbox" class="switch" data-feature="seasonal" checked></label>
-          <label class="switch-row"><span>看剧安静模式<small>安静陪看，不冒台词不乱动（提醒仍会到）</small></span><input type="checkbox" class="switch" data-feature="quietWatch"></label>
-        </fieldset>
+<legend>常用</legend>
+<div class="switch-grid"><label class="switch-row"><span>自主走动</span><input type="checkbox" class="switch" data-feature="walk" checked></label><label class="switch-row"><span>气泡台词</span><input type="checkbox" class="switch" data-feature="bubble" checked></label><label class="switch-row"><span>动画效果</span><input type="checkbox" class="switch" data-feature="animation" checked></label><label class="switch-row"><span>语音对话</span><input type="checkbox" class="switch" data-feature="voice" checked></label><label class="switch-row"><span>亲密互动</span><input type="checkbox" class="switch" data-feature="interact" checked></label><label class="switch-row"><span>赚钱计数</span><input type="checkbox" class="switch" data-feature="earnings"></label><label class="switch-row"><span>看剧安静模式</span><input type="checkbox" class="switch" data-feature="quietWatch"></label><label class="switch-row"><span>开机自启</span><input type="checkbox" class="switch" data-feature="autoStart"></label></div>
+<details class="fold"><summary>更多功能（23项）</summary><div class="switch-grid"><label class="switch-row"><span>键盘鼠标反应</span><input type="checkbox" class="switch" data-feature="activity" checked></label><label class="switch-row"><span>敲头彩蛋</span><input type="checkbox" class="switch" data-feature="bonk" checked></label><label class="switch-row"><span>时间小剧场</span><input type="checkbox" class="switch" data-feature="flavor" checked></label><label class="switch-row"><span>长期记忆自动提取</span><input type="checkbox" class="switch" data-feature="memoryAuto" checked></label><label class="switch-row"><span>文件工具区</span><input type="checkbox" class="switch" data-feature="tools" checked></label><label class="switch-row"><span>快捷按钮</span><input type="checkbox" class="switch" data-feature="quick" checked></label><label class="switch-row"><span>走路颠簸</span><input type="checkbox" class="switch" data-feature="walkBob" checked></label><label class="switch-row"><span>工作模式</span><input type="checkbox" class="switch" data-feature="workScene" checked></label><label class="switch-row"><span>拎起小短腿乱蹬</span><input type="checkbox" class="switch" data-feature="fling" checked></label><label class="switch-row"><span>右键点播</span><input type="checkbox" class="switch" data-feature="actionMenu" checked></label><label class="switch-row"><span>柯基碎碎念</span><input type="checkbox" class="switch" data-feature="mutter" checked></label><label class="switch-row"><span>狗爪便签</span><input type="checkbox" class="switch" data-feature="sticky" checked></label><label class="switch-row"><span>工作状态</span><input type="checkbox" class="switch" data-feature="workStatus" checked></label><label class="switch-row"><span>遛狗模式</span><input type="checkbox" class="switch" data-feature="wasd" checked></label><label class="switch-row"><span>朗读回复</span><input type="checkbox" class="switch" data-feature="voiceReply" checked></label><label class="switch-row"><span>赚钱牌特效</span><input type="checkbox" class="switch" data-feature="earnFx" checked></label><label class="switch-row"><span>办公同步打字</span><input type="checkbox" class="switch" data-feature="officeSync" checked></label><label class="switch-row"><span>语音打字效果</span><input type="checkbox" class="switch" data-feature="voiceType" checked></label><label class="switch-row"><span>输密码捂眼</span><input type="checkbox" class="switch" data-feature="passwordCover" checked></label><label class="switch-row"><span>头顶云朵便签</span><input type="checkbox" class="switch" data-feature="cloudSticky" checked></label><label class="switch-row"><span>睡眠序列</span><input type="checkbox" class="switch" data-feature="sleepSequence" checked></label><label class="switch-row"><span>贴边探头</span><input type="checkbox" class="switch" data-feature="edgePeek" checked></label><label class="switch-row"><span>听话度</span><input type="checkbox" class="switch" data-feature="obedience" checked></label></div></details>
+</fieldset>
+        <details class="fold"><summary>偏好</summary>
         <fieldset id="obedience-settings">
           <legend>🐶 听话度</legend>
           <label>响应指令的概率 <span id="obedience-val">80%</span>
@@ -80,6 +56,7 @@
           </label>
           <p class="hint">默认 80%：剩下 20% toto 会装没听见、歪头看别处。拉到 100% 就百分百听话。</p>
         </fieldset>
+        <details class="fold"><summary>版本与更新</summary>
         <fieldset id="update-settings">
           <legend>🔄 版本检查配置（热更新/强更底座）</legend>
           <label>远程配置 JSON 地址（留空 = 关闭，只用本地）
@@ -87,6 +64,7 @@
           </label>
           <p class="hint">配置格式：{"latestVersion":"1.0.5","forceUpdate":false,"downloadUrl":"https://…","notes":"…"}。普通更新可跳过；forceUpdate 为 true 时弹窗带下载按钮不可跳过。拉取失败静默，不打扰。</p>
         </fieldset>
+        </details><details class="fold"><summary>语音</summary>
         <fieldset id="stt-settings">
           <legend>🎤 语音识别（可选）</legend>
           <label>Whisper 接口地址（OpenAI 兼容，留空则按服务商推断）
@@ -97,6 +75,7 @@
           </label>
           <p class="hint">我先试系统自带的语音识别；用不了时录音发到这个接口转文字（用上面同一个 API Key）。DeepSeek 没有语音接口，要用语音请填 OpenAI 等兼容 Whisper 的接口。录音只在你按住 🎤 时才录，松开就停。</p>
         </fieldset>
+        </details><details class="fold"><summary>赚钱计数</summary>
         <fieldset id="earnings-settings">
           <legend>💰 赚钱计数（只存本机，不上传）</legend>
           <label>月薪 / 每月大概收入（元）
@@ -108,7 +87,7 @@
           </div>
           <div id="earn-rate" class="hint">填好月薪，我就帮你算每秒赚多少钱钱 🪙</div>
         </fieldset>
-        <div class="row"><button id="btn-save-settings" class="primary">保存设置</button><button id="btn-delete-key">删除已保存的 Key</button></div>
+        </details></details><div class="row"><button id="btn-save-settings" class="primary">保存设置</button><button id="btn-delete-key">删除已保存的 Key</button></div>
         <div id="settings-error" class="hint" role="alert"></div>
         <div class="row">
           <button id="btn-check-update">🔄 检查更新</button>
@@ -121,6 +100,7 @@
       </div>
       <div id="messages" aria-live="polite"></div>
       <div id="quick">
+        <div class="section-label">专注</div>
         <div id="work-card">
           <span class="work-card-icon" aria-hidden="true">💼</span>
           <span class="work-card-text">
@@ -129,25 +109,30 @@
           </span>
           <button data-quick="work" id="btn-work-mode" aria-pressed="false">开启</button>
         </div>
+        <div class="section-label">互动</div>
         <div class="quick-row">
           <button data-quick="feed"><span class="q-icon" aria-hidden="true">🦴</span>喂零食</button>
           <button data-quick="throw-food"><span class="q-icon" aria-hidden="true">🎾</span>抛接零食</button>
           <button data-quick="actions"><span class="q-icon" aria-hidden="true">🎭</span>点播动作</button>
           <button data-quick="sticky"><span class="q-icon" aria-hidden="true">🐾</span>狗爪便签</button>
         </div>
-        <button id="btn-more-tools" type="button" aria-expanded="false" aria-controls="more-tools">🛠️ 更多工具 <span class="more-arrow" aria-hidden="true">⌄</span></button>
+        <div class="section-label">工具</div>
+        <button id="btn-more-tools" type="button" aria-expanded="false" aria-controls="more-tools"><span>🛠️ 更多工具</span><span class="more-tools-hint">模式 · 效率 · 记录</span><span class="more-arrow" aria-hidden="true">›</span></button>
         <div id="more-tools" hidden>
+          <div class="tool-group-title">模式</div>
           <button data-quick="wasd"><span class="q-icon" aria-hidden="true">🚶</span>遛狗模式</button>
+          <button data-quick="quiet"><span class="q-icon" aria-hidden="true">🎬</span><span id="quiet-btn-label">看剧安静</span></button>
+          <button data-quick="password"><span class="q-icon" aria-hidden="true">🙈</span>我要输密码</button>
+          <button data-quick="hide"><span class="q-icon" aria-hidden="true">🫥</span>一键隐藏</button>
+          <div class="tool-group-title">效率</div>
           <button data-quick="search"><span class="q-icon" aria-hidden="true">🔍</span>搜索</button>
           <button data-quick="clip-summary"><span class="q-icon" aria-hidden="true">📋</span>总结剪贴板</button>
           <button data-quick="clip-translate"><span class="q-icon" aria-hidden="true">🌐</span>翻译剪贴板</button>
           <button data-quick="remind"><span class="q-icon" aria-hidden="true">⏰</span>设提醒</button>
+          <div class="tool-group-title">记录与帮助</div>
           <button data-quick="memory"><span class="q-icon" aria-hidden="true">📖</span>记忆本</button>
           <button data-quick="help"><span class="q-icon" aria-hidden="true">❓</span>能干啥</button>
           <button data-quick="feedback"><span class="q-icon" aria-hidden="true">💬</span>反馈给开发者</button>
-          <button data-quick="quiet"><span class="q-icon" aria-hidden="true">🎬</span><span id="quiet-btn-label">看剧安静</span></button>
-          <button data-quick="password"><span class="q-icon" aria-hidden="true">🙈</span>我要输密码</button>
-          <button data-quick="hide"><span class="q-icon" aria-hidden="true">🫥</span>一键隐藏</button>
         </div>
       </div>
       <div id="earnings-box" hidden>
@@ -175,6 +160,7 @@
         <div class="hint">这是我的小本本，只存在本机；聊天时会带给 AI 看。说「记住…」我记下，说「忘掉…」我忘掉。</div>
       </div>
       <div id="tools">
+        <div class="section-label tools-label">文件工具</div>
         <div id="dropzone">📂 把文件拖到这里，或<button id="btn-pick" class="link">点我选择</button>
           <div class="hint">图片可转格式 · 文本/Markdown 可转 .txt 或让 AI 总结</div>
         </div>
@@ -197,7 +183,11 @@
       <div id="drawer-scrim" hidden></div>
       <section id="drawer" hidden aria-label="抽屉">
         <div class="drawer-grab" aria-hidden="true"></div>
-        <div class="drawer-head"><span id="drawer-title">抽屉</span><button id="btn-drawer-close" type="button" aria-label="收起抽屉">收起</button></div>
+        <div class="drawer-head">
+          <button id="btn-drawer-back" type="button" aria-label="返回主页">‹ 返回</button>
+          <div class="drawer-heading"><span id="drawer-title">抽屉</span><span id="drawer-crumb" class="drawer-crumb">主页</span></div>
+          <button id="btn-drawer-close" type="button" aria-label="收起抽屉">收起</button>
+        </div>
         <div id="drawer-body"></div>
       </section>
       <div id="confirm-modal" hidden role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
@@ -211,7 +201,7 @@
         <div class="confirm-card">
           <div id="update-title">toto 有新版本啦</div>
           <p id="update-text"></p>
-          <div class="row confirm-row"><button id="btn-update-skip" type="button">等会儿再说</button><button id="btn-update-download" type="button" class="primary">去下载</button></div>
+          <div class="row confirm-row"><button id="btn-update-skip" type="button">等会儿再说</button><button id="btn-update-download" type="button" class="primary">一键下载更新</button></div>
         </div>
       </div>
       <div id="voice-status" class="hint" hidden></div>
@@ -251,7 +241,6 @@
         <div id="work-desk" aria-hidden="true"><div class="desk-laptop"><div class="desk-screen"></div><div class="desk-keys"></div></div><div class="desk-top"></div><div class="desk-leg left"></div><div class="desk-leg right"></div></div>
         <svg id="work-phones" aria-hidden="true" viewBox="0 0 200 120"><path d="M28 96 V62 a72 54 0 0 1 144 0 v34" fill="none" stroke="#3d5a45" stroke-width="11" stroke-linecap="round"/><rect x="12" y="76" width="34" height="42" rx="14" fill="#5d8a4a" stroke="#3d5a45" stroke-width="4"/><rect x="154" y="76" width="34" height="42" rx="14" fill="#5d8a4a" stroke="#3d5a45" stroke-width="4"/><circle cx="29" cy="97" r="7" fill="#dff0d2"/><circle cx="171" cy="97" r="7" fill="#dff0d2"/></svg>
         <div id="office-sync" aria-hidden="true" hidden><span class="office-paw left">🐾</span><span class="office-keys"><i></i><i></i><i></i><i></i><i></i></span><span class="office-paw right">🐾</span></div>
-        <svg id="season-scarf" aria-hidden="true" hidden viewBox="0 0 200 90"><path d="M38 30 Q100 62 162 30 L168 52 Q100 86 32 52 Z" fill="#c0392b"/><path d="M38 30 Q100 62 162 30 L164 40 Q100 72 36 40 Z" fill="#e74c3c"/><rect x="128" y="48" width="26" height="40" rx="6" fill="#c0392b" transform="rotate(8 141 68)"/><path d="M130 84 l4 8 M140 86 l4 8 M150 84 l4 8" stroke="#e74c3c" stroke-width="4" stroke-linecap="round"/></svg>
         <div id="cover-eyes" aria-hidden="true" hidden><span>🐾</span><span>🐾</span></div>
         <div id="pet-food" aria-hidden="true" hidden>🍖</div>
         <div id="thrown-food" aria-hidden="true" hidden>🍖</div>

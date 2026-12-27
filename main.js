@@ -412,6 +412,23 @@ if (autoUpdater) {
 }
 
 ipcMain.handle('tool:check-update', () => checkForUpdates(true));
+ipcMain.handle('tool:download-update', async (_e, url) => {
+  try {
+    const u = new URL(String(url || ''));
+    const okHost = ['github.com','raw.githubusercontent.com','objects.githubusercontent.com'].includes(u.hostname);
+    if (u.protocol !== 'https:' || !okHost) return { ok: false, error: '只从 GitHub 下载更新' };
+    const fs = require('fs'); const path = require('path');
+    const name = path.basename(u.pathname) || 'toto-pet-update.zip';
+    const dest = path.join(app.getPath('downloads'), name);
+    const res = await fetch(u.href);
+    if (!res.ok) return { ok: false, error: 'HTTP ' + res.status };
+    const buf = Buffer.from(await res.arrayBuffer());
+    fs.writeFileSync(dest, buf);
+    shell.showItemInFolder(dest);
+    return { ok: true, path: dest };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
+
 ipcMain.handle('tool:app-version', () => app.getVersion());
 
 /* 开机自启（v1.8.5）：设置「功能开关」里可开/关，默认关。
