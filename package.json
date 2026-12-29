@@ -64,7 +64,8 @@
     "dist:mac": "electron-builder --mac",
     "dist:win": "electron-builder --win nsis --publish never",
     "release:mac": "electron-builder --mac --publish always",
-    "release:win": "electron-builder --win nsis --publish always"
+    "release:win": "electron-builder --win nsis --publish always",
+    "check": "node tools/check.js"
   },
   "version": "1.0.10",
   "optionalDependencies": {
