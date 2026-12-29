@@ -504,7 +504,7 @@ ipcMain.handle('tool:download-update', async (_e, url) => {
 
 /* 真一键更新：从 GitHub raw 直拉小文件覆盖 app 目录后重启，不依赖 Release 附件 */
 ipcMain.handle('tool:apply-hot-update', async (_e, files) => {
-  const allow = ['main.js','preload.js','package.json','src/index.html','src/renderer.js','src/styles.css'];
+  const allow = ['main.js','preload.js','package.json','src/index.html','src/renderer.js','src/styles.css','src/clips.js','assets/heart2.png','assets/heart3.png','assets/heart4.png','assets/heart5.png','assets/heart6.png','assets/heart7.png','assets/heart8.png','assets/toto-heart.png','assets/clips/walk.webm'];
   const list = (Array.isArray(files) && files.length ? files : allow).filter(f => allow.includes(f));
   if (!list.length) return { ok:false, error:'没有可更新文件' };
   try {
