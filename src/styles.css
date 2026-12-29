@@ -701,11 +701,11 @@ input.switch:checked::after{transform:translateX(24px)}
 #action-menu button{min-height:36px;flex:none}
 
 /* ===== v1.0.8 面板改版 =====
-   配色取 Claude：暖米白画布 #faf9f5、墨色文字 #141413、陶土红主色 #cc785c、发丝线 #e6dfd8；
+   配色取 Claude：暖米白画布 #faf9f5、墨色文字 #141413、陶土红主色 #ad5a40、发丝线 #e6dfd8；
    导航与快捷按钮取 Gemini 的胶囊形；参考资料标签取 Perplexity 的小圆角 + 青色文字。
    只覆盖面板，不动画宠和设置里的开关样式。 */
-#panel{--p-canvas:#faf9f5;--p-soft:#f5f0e8;--p-card:#efe9de;--p-ink:#141413;--p-body:#3d3d3a;--p-muted:#6c6a64;--p-quiet:#8e8b82;--p-line:#e6dfd8;--p-primary:#cc785c;--p-primary-deep:#a9583e;
-  --toto-text:#141413;--toto-text-2:#3d3d3a;--toto-text-muted:#6c6a64;--toto-border:#e6dfd8;--toto-primary:#cc785c;--toto-primary-hover:#d4886d;--toto-primary-active:#a9583e;--toto-primary-soft:#f7ebe4;--toto-primary-border:#e9c9ba;--toto-panel-bg:#faf9f5;--toto-page-bg:#f5f0e8;
+#panel{--p-canvas:#faf9f5;--p-soft:#f5f0e8;--p-card:#efe9de;--p-ink:#141413;--p-body:#3d3d3a;--p-muted:#6c6a64;--p-quiet:#6f6b64;--p-line:#e6dfd8;--p-primary:#ad5a40;--p-primary-deep:#a9583e;
+  --toto-text:#141413;--toto-text-2:#3d3d3a;--toto-text-muted:#6c6a64;--toto-border:#e6dfd8;--toto-primary:#ad5a40;--toto-primary-hover:#d4886d;--toto-primary-active:#a9583e;--toto-primary-soft:#f7ebe4;--toto-primary-border:#e9c9ba;--toto-panel-bg:#faf9f5;--toto-page-bg:#f5f0e8;
   --glass-ink:#141413;--glass-muted:#6c6a64;--glass-cream:#fff6e8;
   background:rgba(250,249,245,.66);border:1px solid rgba(255,255,255,.55);border-radius:16px;box-shadow:0 16px 40px rgba(60,40,30,.18),0 2px 8px rgba(60,40,30,.08),inset 0 1px 0 rgba(255,255,255,.6);backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filter:blur(28px) saturate(1.7);color:#141413}
 
@@ -723,9 +723,9 @@ input.switch:checked::after{transform:translateX(24px)}
 #panel-body{position:relative;flex:1;min-height:0;display:flex}
 #session-rail{flex:none;width:176px;display:flex;flex-direction:column;gap:2px;padding:10px 8px 12px;background:rgba(245,240,232,.5);border-right:1px solid #e6dfd8;overflow-y:auto;scrollbar-width:none}
 #session-rail::-webkit-scrollbar{display:none}
-#panel .rail-new{flex:none;height:36px;padding:0 14px;border-radius:999px;border:1px solid #cc785c;background:#cc785c;color:#fff;font-size:13px;font-weight:500;cursor:pointer}
+#panel .rail-new{flex:none;height:36px;padding:0 14px;border-radius:999px;border:1px solid #ad5a40;background:#ad5a40;color:#fff;font-size:13px;font-weight:500;cursor:pointer}
 #panel .rail-new:hover{background:#a9583e;border-color:#a9583e}
-.rail-label{margin:12px 8px 4px;font-size:11px;font-weight:500;letter-spacing:.08em;color:#8e8b82}
+.rail-label{margin:12px 8px 4px;font-size:11px;font-weight:500;letter-spacing:.08em;color:#6f6b64}
 .rail-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 #panel .rail-item{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 10px 0 8px;border:none;border-radius:999px;background:transparent;color:#141413;font-size:13px;font-weight:400;text-align:left;cursor:pointer}
 #panel .rail-item:hover{background:#ebe6df}
@@ -734,10 +734,10 @@ input.switch:checked::after{transform:translateX(24px)}
 #btn-rail{display:none}
 #session-list .rail-item{height:38px}
 .session-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.session-time{flex:none;font-size:11px;color:#8e8b82}
+.session-time{flex:none;font-size:11px;color:#6f6b64}
 #session-list li{position:relative}
 #session-list .rail-item{padding-right:26px}
-#session-list .session-del{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:20px;height:20px;padding:0;border:none;border-radius:0;background:transparent;color:#8e8b82;font-size:15px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer}
+#session-list .session-del{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:20px;height:20px;padding:0;border:none;border-radius:0;background:transparent;color:#6f6b64;font-size:15px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer}
 #session-list li:hover .session-del{display:flex}
 #session-list .session-del:hover{color:#b0574a}
 #panel-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
@@ -756,11 +756,11 @@ input.switch:checked::after{transform:translateX(24px)}
 .msg-side{flex:none}
 #panel .msg-avatar{width:32px;height:32px;border-radius:50%;object-fit:contain;object-position:center 18%;background:rgba(239,233,222,.72);border:1px solid #e6dfd8}
 .msg-col{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:calc(100% - 44px)}
-.msg-meta{padding-left:2px;font-size:11px;color:#8e8b82}
+.msg-meta{padding-left:2px;font-size:11px;color:#6f6b64}
 #panel .msg{max-width:min(100%,540px);padding:0;border:none;border-radius:0;background:transparent;box-shadow:none;color:#3d3d3a;font-size:14.5px;line-height:1.65;white-space:pre-wrap}
 #panel .msg.toto{background:transparent;border:none;border-radius:0;color:#3d3d3a;max-width:100%}
 #panel .msg.me{padding:10px 14px;border-radius:16px 16px 4px 16px;background:rgba(239,233,222,.72);color:#141413;max-width:80%}
-#panel .msg.sys{padding:2px 8px;font-size:12px;color:#8e8b82}
+#panel .msg.sys{padding:2px 8px;font-size:12px;color:#6f6b64}
 .msg.md{white-space:normal}
 .msg.md p{margin:0 0 10px}
 .msg.md p:last-child{margin-bottom:0}
@@ -776,10 +776,10 @@ input.switch:checked::after{transform:translateX(24px)}
 /* 回复下方：重新生成 + 参考资料 */
 .msg-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px}
 #panel .msg-act{height:26px;padding:0 11px;border:1px solid #e6dfd8;border-radius:999px;background:transparent;color:#6c6a64;font-size:12px;cursor:pointer}
-#panel .msg-act:hover{border-color:#cc785c;color:#cc785c}
+#panel .msg-act:hover{border-color:#ad5a40;color:#ad5a40}
 .msg-sources{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}
-.sources-label{color:#8e8b82}
-.sources-list{display:flex;flex-wrap:wrap;gap:6px;color:#8e8b82}
+.sources-label{color:#6f6b64}
+.sources-list{display:flex;flex-wrap:wrap;gap:6px;color:#6f6b64}
 #panel .source{max-width:150px;height:24px;padding:0 9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid #d7dbdd;border-radius:6px;background:#fff;color:#016a71;font-size:11.5px;cursor:pointer}
 #panel .source:hover{background:#dbeaea}
 
@@ -792,8 +792,8 @@ input.switch:checked::after{transform:translateX(24px)}
 #panel .chip-more{padding:0 10px;color:#6c6a64}
 #composer #chat-form{padding:0;border-top:none;background:transparent}
 #composer #chat-input{height:42px;padding:10px 14px;border:1px solid #e6dfd8;border-radius:12px;background:rgba(255,255,255,.68)}
-#composer #chat-input:focus{border-color:#cc785c;box-shadow:0 0 0 3px rgba(204,120,92,.18)}
-#composer #btn-send{height:42px;padding:10px 20px;border:1px solid #cc785c;border-radius:10px;background:#cc785c;color:#fff;font-weight:500}
+#composer #chat-input:focus{border-color:#ad5a40;box-shadow:0 0 0 3px rgba(204,120,92,.18)}
+#composer #btn-send{height:42px;padding:10px 20px;border:1px solid #ad5a40;border-radius:10px;background:#ad5a40;color:#fff;font-weight:500}
 #composer #btn-send:hover:not(:disabled){background:#a9583e;border-color:#a9583e}
 
 /* 键鼠感应引导弹窗（v1.0.9） */
@@ -810,7 +810,7 @@ input.switch:checked::after{transform:translateX(24px)}
 .perm-path[hidden]{display:none}
 .perm-path-label{color:#6c6a64}
 .perm-path code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#141413;word-break:break-all}
-#panel .perm-path .link{height:auto;padding:0 6px;border:none;background:transparent;color:#cc785c;cursor:pointer;font-size:12px}
+#panel .perm-path .link{height:auto;padding:0 6px;border:none;background:transparent;color:#ad5a40;cursor:pointer;font-size:12px}
 
 /* ===== v1.0.9 工作模式简化 + 赚钱数字 =====
    工作模式里只留椅子和坐着打字的 toto：去掉桌子、耳机、同步打字的爪印这些叠在一起的图案；
@@ -879,4 +879,23 @@ body.work-wide #action-menu{right:auto;left:50%;transform:translateX(-50%)}
   #more-tools button{background:rgba(255,255,255,.06);border-color:#3a3733;color:#e8e5de}
   input.switch{background:#3c4a36}
   input.switch:checked{background:#7fb069}
+}
+
+
+/* Liquid Glass: 尊重「减少透明度」——回到不透明底，关掉 backdrop-filter */
+@media (prefers-reduced-transparency: reduce){
+  #panel{background:#faf9f5;backdrop-filter:none;-webkit-backdrop-filter:none}
+  #session-rail{background:#f5f0e8}
+  #panel .chip,#composer #chat-input,.tool-rail-btn,#work-card,#more-tools button{background:#fff}
+  #panel .msg.me,#panel .msg-avatar{background:#efe9de}
+  #drawer{background:#fffaf2;backdrop-filter:none;-webkit-backdrop-filter:none}
+  #action-menu{background:#fffaf2;backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media (prefers-color-scheme: dark) and (prefers-reduced-transparency: reduce){
+  #panel{background:#1b1a18}
+  #session-rail{background:#1f1e1c}
+  #panel .chip,#composer #chat-input,.tool-rail-btn,#work-card,#more-tools button{background:#2b2926}
+  #panel .msg.me,#panel .msg-avatar{background:#2f2c28}
+  #drawer{background:#1b1a18}
+  #action-menu{background:#1b1a18}
 }

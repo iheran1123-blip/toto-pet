@@ -108,3 +108,13 @@
 - 内部表面（消息区 / 输入区 / 右侧竖栏）透明，侧栏半透明，别再把 `#faf9f5` 写死。
 - **黑夜模式**：`@media (prefers-color-scheme: dark)` 跟随系统；暗色 token：底 `#1b1a18`、文字 `#f2efe9`、次级 `#d6d2c9`、线 `#3a3733`、主色 `#d99372`。
 - 新组件必须同时在 `@media (prefers-color-scheme: dark)` 里给暗色样式（否则暗色下会白块）。
+
+## 11. 对比度与无障碍（按 ui-ux-pro-max / Liquid Glass 校正）
+
+- 正文对比必须 ≥ 4.5:1（WCAG AA）。
+  - 浅色：text `#141413` 17.5 · body `#3d3d3a` 10.3 · muted `#6c6a64` 5.1 · quiet **`#6f6b64`** 5.0（原 `#8e8b82` 只有 3.2 → 已改）
+  - 主色按钮白字 on **`#ad5a40`** = 4.87（原 `#cc785c` = 3.3 → 已改）；hover `#a9583e` 5.06
+  - 暗色：text `#f2efe9` 15.2 · body `#d6d2c9` 11.5 · muted `#a09a8f` 6.2 · quiet `#8a857c` 4.7
+- `@media (prefers-reduced-transparency: reduce)` → 回退不透明底 + 关 `backdrop-filter`（Liquid Glass 要求）。
+- `prefers-reduced-motion: reduce` 时关动画、`focus-visible` 2px 主色描边。
+- 已知偏差（产品取舍）：图标用 emoji 不用 SVG；13px 正文（桌面小面板）、点按目标 <44px。
