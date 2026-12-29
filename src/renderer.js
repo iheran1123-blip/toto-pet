@@ -2342,6 +2342,7 @@ const ACTION_MENU = [
   ['🦘 跳起来', () => jumpToto()],
   ['🌀 转圈找窝', () => spinToto()],
   ['🪽 拎起乱蹬', () => tossToto()],
+  ['🦴 喂零食', () => feedToto()],
   ['🦴 抛接零食', () => throwFood()],
   ['💻 工作模式', () => toggleWorkMode()],
   ['🐾 狗爪便签', () => { if (!panelOpen) togglePanel(true); startStickyChat(); }],
@@ -2371,8 +2372,8 @@ function playAction(pose, line, force) {
 }
 const ACTION_MENU_GROUPS = [
   ['动作', 0, 15],
-  ['互动', 15, 17],
-  ['模式与系统', 17, 24]
+  ['互动', 15, 18],
+  ['模式与系统', 18, 25]
 ];
 function showActionMenu() {
   if (!featureOn('actionMenu')) return;
@@ -2888,6 +2889,11 @@ document.querySelectorAll('#tool-chips .chip').forEach((chip) => {
     else if (k === 'diary') openDrawer('memory', 'memory-box', '📓 日记 · 记忆本');
     else if (k === 'remind') { const i = $('chat-input'); if (i) { i.value = '提醒我'; i.focus(); try { i.setSelectionRange(3, 3); } catch { /* 忽略 */ } updateSendState(); } }
     else if (k === 'more') openDrawer('quick', 'quick', '🐾 互动与工具');
+    else if (k === 'actions') { if (typeof closeDrawer === 'function') closeDrawer(); if (typeof showActionMenu === 'function') showActionMenu(); }
+    else if (k === 'wasd') toggleWasd();
+    else if (k === 'quiet') toggleQuietWatch();
+    else if (k === 'password') { closeDrawer(); togglePasswordCover(); }
+    else if (k === 'hide') { closeDrawer(); hidePetNow(); }
   });
 });
 

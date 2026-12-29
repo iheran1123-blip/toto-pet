@@ -107,20 +107,9 @@
           </span>
           <button data-quick="work" id="btn-work-mode" aria-pressed="false">开启</button>
         </div>
-        <div class="section-label">动作</div>
-        <div class="quick-row">
-          <button data-quick="feed"><span class="q-icon" aria-hidden="true">🦴</span>喂零食</button>
-          <button data-quick="throw-food"><span class="q-icon" aria-hidden="true">🎾</span>抛接零食</button>
-          <button data-quick="actions"><span class="q-icon" aria-hidden="true">🎭</span>点播动作</button>
-        </div>
         <div class="section-label">工具</div>
-        <button id="btn-more-tools" type="button" aria-expanded="false" aria-controls="more-tools"><span>🛠️ 更多工具</span><span class="more-tools-hint">模式 · 记录与帮助</span><span class="more-arrow" aria-hidden="true">›</span></button>
+        <button id="btn-more-tools" type="button" aria-expanded="false" aria-controls="more-tools"><span>🛠️ 更多工具</span><span class="more-tools-hint">记录与帮助</span><span class="more-arrow" aria-hidden="true">›</span></button>
         <div id="more-tools" hidden>
-          <div class="tool-group-title">模式</div>
-          <button data-quick="wasd"><span class="q-icon" aria-hidden="true">🚶</span>遛狗模式</button>
-          <button data-quick="quiet"><span class="q-icon" aria-hidden="true">🎬</span><span id="quiet-btn-label">看剧安静</span></button>
-          <button data-quick="password"><span class="q-icon" aria-hidden="true">🙈</span>我要输密码</button>
-          <button data-quick="hide"><span class="q-icon" aria-hidden="true">🫥</span>一键隐藏</button>
           <div class="tool-group-title">记录与帮助</div>
           <button data-quick="memory"><span class="q-icon" aria-hidden="true">📖</span>记忆本</button>
           <button data-quick="help"><span class="q-icon" aria-hidden="true">❓</span>能干啥</button>
@@ -145,6 +134,11 @@
                     <button type="button" class="chip" data-chip="image">🖼️ 图片</button>
           <button type="button" class="chip" data-chip="diary">📓 日记</button>
           <button type="button" class="chip" data-chip="remind">⏰ 提醒</button>
+          <button type="button" class="chip" data-chip="actions">🎭 点播动作</button>
+          <button type="button" class="chip" data-chip="wasd">🚶 遛狗</button>
+          <button type="button" class="chip" data-chip="quiet">🎬 <span id="quiet-btn-label">看剧安静</span></button>
+          <button type="button" class="chip" data-chip="password">🙈 输密码</button>
+          <button type="button" class="chip" data-chip="hide">🫥 隐藏</button>
           <button type="button" class="chip chip-more" data-chip="more" aria-label="更多工具">⋯</button>
         </div>
                 <form id="chat-form">
