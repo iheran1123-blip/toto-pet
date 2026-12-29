@@ -1220,27 +1220,9 @@ input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1
   #hint-tip{background:#F6F1E7;color:#16171B;border-color:rgba(22,23,27,.12);box-shadow:0 6px 18px rgba(0,0,0,.45)}
 }
 
-/* ===== v1.0.42 右下角「反馈」小气泡：点一下就地弹出输入框，写完直接发 GitHub ===== */
-#fb-pop{position:fixed;z-index:80;width:252px;padding:10px 12px 12px;border-radius:14px;background:#fff;border:1px solid #D8DEE5;box-shadow:0 10px 28px rgba(22,23,27,.18);color:#16171B}
+/* ===== v1.0.42 右下角「反馈」点一下弹出的小气泡（里面写「发我微信」） ===== */
+#fb-pop{position:fixed;z-index:80;padding:7px 12px;border-radius:12px;background:#fff;border:1px solid #D8DEE5;box-shadow:0 8px 22px rgba(22,23,27,.18);color:#16171B;font-size:12.5px;font-weight:500;line-height:1.4;white-space:nowrap;pointer-events:none}
 #fb-pop[hidden]{display:none}
-#fb-pop .fb-pop-title{font-size:12px;font-weight:700;color:#16171B;margin-bottom:8px;letter-spacing:.02em}
-#fb-pop .fb-pop-row{display:flex;gap:6px;align-items:center}
-#fb-pop input{flex:1;min-width:0;height:32px;padding:0 10px;border:1px solid #D8DEE5;border-radius:10px;background:#fff;color:#16171B;font-size:12.5px;outline:none}
-#fb-pop input:focus{border-color:#C9A226;box-shadow:none}
-#fb-pop input::placeholder{color:#7A7F88}
-#fb-pop #fb-send{flex:none;height:32px;padding:0 12px;border:1px solid #C9A226;border-radius:10px;background:#C9A226;color:#16171B;font-size:12.5px;font-weight:600;cursor:pointer;transform:none}
-#fb-pop #fb-send:hover{background:#A9871E;border-color:#A9871E;transform:none}
-#fb-pop #fb-send:disabled{opacity:.55;cursor:default}
-#fb-pop .fb-pop-status{font-size:11.5px;line-height:1.45;color:#5E626B;margin-top:7px;min-height:0}
-#fb-pop .fb-pop-status:empty{display:none}
-#fb-pop .fb-pop-status.ok{color:#16171B}
-#fb-pop .fb-pop-status.bad{color:#8A5A1E}
 @media (prefers-color-scheme: dark){
-  #fb-pop{background:#23262C;border-color:#2B2E35;color:#F6F1E7;box-shadow:0 10px 28px rgba(0,0,0,.5)}
-  #fb-pop .fb-pop-title{color:#F6F1E7}
-  #fb-pop input{background:rgba(255,255,255,.07);border-color:#2B2E35;color:#F6F1E7}
-  #fb-pop input::placeholder{color:#8E959E}
-  #fb-pop .fb-pop-status{color:#A5ACB6}
-  #fb-pop .fb-pop-status.ok{color:#F6F1E7}
-  #fb-pop .fb-pop-status.bad{color:#E0B27A}
+  #fb-pop{background:#23262C;border-color:#2B2E35;color:#F6F1E7;box-shadow:0 8px 22px rgba(0,0,0,.5)}
 }

@@ -229,18 +229,19 @@ const PROBE = String.raw`
   const pbtn = document.querySelector('#tool-rail [data-tool="password"]');
   const pHint = pbtn ? (pbtn.dataset.hint || '') : '';
   add('输密码备注说明它是干嘛的（捂眼不看你的输入）', pHint.includes('捂眼') && pHint.includes('不看'), pHint);
-  // 反馈按钮和其它图标同款，悬停不等 1 秒直接显示「发我微信比心」
+  // 反馈：仍在最右下角单独两个字「反馈」（不是图标按钮）；悬停不等 1 秒直接显示「发我微信比心」
   const fbIb = document.getElementById('btn-feedback-link');
   const fbHintTxt = fbIb ? (fbIb.dataset.hint || '') : '';
-  const fbIsIconBtn = !!fbIb && fbIb.classList.contains('tool-rail-btn') && !!fbIb.querySelector('.tr-ico svg') && ((fbIb.querySelector('.tr-label') || {}).textContent || '').trim() === '反馈';
+  const fbIsTextBtn = !!fbIb && fbIb.classList.contains('rail-feedback') && !fbIb.classList.contains('tool-rail-btn') && (fbIb.textContent || '').trim() === '反馈' && !fbIb.querySelector('svg');
   const fbIbR = fbIb.getBoundingClientRect();
+  const fbAtBottomRight = fbIbR.right > innerWidth * 0.75 && fbIbR.bottom > innerHeight * 0.5;
   fbIb.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, clientX: fbIbR.left + 10, clientY: fbIbR.top + 10 }));
   await wait(80);
   const fbIbShown = !!tipEl && !tipEl.hidden && tipEl.textContent === '发我微信比心';
   fbIb.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
   await wait(30);
-  add('反馈和其它图标同款（tool-rail-btn）：悬停不等 1 秒，直接显示「发我微信比心」', fbIsIconBtn && fbHintTxt === '发我微信比心' && fbIbShown, 'iconBtn=' + fbIsIconBtn + ' · hint=' + fbHintTxt + ' · immediate=' + fbIbShown);
-  // 右下角反馈：点一下弹出小气泡输入框（不占底部输入框）；Esc 关闭
+  add('反馈仍是右下角「反馈」两个字（非图标）：悬停不等 1 秒直接显示「发我微信比心」', fbIsTextBtn && fbAtBottomRight && fbHintTxt === '发我微信比心' && fbIbShown, 'textBtn=' + fbIsTextBtn + ' · bottomRight=' + fbAtBottomRight + ' · hint=' + fbHintTxt + ' · immediate=' + fbIbShown);
+  // 右下角反馈：点一下弹出小气泡，里面写「发我微信」；不占底部输入框；Esc/再点关闭
   const fbBtn = document.getElementById('btn-feedback-link');
   const fbPop = document.getElementById('fb-pop');
   const chatInp = document.getElementById('chat-input');
@@ -248,13 +249,13 @@ const PROBE = String.raw`
   fbBtn.click(); await wait(80);
   const fbOpen = !!fbPop && !fbPop.hidden;
   const fbRect = fbPop ? fbPop.getBoundingClientRect() : null;
-  const fbInput = document.getElementById('fb-input');
-  const fbFocused = document.activeElement === fbInput;
+  const fbText = fbPop ? (fbPop.textContent || '').trim() : '';
+  const fbHasInput = !!document.getElementById('fb-input');
   const fbNoPrefill = !chatInp || chatInp.value === '';
   const fbNear = !!fbRect && fbRect.right <= innerWidth && fbRect.left >= 0 && fbRect.top >= 0 && fbRect.bottom <= innerHeight;
-  fbInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(60);
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(60);
   const fbClosed = fbPop.hidden;
-  add('右下角反馈：点一下弹出小气泡输入框（不占底部输入框，Esc 关）', fbOpen && fbFocused && fbNoPrefill && fbNear && fbClosed, 'open=' + fbOpen + ' focused=' + fbFocused + ' noPrefill=' + fbNoPrefill + ' near=' + fbNear + ' escClose=' + fbClosed);
+  add('右下角反馈：点一下弹出小气泡写「发我微信」（不占底部输入框，Esc 关）', fbOpen && fbText === '发我微信' && !fbHasInput && fbNoPrefill && fbNear && fbClosed, 'open=' + fbOpen + ' · text=' + fbText + ' · hasInput=' + fbHasInput + ' · near=' + fbNear + ' · escClose=' + fbClosed);
   add('能做什么清单已删掉 打开应用/网址 与 搜索 两条', typeof HELP_TEXT === 'string' && !/打开微信|bilibili\.com|用浏览器搜索|打开应用或网址/.test(HELP_TEXT), typeof HELP_TEXT === 'string' ? '仍含=' + /打开微信|bilibili\.com|用浏览器搜索|打开应用或网址/.test(HELP_TEXT) + ' · 行数=' + HELP_TEXT.split('\n').length : 'no HELP_TEXT');
   const chipKinds = [...document.querySelectorAll('#tool-chips .chip')].map((c) => c.dataset.chip).join(',');
   const chipSvgs = [...document.querySelectorAll('#tool-chips .chip')].every((c) => c.querySelector('svg.ico'));
@@ -301,6 +302,9 @@ async function main() {
   for (const th of themes) {
     if (th !== 'current') await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: th }] });
     await new Promise((r) => setTimeout(r, 600)); // 等样式按新配色重算
+    // 把真鼠标先挪到面板空白处（不是按钮），避免用户停在「反馈」上（0 秒弹）插队破坏悬停延迟测试
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 6, y: 450, button: 'none' });
+    await new Promise((r) => setTimeout(r, 60));
     const r = await send('Runtime.evaluate', { expression: PROBE, returnByValue: true, awaitPromise: true });
     if (r.result.exceptionDetails) {
       console.error('探针异常(' + th + '):', r.result.exceptionDetails.exception && r.result.exceptionDetails.exception.description || r.result.exceptionDetails.text);

@@ -2958,45 +2958,29 @@ document.querySelectorAll('#tool-chips .chip').forEach((chip) => {
     else if (k === 'memory') handleLocalCommand('你记得什么');
   });
 });
-/* ---- 右下角「反馈」小气泡：点一下就在按钮旁弹出小输入框，写完回车/点发送直接发给开发者（不跳网页、不占底部输入框） ---- */
+/* ---- 右下角「反馈」小气泡：点一下在按钮旁弹一个小气泡，里面写「发我微信」；再点/点外面/Esc 关闭，4 秒后自动收起 ---- */
 (function feedbackBubble() {
   const pop = document.getElementById('fb-pop');
   const btn = document.getElementById('btn-feedback-link');
-  const input = document.getElementById('fb-input');
-  const send = document.getElementById('fb-send');
-  const status = document.getElementById('fb-status');
-  if (!pop || !btn || !input || !send) return;
-  let sending = false;
-  const setStatus = (text, cls) => { status.textContent = text || ''; status.className = 'fb-pop-status' + (cls ? ' ' + cls : ''); };
+  if (!pop || !btn) return;
+  let autoTimer = null;
   const place = () => {
     const r = btn.getBoundingClientRect();
     pop.hidden = false;
     const w = pop.offsetWidth, h = pop.offsetHeight;
-    let left = r.left - w - 10;
-    let top = r.bottom - h;
+    let left = r.left + r.width / 2 - w / 2;   // 居中对齐按钮
+    let top = r.top - h - 10;                   // 气泡在按钮上方
     if (left < 8) left = 8;
-    if (top < 8) top = 8;
-    if (top + h > innerHeight - 8) top = innerHeight - h - 8;
+    if (left + w > innerWidth - 8) left = innerWidth - w - 8;
+    if (top < 8) top = r.bottom + 10;
     pop.style.left = Math.round(left) + 'px';
     pop.style.top = Math.round(top) + 'px';
   };
-  const close = () => { pop.hidden = true; setStatus(''); };
-  const open = () => { setStatus(''); input.value = ''; place(); input.focus(); };
-  btn.addEventListener('click', (e) => { e.stopPropagation(); if (pop.hidden) open(); else close(); });
-  const doSend = async () => {
-    if (sending) return;
-    const text = input.value.trim();
-    if (!text) { setStatus('先写点什么再发 🐾', 'bad'); input.focus(); return; }
-    sending = true; send.disabled = true; setStatus('正在发给开发者…');
-    let ok = false;
-    try { ok = await sendFeedback(text); } catch (err) { setStatus('没发出去：' + String((err && err.message) || err), 'bad'); }
-    sending = false; send.disabled = false;
-    if (ok) { input.value = ''; setStatus('已直接发到开发者的 GitHub ✓', 'ok'); setTimeout(() => { if (!pop.hidden) close(); }, 1500); }
-    else setStatus('没发出去…稍后再试，或发邮件到 heran1123@outlook.com', 'bad');
-  };
-  send.addEventListener('click', doSend);
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSend(); } else if (e.key === 'Escape') { close(); btn.focus(); } });
+  const close = () => { pop.hidden = true; if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } };
+  const open = () => { place(); if (autoTimer) clearTimeout(autoTimer); autoTimer = setTimeout(close, 4000); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); if (!pop.hidden) close(); else open(); });
   document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) close(); });
   window.addEventListener('resize', () => { if (!pop.hidden) place(); });
 })();
 
@@ -3312,7 +3296,6 @@ async function refreshAccessStatus() {
     help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
     password: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     hide: '<path d="M9.9 9.9a3 3 0 1 0 4.2 4.2"/><path d="M10.7 5.1A10 10 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7"/><path d="M6.6 6.6A13 13 0 0 0 2 12s3 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/>',
-    feedback: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 13.6s-2.5-1.5-2.5-3.1a1.45 1.45 0 0 1 2.5-.95 1.45 1.45 0 0 1 2.5.95c0 1.6-2.5 3.1-2.5 3.1z"/>',
     image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
     diary: '<path d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/>',
     remind: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>',
@@ -3383,7 +3366,7 @@ async function refreshAccessStatus() {
   panel.addEventListener('pointermove', (e) => {
     px = e.clientX; py = e.clientY;
     if (!cur) return;
-    if (!cur.contains(e.target)) { hide(); return; }
+    if (!cur.contains(e.target)) return; // 真正移开由 pointerout 处理，别让别处的杂散 move 把提示关掉
     place(px, py);
   });
   panel.addEventListener('pointerout', (e) => {

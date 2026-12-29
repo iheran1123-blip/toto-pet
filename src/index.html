@@ -144,16 +144,9 @@
         <button type="button" class="tool-rail-btn" data-tool="quiet" data-hint="看剧时趴下不吵" aria-label="安静" aria-pressed="false"><span class="tr-ico">🎬</span><span class="tr-label">安静</span></button>
         <button type="button" class="tool-rail-btn" data-tool="password" data-hint="输密码时我捂眼转过去，不看你的输入" aria-label="输密码"><span class="tr-ico">🙈</span><span class="tr-label">输密码</span></button>
         <button type="button" class="tool-rail-btn" data-tool="hide" data-hint="隐藏 · ⌘⌥Q 叫回" aria-label="隐藏"><span class="tr-ico">🫥</span><span class="tr-label">隐藏</span></button>
-        <button type="button" class="tool-rail-btn" id="btn-feedback-link" data-tool="feedback" data-hint="发我微信比心" aria-label="反馈给开发者"><span class="tr-ico"></span><span class="tr-label">反馈</span></button>
+        <button type="button" class="rail-feedback" id="btn-feedback-link" data-hint="发我微信比心" aria-label="反馈给开发者">反馈</button>
       </nav>
-      <div id="fb-pop" role="dialog" aria-label="反馈给开发者" hidden>
-        <div class="fb-pop-title">反馈给开发者</div>
-        <div class="fb-pop-row">
-          <input id="fb-input" type="text" placeholder="写下你的反馈…" aria-label="反馈内容" autocomplete="off">
-          <button id="fb-send" type="button">发送</button>
-        </div>
-        <div id="fb-status" class="fb-pop-status" role="status"></div>
-      </div>
+      <div id="fb-pop" class="fb-pop" role="status" hidden>发我微信</div>
       </div>
       </div>
       <div id="drawer-scrim" hidden></div>
