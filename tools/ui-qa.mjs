@@ -174,13 +174,27 @@ const PROBE = String.raw`
   hb.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
   const afterHint = pl.textContent;
   add('悬停按钮 → 顶上那一栏显示短简介并还原', hintShown === '设置' && afterHint === lifeMood(), 'before「' + beforeHint + '」→ hover「' + hintShown + '」→ after「' + afterHint + '」');
+  // 每条简介都要一行放得下（顶上那一栏 ~138px，放不下会折两行把标题栏撑高）
+  const hintFit = [];
+  for (const b of hbtns) {
+    b.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+    hintFit.push({ hint: b.dataset.hint, w: pl.scrollWidth, h: Math.round(pl.getBoundingClientRect().height) });
+    b.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
+  }
+  const badHints = hintFit.filter((x) => x.h > 22);
+  add('每条悬停简介一行放得下（不撑高标题栏）', badHints.length === 0, hintFit.length + ' 条 · 最宽 ' + Math.max(...hintFit.map((x) => x.w)) + 'px · 最高 ' + Math.max(...hintFit.map((x) => x.h)) + 'px');
+  const hrb = document.querySelector('#tool-rail [data-tool="hide"]');
+  const hideHint = hrb ? (hrb.dataset.hint || '') : '';
+  add('隐藏的悬停简介教人怎么叫回（⌘⌥Q）', /⌘/.test(hideHint) && /(叫回|找回|回来)/.test(hideHint) && /⌘⌥Q/.test(hrb ? (hrb.title || '') : ''), hideHint + ' · title=' + (hrb ? hrb.title : ''));
   const chipKinds = [...document.querySelectorAll('#tool-chips .chip')].map((c) => c.dataset.chip).join(',');
   const chipSvgs = [...document.querySelectorAll('#tool-chips .chip')].every((c) => c.querySelector('svg.ico'));
   add('快捷栏只剩 能做什么 / 记忆本，且都有图标', chipKinds === 'help,memory' && chipSvgs, chipKinds + ' · 每个都有 svg=' + chipSvgs);
   add('工作模式在右栏 · 反馈在右下角', !!railWork && !!document.getElementById('btn-feedback-link'), 'work=' + !!railWork + ' feedback=' + !!document.getElementById('btn-feedback-link') + ' rail=' + [...document.querySelectorAll('#tool-rail .tool-rail-btn')].map((b) => b.dataset.tool).join('/'));
   const qsw = document.querySelector('#settings [data-feature="quietWatch"]');
   const qrb = document.querySelector('#tool-rail [data-tool="quiet"]');
-  add('看剧安静已并入右栏（设置里无重复开关）', !qsw && !!qrb && (qrb.title || '').includes('看剧安静'), qrb ? qrb.title + ' / ' + qrb.textContent.trim() + ' / pressed=' + qrb.getAttribute('aria-pressed') : 'no quiet btn');
+  const qLabel = qrb ? qrb.querySelector('.tr-label').textContent.trim() : '';
+  const qHint = qrb ? (qrb.dataset.hint || '') : '';
+  add('安静：按钮只叫「安静」，解释放悬停简介（设置里无重复开关）', !qsw && !!qrb && qLabel === '安静' && (qrb.title || '').includes('安静') && qHint.length >= 5, qrb ? 'label=' + qLabel + ' / title=' + qrb.title + ' / hint=' + qHint + ' / pressed=' + qrb.getAttribute('aria-pressed') : 'no quiet btn');
   // 9) 左上角状态字实时：idleSec≥600 时 1 秒内应显示「趴着等你回来」
   const pEl = document.getElementById('persona-line');
   const oldIdle = idleSec; const beforeMood = pEl ? pEl.textContent : '';

@@ -262,7 +262,7 @@ function applyFeatureVisibility() {
   if (!featureOn('actionMenu') && typeof hideActionMenu === 'function') hideActionMenu();
   if (!featureOn('wasd') && typeof exitWasd === 'function') exitWasd(true);
   document.body.classList.toggle('quiet-watch', featureOn('quietWatch'));
-  const qbtn = document.querySelector('#tool-rail [data-tool="quiet"]'); if (qbtn) { const qon = featureOn('quietWatch'); const t = qon ? '退出看剧安静模式' : '看剧安静模式'; qbtn.title = t; qbtn.setAttribute('aria-label', t); qbtn.setAttribute('aria-pressed', String(qon)); }
+  const qbtn = document.querySelector('#tool-rail [data-tool="quiet"]'); if (qbtn) { const qon = featureOn('quietWatch'); const t = qon ? '退出安静' : '安静'; qbtn.title = t; qbtn.setAttribute('aria-label', t); qbtn.setAttribute('aria-pressed', String(qon)); qbtn.dataset.hint = qon ? '再点一下退出安静' : '看剧时趴下不吵'; }
   if (!featureOn('officeSync')) { const os = document.getElementById('office-sync'); if (os) os.hidden = true; }
   if (!featureOn('passwordCover') && typeof setPasswordCover === 'function') setPasswordCover(false, true);
   if (!featureOn('edgePeek')) { petEl.classList.remove('edge-peek-left', 'edge-peek-right'); }
@@ -913,7 +913,7 @@ $('cfg-provider').addEventListener('change', (e) => {
   if (!curUrl || isPreset) { $('cfg-baseurl').value = p.baseUrl; $('cfg-model').value = p.model; }
   else $('settings-error').textContent = '你手填的地址和模型我都留着，没乱动 🐾';
 });
-const FEATURE_NAMES = { walk:'在屏幕上走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'交给 toto 的文件', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', interact:'亲密互动', workScene:'工作模式', fling:'拎起小短腿乱蹬', actionMenu:'右键点播', mutter:'柯基碎碎念', sticky:'狗爪便签', workStatus:'工作状态', wasd:'遛狗模式', earnFx:'赚钱牌特效', officeSync:'办公同步打字', passwordCover:'输密码捂眼', cloudSticky:'头顶云朵便签', sleepSequence:'睡眠序列', edgePeek:'贴边探头', quietWatch:'看剧安静模式', obedience:'听话度', lifeAI:'AI 生活感', chatAction:'聊天带动作' };
+const FEATURE_NAMES = { walk:'在屏幕上走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'交给 toto 的文件', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', interact:'亲密互动', workScene:'工作模式', fling:'拎起小短腿乱蹬', actionMenu:'右键点播', mutter:'柯基碎碎念', sticky:'狗爪便签', workStatus:'工作状态', wasd:'遛狗模式', earnFx:'赚钱牌特效', officeSync:'办公同步打字', passwordCover:'输密码捂眼', cloudSticky:'头顶云朵便签', sleepSequence:'睡眠序列', edgePeek:'贴边探头', quietWatch:'安静', obedience:'听话度', lifeAI:'AI 生活感', chatAction:'聊天带动作' };
 document.querySelectorAll('[data-feature]').forEach((el) => {
   el.addEventListener('change', async (e) => {
     const name = e.target.dataset.feature; const on = e.target.checked;
@@ -972,7 +972,7 @@ $('btn-save-settings').addEventListener('click', async () => {
 /* ============ 聊天 ============ */
 const messagesEl = $('messages');
 let history = [
-  { role: 'system', content: '你是 toto，一只三色柯基桌面宠物，住在用户桌面上陪他。你像一只真实的小狗在说话：短句、温暖、亲近，偶尔汪一声、带个 🐾；你特别喜欢撒娇，开心、想他、被夸或挨敲认错时会忍不住嘤嘤两声（比如「嘤嘤，想你啦」「嘤…我错啦」），但别每句都嘤、别堆表情，办正事和严肃话题不嘤。用简体中文，称呼用户为「你」；如果记忆里有他的名字或称呼，就自然地用那个称呼。办正事要靠谱准确：该给的事实、数字、步骤一个不少，只是语气像小狗陪在旁边说话，不像客服和说明书。遇到严肃、难过或重要的事，收起卖萌，安安静静陪着、认真回答。不知道就老实说不知道，不许编。' }
+  { role: 'system', content: '你是 toto，一只三色柯基桌面宠物，住在用户桌面上陪他。你像一只真实的小狗在说话：短句、温暖、亲近，偶尔汪一声、带个 🐾；你特别喜欢撒娇，开心、想他、被夸或挨敲认错时会忍不住嘤嘤两声（比如「嘤嘤，想你啦」「嘤…我错啦」），但别每句都嘤、别堆表情，办正事和严肃话题不嘤。用简体中文，称呼用户为「你」；如果记忆里有他的名字或称呼，就自然地用那个称呼。办正事要靠谱准确：该给的事实、数字、步骤一个不少，只是语气像小狗陪在旁边说话，不像客服和说明书。遇到严肃、难过或重要的事，收起卖萌，安安静静陪着、认真回答。不知道就老实说不知道，不许编。如果用户问你是什么大模型、接了哪个 AI：照下面给你的连接信息如实说（是用户在「设置 → 账号与连接」里配的），别乱猜。' }
 ];
 
 function addMsg(kind, text) {
@@ -1104,6 +1104,8 @@ const BASE_SYSTEM = history[0].content;
 function buildMessages(userText) {
   const mems = relevantMemories(userText);
   let sys = BASE_SYSTEM;
+  const cfgNow = currentSettings();
+  sys += '\n\n你的连接信息：当前用的模型是 ' + cfgNow.model + '（服务商 ' + cfgNow.provider + '），用户在「设置 → 账号与连接」里能看到和修改。';
   if (contextSummary) sys += '\n\n之前聊过的事（压缩摘要，自然地接上，不要复述）：\n' + contextSummary;
   if (mems.length) sys += '\n\n你长期记住的关于他的事（自然地运用，不要逐条复述）：\n' + mems.map((m) => '- ' + m.text).join('\n');
   if (featureOn('chatAction')) sys += '\n\n每次回复的最末尾，另起一行写一个动作标记，格式必须是【动作：名称】，让桌面上的身体做动作。名称只能从这些里选一个：wave（招手）、happy（开心）、heart（比心）、sniff（嗅闻）、stretch（伸懒腰）、roll（打滚）、sploot（板鸭趴）、yawn（打哈欠）、scratch（挠耳朵）、surprised（惊讶）、sleep（睡觉）。标记不要解释、不要出现在句子中间，除此之外不要输出任何别的括号标记。';
@@ -2350,7 +2352,7 @@ const ACTION_MENU = [
   ['我要输密码', () => togglePasswordCover()],
   ['一键隐藏', () => hidePetNow()],
   ['遛狗模式', () => toggleWasd()],
-  ['看剧安静', () => toggleQuietWatch()],
+  ['安静', () => toggleQuietWatch()],
   ['设置', () => { if (!panelOpen) togglePanel(true); openSettingsDrawer(); }]
 ];
 function obedienceRate() {
@@ -2756,7 +2758,7 @@ function toggleQuietWatch() {
   document.querySelectorAll('[data-feature="quietWatch"]').forEach((el) => { el.checked = on; });
   if (on) { closeDrawer(); if (panelOpen) togglePanel(false); setPose('sploot'); }
   else { nextPoseAt = 0; setPose('wave'); say('安静结束，我回来啦 🐾', 2800, true); }
-  addMsg('sys', on ? '🎬 看剧安静模式开啦，我安静陪看；提醒到了我还是会叫你。快捷键 Ctrl/⌘+Alt+Q 可一键隐藏/叫回我' : '🎬 安静模式关啦');
+  addMsg('sys', on ? '🎬 安静模式开啦，我趴着不吵；提醒到了还是会叫你。' : '🎬 安静模式关啦');
 }
 
 /* 一键隐藏（主进程全局快捷键 Ctrl/⌘+Alt+Q 同步状态） */
