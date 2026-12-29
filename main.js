@@ -8,8 +8,8 @@ const os = require('os');
 let win = null;
 const PET_W = 220;
 const PET_H = 260;
-const PANEL_W = 700;  // v1.0.8：面板加宽，左边放对话/功能导航（小屏幕自动收窄）
-const PANEL_H = 640;
+const PANEL_W = 420;  // 竖版面板：窄而高（左侧对话栏按 ≤560px 响应式收进 ☰）
+const PANEL_H = 900;
 
 /* ============ 数据目录（v1.8.4）：优先程序旁 data/ ============
    Windows 把程序放 D 盘时，记忆/聊天记录/设置就跟着在 D 盘，
@@ -180,15 +180,6 @@ ipcMain.handle('pet:set-panel', (_event, open) => {
   const x = Math.max(workArea.x, Math.min(workArea.x + workArea.width - w, b.x + b.width - w));
   const y = Math.max(workArea.y, Math.min(workArea.y + workArea.height - h, b.y + b.height - h));
   win.setBounds({ x, y, width: w, height: h });
-  // 毛玻璃：面板打开时开系统原生材质（能模糊后面的桌面），关掉回透明小窗
-  try {
-    if (process.platform === 'darwin') {
-      win.setVibrancy(open ? 'under-window' : null);
-      if (open) win.setVisualEffectState('active');
-    } else if (process.platform === 'win32') {
-      win.setBackgroundMaterial(open ? 'acrylic' : 'none');
-    }
-  } catch { /* 系统不支持就只靠 CSS 的 backdrop-filter */ }
 });
 
 // 工作模式加宽窗口（v1.0.9）：左边多出一块放「今日已赚」的滚动数字，toto 在屏幕上的位置不变

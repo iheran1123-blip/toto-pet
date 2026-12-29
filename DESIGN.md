@@ -59,7 +59,7 @@
 
 ## 5. Layout Principles
 
-- 面板 ≈ 700px 宽：头部 → 侧栏 176px + 主区；间距用 2 / 4 / 6 / 8 / 12 / 16 的阶梯。
+- **竖版**：窗口 420×900 → 面板 404×652（竖条，不再 700 宽横框）；头部 → 单列消息流 + 底部 composer；左侧对话栏收进 ☰ 抽屉（≤560px 响应式），右侧 66px 竖排工具栏。间距 2 / 4 / 6 / 8 / 12 / 16。
 - 侧栏分组：对话 / 更多（互动与工具、工作模式、交给 toto 的文件、记忆本）。
 - 面包屑只在抽屉里出现（`主页 / xxx`），首页不显示「主页」。
 - 一个动作只给一个入口；文案说人话（`交给 toto 的文件`，不是`文件工具`）。
@@ -104,7 +104,9 @@
 
 ## 10. 毛玻璃 & 明暗主题（v1.0.17）
 
-- 面板 = **半透明 + 毛玻璃**：`background: rgba(250,249,245,.66)` + `backdrop-filter: blur(28px) saturate(1.7)`；面板打开时主进程 macOS 用 `win.setVibrancy('under-window')`（Windows 试 `setBackgroundMaterial('acrylic')`）做真实桌面模糊，关掉回透明小窗。
+- 面板 = **半透明 + 毛玻璃**：`background: rgba(250,249,245,.92)`（暗色 `rgba(27,26,24,.92)`）+ `backdrop-filter: blur(28px) saturate(1.7)`。
+- **不要用 `setVibrancy`**：它给整个窗口（连桌宠那块）铺材质，会**把狗也框起来**；只保留 CSS backdrop-filter。
+- 不透明度不能太低：.66 时亮桌面透上来，暗色主题的字会看不见 → **.92** 起。
 - 内部表面（消息区 / 输入区 / 右侧竖栏）透明，侧栏半透明，别再把 `#faf9f5` 写死。
 - **黑夜模式**：`@media (prefers-color-scheme: dark)` 跟随系统；暗色 token：底 `#1b1a18`、文字 `#f2efe9`、次级 `#d6d2c9`、线 `#3a3733`、主色 `#d99372`。
 - 新组件必须同时在 `@media (prefers-color-scheme: dark)` 里给暗色样式（否则暗色下会白块）。
