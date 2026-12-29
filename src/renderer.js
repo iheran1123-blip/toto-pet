@@ -3069,7 +3069,7 @@ function lifeMood() {
   if (life.energy >= 75) return '精神满满';
   return '安稳陪着你';
 }
-function renderLifeStatus() { const el = $('persona-line'); if (el) el.textContent = '三色柯基 · ' + lifeMood(); }
+function renderLifeStatus() { const el = $('persona-line'); if (el) el.textContent = lifeMood(); }
 
 /* —— 请求预算：所有生活感请求共用 —— */
 let lifeCalls = []; // 最近一小时的请求时间

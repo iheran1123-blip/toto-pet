@@ -1011,3 +1011,6 @@ input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1
 .ico{display:inline-block;vertical-align:-3px;flex:none;color:inherit}
 .tr-ico{filter:none;opacity:1;display:inline-flex;align-items:center}
 #tool-chips .chip{display:inline-flex;align-items:center;gap:5px}
+
+/* 设置开关：与左侧标题的第一行垂直居中（原来 top 对齐，开关中线下沉 5px 像飘着） */
+.switch-row > input.switch{align-self:flex-start;margin-top:-4.5px}
