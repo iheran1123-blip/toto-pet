@@ -1005,3 +1005,10 @@ input.switch:focus-visible{outline-color:#C9A226!important}
 #panel-head .title{letter-spacing:-.01em}
 .section-label,.tool-group-title,.rail-label{letter-spacing:.08em}
 #panel button:active:not(:disabled){transform:scale(.97)}
+
+/* ===== v1.0.23 开关动效（apple-design：按下即反馈 / 弹簧 / 可中断） ===== */
+input.switch{will-change:background}
+input.switch::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1),width .18s var(--ease),background .18s var(--ease)}
+input.switch:active::after{width:24px}
+input.switch:checked:active::after{transform:translateX(20px);width:24px}
+input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1),width .18s var(--ease)}
