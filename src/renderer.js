@@ -2907,7 +2907,10 @@ document.querySelectorAll('#tool-chips .chip').forEach((chip) => {
     if (k === 'image') { const f = $('file-input'); if (f) { f.value = ''; f.click(); } }
     else if (k === 'diary') openDrawer('memory', 'memory-box', '日记 · 记忆本');
     else if (k === 'remind') { const i = $('chat-input'); if (i) { i.value = '提醒我'; i.focus(); try { i.setSelectionRange(3, 3); } catch { /* 忽略 */ } updateSendState(); } }
-    else if (k === 'more') openDrawer('quick', 'quick', '互动与工具');
+    else if (k === 'help') addMsg('toto', HELP_TEXT);
+    else if (k === 'work') toggleWorkMode();
+    else if (k === 'memory') handleLocalCommand('你记得什么');
+    else if (k === 'feedback') { const i = $('chat-input'); if (i) { i.value = '反馈 '; i.focus(); } addMsg('sys', '在输入框写下你的意见，发给我，我叼去给开发者 💬'); updateSendState(); }
   });
 });
 
@@ -3179,16 +3182,17 @@ function takeActionTag(text) {
   let mode = norm(localStorage.getItem(KEY) || 'system');
   if (window.petBridge && window.petBridge.setTheme) window.petBridge.setTheme(mode);
   const btn = document.getElementById('btn-theme');
-  const sel = document.getElementById('cfg-theme');
-  if (sel) sel.value = mode;
+  const segs = [...document.querySelectorAll('#theme-setting [data-theme-val]')];
+  const mark = () => segs.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeVal === mode)));
+  mark();
   const paint = () => { const dark = matchMedia('(prefers-color-scheme: dark)').matches; btn.title = (mode === 'system' ? '跟随系统 · ' : '') + (dark ? '切到白天模式' : '切到黑夜模式'); btn.setAttribute('aria-label', btn.title); if (window.__totoIcon) btn.innerHTML = window.__totoIcon(dark ? 'sun' : 'moon', 16); };
-  const apply = (v) => { mode = norm(v); localStorage.setItem(KEY, mode); if (window.petBridge && window.petBridge.setTheme) window.petBridge.setTheme(mode); if (sel) sel.value = mode; setTimeout(paint, 120); };
+  const apply = (v) => { mode = norm(v); localStorage.setItem(KEY, mode); if (window.petBridge && window.petBridge.setTheme) window.petBridge.setTheme(mode); mark(); setTimeout(paint, 120); };
   if (btn) {
     paint();
     try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint); } catch { /* 忽略 */ }
     btn.addEventListener('click', () => { apply(matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark'); });
   }
-  if (sel) sel.addEventListener('change', () => apply(sel.value));
+  segs.forEach((b) => b.addEventListener('click', () => apply(b.dataset.themeVal)));
 })();
 
 /* ===== 辅助功能授权状态（真实检测，不再猜） ===== */

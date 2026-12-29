@@ -89,8 +89,9 @@ const PROBE = String.raw`
     getComputedStyle(b0).fontSize + '/' + getComputedStyle(b0).fontWeight + ' vs ' + getComputedStyle(s0).fontSize + '/' + getComputedStyle(s0).fontWeight);
   add('开关已缩到 ≤ 44×24', parseFloat(getComputedStyle(sws[0]).width) <= 44 && parseFloat(getComputedStyle(sws[0]).height) <= 24,
     getComputedStyle(sws[0]).width + ' × ' + getComputedStyle(sws[0]).height);
-  const thSel = document.getElementById('cfg-theme');
-  add('亮暗有三档：跟随系统/白天/黑夜', !!thSel && [...thSel.options].map((o) => o.value).join(',') === 'system,light,dark', thSel ? [...thSel.options].map((o) => o.textContent).join(' / ') : 'no select');
+  const thSeg = [...document.querySelectorAll('#theme-setting [data-theme-val]')].map((b) => b.dataset.themeVal).join(',');
+  const thChecked = document.querySelectorAll('#theme-setting [data-theme-val][aria-checked="true"]').length;
+  add('亮暗有三档：跟随系统/白天/黑夜（自绘三段，不用原生 select）', thSeg === 'system,light,dark' && thChecked === 1, thSeg + ' · checked ' + thChecked);
 
   // 4) 对比度：只算可见的「直接文本」节点，背景按 alpha 合成（qa-probe 不合成会误报）
   const parse = (c) => { const m = c.match(/[\d.]+/g) || []; return { r: +m[0] || 0, g: +m[1] || 0, b: +m[2] || 0, a: m[3] === undefined ? 1 : +m[3] }; };
@@ -164,6 +165,8 @@ const PROBE = String.raw`
   add('互动与工具页对比度 AA', sc1.low.length === 0, sc1.n + ' 个文本节点 · ' + (sc1.low.slice(0, 3).join(' / ') || '0 个低于阈值'));
   const qn = [...document.querySelectorAll('#quick [data-quick]')].filter(vis).map((b) => b.dataset.quick);
   add('互动与工具已摊平：能做什么在最前、无更多工具菜单', qn[0] === 'help' && qn.includes('work') && qn.includes('memory') && qn.includes('feedback') && !document.getElementById('btn-more-tools'), qn.join(' → '));
+  const chipKinds = [...document.querySelectorAll('#tool-chips .chip')].map((c) => c.dataset.chip).join(',');
+  add('快捷栏放出来了：无 ⋯、含能做什么/工作模式/记忆本/反馈', chipKinds === 'image,diary,remind,help,work,memory,feedback' && !document.querySelector('#tool-chips .chip-more'), chipKinds);
   try { closeDrawer(true); } catch (e) {}
 
   ds.forEach((d, i) => { d.open = dopen[i]; });

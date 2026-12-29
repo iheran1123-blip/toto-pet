@@ -1098,3 +1098,25 @@ input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1
 @media (prefers-color-scheme: dark){
   #panel .msg.toto{background:#23262C;border-color:#2B2E35;color:#E4E7EC}
 }
+
+/* ===== v1.0.28 设置「常用」分两类 + 亮暗自绘三段 + 设置控件聚焦不要金圈 ===== */
+#settings .switch-group-title{font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--toto-text-muted);margin:14px 0 2px}
+#settings .switch-group-title:first-of-type{margin-top:6px}
+#settings .theme-row{display:grid;gap:8px;padding:14px 0;border-bottom:1px solid var(--toto-border)}
+#settings .theme-row .theme-text{display:grid;gap:4px}
+#settings .theme-row .theme-text b{font-size:14px;font-weight:600;line-height:1.35}
+#settings .theme-row .theme-text small{font-size:12px;font-weight:400;line-height:1.5;color:var(--toto-text-muted)}
+#settings .theme-seg{display:flex;gap:6px}
+#settings .theme-seg button{flex:1;height:30px;padding:0 8px;border:1px solid var(--toto-border);border-radius:999px;background:transparent;color:var(--toto-text);font-size:12.5px;font-weight:500;cursor:pointer}
+#settings .theme-seg button:hover{background:var(--toto-primary-soft);border-color:var(--toto-primary-border)}
+#settings .theme-seg button[aria-checked="true"]{background:var(--toto-primary);border-color:var(--toto-primary);color:#16171B;font-weight:600}
+#settings .theme-seg button[aria-checked="true"]:hover{background:var(--toto-primary-hover);border-color:var(--toto-primary-hover)}
+
+/* 设置里的 input / select 聚焦：跟聊天输入框一样不要高亮圈 */
+#settings input:focus,#settings select:focus,#settings textarea:focus,
+#settings input:focus-visible,#settings select:focus-visible,#settings textarea:focus-visible{
+  outline:none;box-shadow:none;border-color:var(--toto-border)
+}
+
+/* ===== v1.0.29 快捷栏把 ⋯ 里的东西放出来：7 个 chip 允许换行，全部直接可见 ===== */
+#tool-chips{flex-wrap:wrap;overflow-x:visible}
