@@ -18,7 +18,8 @@
       "target": [
         "dmg",
         "zip"
-      ]
+      ],
+      "artifactName": "TotoPet-${version}-${arch}.${ext}"
     },
     "productName": "Toto桌宠",
     "asarUnpack": [
