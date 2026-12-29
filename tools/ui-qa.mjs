@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // toto UI QA — 改完 UI 后跑一遍：连 9222 里的 toto 渲染进程，做可复现的几何 / 颜色检查。
 // 前置：/Applications/Toto桌宠.app 以 --remote-debugging-port=9222 在跑。
-// 用法：node tools/ui-qa.mjs [--json]    退出码 0=通过（允许 note） 1=有 FAIL 2=连不上
+// 用法：node tools/ui-qa.mjs [--json] [--single]
+//   默认自动切 light + dark 各验一遍（CDP Emulation，不改用户主题）；--single 只验当前主题
+//   退出码 0=通过（允许 note） 1=有 FAIL 2=连不上
 const CDP = process.env.TOTO_CDP || 'http://127.0.0.1:9222';
 const asJson = process.argv.includes('--json');
 
@@ -183,17 +185,38 @@ async function main() {
   const send = (m, p = {}) => new Promise((res) => { const i = ++id; pend.set(i, res); ws.send(JSON.stringify({ id: i, method: m, params: p })); });
   ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } };
   await new Promise((r) => { ws.onopen = r; });
-  const r = await send('Runtime.evaluate', { expression: PROBE, returnByValue: true, awaitPromise: true });
-  ws.close();
-  if (r.result.exceptionDetails) {
-    console.error('探针异常:', r.result.exceptionDetails.exception && r.result.exceptionDetails.exception.description || r.result.exceptionDetails.text);
-    process.exit(1);
+  const single = process.argv.includes('--single');
+  const themes = single ? ['current'] : ['light', 'dark'];
+  const runs = {};
+  for (const th of themes) {
+    if (th !== 'current') await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: th }] });
+    await new Promise((r) => setTimeout(r, 600)); // 等样式按新配色重算
+    const r = await send('Runtime.evaluate', { expression: PROBE, returnByValue: true, awaitPromise: true });
+    if (r.result.exceptionDetails) {
+      console.error('探针异常(' + th + '):', r.result.exceptionDetails.exception && r.result.exceptionDetails.exception.description || r.result.exceptionDetails.text);
+      process.exit(1);
+    }
+    runs[th] = JSON.parse(r.result.result.value);
   }
-  const data = JSON.parse(r.result.result.value);
-  const failed = data.R.filter((x) => !x.ok);
-  if (asJson) { console.log(JSON.stringify(data, null, 1)); }
+  if (!single) await send('Emulation.setEmulatedMedia', { features: [] });
+  ws.close();
+
+  let data;
+  if (single) data = runs.current;
   else {
-    console.log('toto UI QA');
+    const L = runs.light.R, D = runs.dark.R;
+    const R = L.map((x, i) => {
+      const d = D[i] || {};
+      const ok = x.ok && !!d.ok && d.name === x.name;
+      const detail = x.detail === d.detail ? x.detail : '亮 ' + x.detail + ' ｜ 暗 ' + d.detail;
+      return { name: x.name, ok, detail };
+    });
+    data = { R, N: runs.light.N };
+  }
+  const failed = data.R.filter((x) => !x.ok);
+  if (asJson) { console.log(JSON.stringify(single ? data : runs, null, 1)); }
+  else {
+    console.log('toto UI QA' + (single ? '（当前主题）' : '（亮 + 暗 双主题）'));
     for (const x of data.R) console.log((x.ok ? '  PASS ' : '  FAIL ') + x.name + ' — ' + x.detail);
     for (const x of data.N) console.log('  note ' + x.name + ' — ' + x.detail);
     console.log(failed.length ? '\n' + failed.length + ' 项 FAIL' : '\n全部 PASS' + (data.N.length ? '（另 ' + data.N.length + ' 条 note）' : ''));
