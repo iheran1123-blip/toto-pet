@@ -332,12 +332,10 @@ body.no-anim #thrown-food{animation:none!important}
 #pet-stage.frame-anim .pet-layer{transition:none!important}
 
 /* ============ 面板 UI v1.0.1：暖米白 + 鼠尾草绿，只改 2D 面板 ============ */
+/* 面板配色 token 只在 #panel 上定义（亮色见下 / 暗色见 prefers-color-scheme 块）。
+   这里只剩面板之外也还在用的公共 token。 */
 :root{
-  --toto-panel-bg:#F6F1E7; --toto-page-bg:#EFE9DA; --toto-card-bg:#ffffff;
-  --toto-primary:#C9A226; --toto-primary-hover:#607d50; --toto-primary-active:#526b44;
-  --toto-primary-soft:#F1E8CC; --toto-primary-border:#E3D8B0;
-  --toto-text:#16171B; --toto-text-2:#5E626B; --toto-text-muted:#9a9f94;
-  --toto-border:#D8DEE5; --toto-warning-bg:#fbf1e4; --toto-warning:#C9A226;
+  --toto-warning-bg:#fbf1e4; --toto-warning:#C9A226;
   --toto-danger:#b45545;
   --toto-shadow:0 8px 24px rgba(46,51,43,.08),0 16px 48px rgba(46,51,43,.14);
 }
@@ -514,7 +512,7 @@ input.switch:focus-visible{outline-color:var(--glass-brown)}
 /* 抽屉：便签/更多工具/设置从底部滑出，不打断聊天上下文 */
 #drawer-scrim{position:absolute;inset:0;background:rgba(43,33,24,.20);z-index:40;opacity:1;transition:opacity .25s var(--ease-out-strong)}
 #drawer-scrim[hidden]{display:none}
-#drawer{position:absolute;left:10px;right:10px;bottom:10px;z-index:41;max-height:78%;display:flex;flex-direction:column;background:#F6F1E7;backdrop-filter:none;;border:1px solid rgba(255,255,255,.9);border-radius:24px;box-shadow:var(--glass-shadow),inset 0 1px 0 rgba(255,255,255,.95);padding:8px 16px 16px;transform:translateY(0);transition:transform .38s var(--ease-drawer)}
+#drawer{position:absolute;left:10px;right:10px;bottom:10px;z-index:41;max-height:78%;display:flex;flex-direction:column;background:#F6F1E7;backdrop-filter:none;border:1px solid rgba(255,255,255,.9);border-radius:12px;box-shadow:var(--glass-shadow),inset 0 1px 0 rgba(255,255,255,.95);padding:8px 16px 16px;transform:translateY(0);transition:transform .38s var(--ease-drawer)}
 #drawer[hidden]{display:none}
 #drawer.entering{transform:translateY(108%)}
 .drawer-grab{width:42px;height:5px;border-radius:99px;background:rgba(138,116,96,.35);margin:2px auto 8px;flex:none}
@@ -538,7 +536,7 @@ input.switch:focus-visible{outline-color:var(--glass-brown)}
 /* 赚钱牌：液态玻璃 + 老虎机滚轮 */
 #earn-sign{left:4px;bottom:10px;pointer-events:auto;cursor:pointer;transform:rotate(-3deg)}
 #earn-sign:focus-visible{outline:2px solid var(--glass-brown);outline-offset:3px;border-radius:16px}
-.earn-sign-board{background:linear-gradient(165deg,rgba(255,246,232,.92),rgba(255,250,242,.78));backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);border:1px solid rgba(255,255,255,.9);border-radius:17px;padding:8px 13px 9px;color:var(--glass-ink);box-shadow:0 12px 28px rgba(90,60,30,.22),inset 0 1px 0 rgba(255,255,255,.95);min-width:112px}
+.earn-sign-board{background:linear-gradient(165deg,rgba(255,246,232,.92),rgba(255,250,242,.78));border:1px solid rgba(255,255,255,.9);border-radius:17px;padding:8px 13px 9px;color:var(--glass-ink);box-shadow:0 12px 28px rgba(90,60,30,.22),inset 0 1px 0 rgba(255,255,255,.95);min-width:112px}
 .earn-sign-title{color:var(--glass-muted)}
 #earn-sign-amount{display:flex;justify-content:center;align-items:flex-start;font-size:21px;font-weight:800;line-height:1.2;color:#b06a28;font-variant-numeric:tabular-nums;text-shadow:none}
 .slot-digit{display:inline-block;width:.62em;height:1.2em;overflow:hidden}
@@ -565,7 +563,6 @@ input.switch:focus-visible{outline-color:var(--glass-brown)}
 /* 办公同步键盘（v1.0.20）：Toto 递过来的小输入板 —— 和「今日已赚」提示牌同款轻玻璃 + 奶米色键帽 */
 #office-sync{position:absolute;left:50%;bottom:10px;transform:translateX(-50%) scale(.95);transform-origin:50% 100%;z-index:4;display:flex;flex-direction:column;gap:3px;align-items:center;padding:6px 8px;border-radius:18px;
   background:linear-gradient(165deg,rgba(255,246,232,.88),rgba(255,250,242,.74));
-  backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);
   border:1px solid rgba(255,255,255,.85);
   box-shadow:0 10px 26px rgba(90,60,30,.16),inset 0 1px 0 rgba(255,255,255,.9);
   pointer-events:none}
@@ -712,8 +709,7 @@ input.switch:checked::after{transform:translateX(24px)}
    配色取 Claude：暖米白画布 #F6F1E7、墨色文字 #16171B、陶土红主色 #C9A226、发丝线 #D8DEE5；
    导航与快捷按钮取 Gemini 的胶囊形；参考资料标签取 Perplexity 的小圆角 + 青色文字。
    只覆盖面板，不动画宠和设置里的开关样式。 */
-#panel{--p-canvas:#F6F1E7;--p-soft:#EFE9DA;--p-card:#EFE9DA;--p-ink:#16171B;--p-body:#16171B;--p-muted:#5E626B;--p-quiet:#5E626B;--p-line:#D8DEE5;--p-primary:#C9A226;--p-primary-deep:#A9871E;
-  --toto-text:#16171B;--toto-text-2:#16171B;--toto-text-muted:#5E626B;--toto-border:#D8DEE5;--toto-primary:#C9A226;--toto-primary-hover:#7DA26B;--toto-primary-active:#A9871E;--toto-primary-soft:#F1E8CC;--toto-primary-border:#E3D8B0;--toto-panel-bg:#F6F1E7;--toto-page-bg:#EFE9DA;
+#panel{--toto-text:#16171B;--toto-text-2:#16171B;--toto-text-muted:#5E626B;--toto-border:#D8DEE5;--toto-primary:#C9A226;--toto-primary-hover:#A9871E;--toto-primary-active:#7D6312;--toto-primary-soft:#F3EBD3;--toto-primary-border:#E3D8B0;--toto-panel-bg:#F6F1E7;--toto-page-bg:#EFE9DA;
   --glass-ink:#16171B;--glass-muted:#5E626B;--glass-cream:#FFF9EE;
   background:#F6F1E7;border:1px solid #D8DEE5;border-radius:22px;box-shadow:0 12px 32px rgba(46,51,43,.12);backdrop-filter:none;-webkit-backdrop-filter:none;color:#16171B}
 
@@ -846,7 +842,6 @@ body.work-wide #action-menu{right:auto;left:50%;transform:translateX(-50%)}
 /* ===== v1.0.17：黑夜模式（跟随系统 prefers-color-scheme） ===== */
 @media (prefers-color-scheme: dark){
   #panel{
-    --p-canvas:#16171B;--p-soft:#232220;--p-card:#2b2926;--p-ink:#F6F1E7;--p-body:#E4E7EC;--p-muted:#8E959E;--p-quiet:#7F858E;--p-line:#2B2E35;--p-primary:#d99372;--p-primary-deep:#e6a587;
     --toto-text:#F6F1E7;--toto-text-2:#E4E7EC;--toto-text-muted:#8E959E;--toto-border:#2B2E35;--toto-primary:#C9A226;--toto-primary-hover:#D8B43C;--toto-primary-active:#C9A226;--toto-primary-soft:#2A3324;--toto-primary-border:#46573B;--toto-panel-bg:#16171B;--toto-page-bg:#161514;
     --glass-ink:#F6F1E7;--glass-muted:#8E959E;--glass-cream:#23262C;
     --ink:#F6F1E7;--ink-2:#c9c4ba;--ink-3:#8E959E;--line:#2B2E35;--cream:transparent;--mint-soft:#2a3a25;--mint-pale:#22301e;--surface:#26241f;
@@ -969,12 +964,10 @@ input.switch:focus-visible{outline-color:#C9A226!important}
 #settings input.switch,input.switch{background:#D8DEE5!important;border:none!important}
 #settings input.switch:checked,input.switch:checked{background:#C9A226!important;border-color:#C9A226!important}
 @media (prefers-color-scheme: light){
-#panel{--toto-primary:#C9A226;--toto-primary-hover:#A9871E;--toto-primary-active:#4F6B45;--toto-primary-soft:#F3EBD3;--toto-primary-border:#E3D8B0}
 #panel .chip{background:#fff;border:1px solid #D8DEE5;border-radius:14px;font-size:13px}
 #panel .chip:hover{background:#F3EBD3}
 #panel .tool-rail-btn{background:#fff;border:1px solid #D8DEE5;border-radius:14px;backdrop-filter:none;-webkit-backdrop-filter:none;width:44px;height:42px;min-height:42px}
 #panel .tool-rail-btn:hover{background:#F3EBD3}
-.tr-ico{filter:grayscale(1);opacity:.8}
 #action-list .grp-main button{background:#fff;border:1px solid #D8DEE5;border-radius:14px;font-size:15px;color:#16171B}
 #action-list .grp-play button{background:#fff;border:1px solid #D8DEE5;border-radius:14px;font-size:15px}
 #action-list .grp-sys button{background:#fff;border:1px solid #D8DEE5;border-radius:14px;font-size:13px;color:#5E626B}

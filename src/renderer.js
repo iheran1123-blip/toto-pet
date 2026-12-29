@@ -786,7 +786,7 @@ function closeDrawer(instant) {
   if (moreBtn) { moreBtn.setAttribute('aria-expanded', 'false'); moreBtn.classList.remove('open'); }
   if (typeof renderSticky === 'function') renderSticky();
 }
-function openSettingsDrawer() { openDrawer('settings', 'settings', '⚙️ 设置'); fillSettingsForm(); if (typeof refreshAccessStatus === 'function') refreshAccessStatus(); }
+function openSettingsDrawer() { openDrawer('settings', 'settings', '设置'); fillSettingsForm(); if (typeof refreshAccessStatus === 'function') refreshAccessStatus(); }
 function startStickyChat() { // v1.0.8：便签不再有面板，直接在聊天框里说
   const input = $('chat-input');
   if (input) { input.value = '便签 '; input.focus(); try { input.setSelectionRange(3, 3); } catch { /* 忽略 */ } }
@@ -1799,7 +1799,7 @@ document.querySelectorAll('#quick button').forEach((btn) => {
     updateSendState();
   });
 });
-$('btn-more-tools').addEventListener('click', () => openDrawer('more-tools', 'more-tools', '🛠️ 更多工具'));
+$('btn-more-tools').addEventListener('click', () => openDrawer('more-tools', 'more-tools', '更多工具'));
 
 /* ---- 检查更新 ---- */
 if (bridge.appVersion) {
@@ -2340,31 +2340,31 @@ function tossToto() {
   flingPet(Math.random() < 0.5 ? -520 : 520, -1450);
 }
 const ACTION_MENU = [
-  ['👋 招手', () => playAction('wave', '汪！在这儿呢 🐾')],
-  ['😄 开心蹦', () => playAction('happy', '嘿嘿嘿，开心！')],
-  ['💗 比心', () => playAction('heart', '嘤嘤，喜欢你 💗')],
-  ['🐾 板鸭趴', () => playAction('sploot', '板鸭趴，舒服～')],
-  ['🌀 打滚', () => playAction('roll', '滚来滚去，嘿嘿')],
-  ['👃 嗅闻', () => playAction('sniff', '闻闻…有好吃的吗 👀')],
-  ['🦴 挠耳朵', () => playAction('scratch', '耳朵痒痒，挠挠')],
-  ['🌞 伸懒腰', () => playAction('stretch', '伸个大懒腰～')],
-  ['🥱 打哈欠', () => playAction('yawn', '哈——欠…困困')],
-  ['😴 睡觉', () => playAction('sleep', '呼…呼…💤')],
-  ['🔨 敲头', () => playAction('bonk', '哎哟，嘿嘿嘿')],
-  ['🚶 走两步', () => walkToto()],
-  ['💨 奔跑冲刺', () => dashToto()],
-  ['🦘 跳起来', () => jumpToto()],
-  ['🌀 转圈找窝', () => spinToto()],
-  ['🪽 拎起乱蹬', () => tossToto()],
-  ['🦴 喂零食', () => feedToto()],
-  ['🦴 抛接零食', () => throwFood()],
-  ['💻 工作模式', () => toggleWorkMode()],
-  ['🐾 狗爪便签', () => { if (!panelOpen) togglePanel(true); startStickyChat(); }],
-  ['🙈 我要输密码', () => togglePasswordCover()],
-  ['🫥 一键隐藏', () => hidePetNow()],
-  ['🦮 遛狗模式', () => toggleWasd()],
-  ['🎬 看剧安静', () => toggleQuietWatch()],
-  ['⚙️ 设置', () => { if (!panelOpen) togglePanel(true); openSettingsDrawer(); }]
+  ['招手', () => playAction('wave', '汪！在这儿呢 🐾')],
+  ['开心蹦', () => playAction('happy', '嘿嘿嘿，开心！')],
+  ['比心', () => playAction('heart', '嘤嘤，喜欢你 💗')],
+  ['板鸭趴', () => playAction('sploot', '板鸭趴，舒服～')],
+  ['打滚', () => playAction('roll', '滚来滚去，嘿嘿')],
+  ['嗅闻', () => playAction('sniff', '闻闻…有好吃的吗 👀')],
+  ['挠耳朵', () => playAction('scratch', '耳朵痒痒，挠挠')],
+  ['伸懒腰', () => playAction('stretch', '伸个大懒腰～')],
+  ['打哈欠', () => playAction('yawn', '哈——欠…困困')],
+  ['睡觉', () => playAction('sleep', '呼…呼…💤')],
+  ['敲头', () => playAction('bonk', '哎哟，嘿嘿嘿')],
+  ['走两步', () => walkToto()],
+  ['奔跑冲刺', () => dashToto()],
+  ['跳起来', () => jumpToto()],
+  ['转圈找窝', () => spinToto()],
+  ['拎起乱蹬', () => tossToto()],
+  ['喂零食', () => feedToto()],
+  ['抛接零食', () => throwFood()],
+  ['工作模式', () => toggleWorkMode()],
+  ['狗爪便签', () => { if (!panelOpen) togglePanel(true); startStickyChat(); }],
+  ['我要输密码', () => togglePasswordCover()],
+  ['一键隐藏', () => hidePetNow()],
+  ['遛狗模式', () => toggleWasd()],
+  ['看剧安静', () => toggleQuietWatch()],
+  ['设置', () => { if (!panelOpen) togglePanel(true); openSettingsDrawer(); }]
 ];
 function obedienceRate() {
   const s = loadSettings();
@@ -2421,7 +2421,7 @@ function showActionMenu() {
   if (!panelOpen) togglePanel(true);
   walkingUntil = 0; nestCircleToken++;
   ensureActionList();
-  openDrawer('actions', 'action-list', '🎭 点播动作');
+  openDrawer('actions', 'action-list', '点播动作');
 }
 function hideActionMenu() { actionMenuOpen = false; const m = $('action-menu'); if (m) m.hidden = true; }
 petEl.addEventListener('contextmenu', (e) => { e.preventDefault(); showActionMenu(); });
@@ -2900,9 +2900,9 @@ document.querySelectorAll('[data-rail]').forEach((b) => b.addEventListener('clic
   const k = b.dataset.rail;
   if (k === 'settings') openSettingsDrawer();
   else if (k === 'work') { const w = $('btn-work-mode'); if (w) w.click(); }
-  else if (k === 'quick') openDrawer('quick', 'quick', '🐾 互动与工具');
-  else if (k === 'tools') openDrawer('tools', 'tools', '📂 交给 toto 的文件');
-  else if (k === 'memory') openDrawer('memory', 'memory-box', '📖 记忆本');
+  else if (k === 'quick') openDrawer('quick', 'quick', '互动与工具');
+  else if (k === 'tools') openDrawer('tools', 'tools', '交给 toto 的文件');
+  else if (k === 'memory') openDrawer('memory', 'memory-box', '记忆本');
 }));
 
 /* —— 输入框上方的快捷入口 —— */
@@ -2910,9 +2910,9 @@ document.querySelectorAll('#tool-chips .chip').forEach((chip) => {
   const k = chip.dataset.chip;
   chip.addEventListener('click', () => {
     if (k === 'image') { const f = $('file-input'); if (f) { f.value = ''; f.click(); } }
-    else if (k === 'diary') openDrawer('memory', 'memory-box', '📓 日记 · 记忆本');
+    else if (k === 'diary') openDrawer('memory', 'memory-box', '日记 · 记忆本');
     else if (k === 'remind') { const i = $('chat-input'); if (i) { i.value = '提醒我'; i.focus(); try { i.setSelectionRange(3, 3); } catch { /* 忽略 */ } updateSendState(); } }
-    else if (k === 'more') openDrawer('quick', 'quick', '🐾 互动与工具');
+    else if (k === 'more') openDrawer('quick', 'quick', '互动与工具');
   });
 });
 
@@ -3225,7 +3225,12 @@ async function refreshAccessStatus() {
     files: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     memory: '<path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h11"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M4.6 4.6 6.7 6.7M17.3 17.3l2.1 2.1M19.4 4.6 17.3 6.7M6.7 17.3 4.6 19.4"/>',
+    minus: '<path d="M5 12h14"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
   };
   const svg = (n, s) => '<svg class="ico" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || '') + '</svg>';
   document.querySelectorAll('#tool-rail [data-tool] .tr-ico').forEach((el) => { el.innerHTML = svg(el.parentElement.dataset.tool, 18); });
@@ -3234,4 +3239,7 @@ async function refreshAccessStatus() {
   const railMap = { quick: 'tools', work: 'work', tools: 'files', memory: 'memory' };
   document.querySelectorAll('[data-rail] .rail-ico').forEach((el) => { const k = railMap[el.parentElement.dataset.rail]; if (k) el.innerHTML = svg(k, 16); });
   const tb = document.getElementById('btn-theme'); if (tb) tb.innerHTML = svg(matchMedia('(prefers-color-scheme: dark)').matches ? 'sun' : 'moon', 16);
+  const hdr = { 'btn-rail': 'menu', 'btn-settings': 'settings', 'btn-collapse': 'minus', 'btn-panel-close': 'x' };
+  for (const [id, k] of Object.entries(hdr)) { const b = document.getElementById(id); if (b) b.innerHTML = svg(k, 16); }
+  const cm = document.querySelector('#tool-chips .chip-more'); if (cm) cm.innerHTML = svg('more', 15);
 })();
