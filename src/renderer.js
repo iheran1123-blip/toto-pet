@@ -3183,7 +3183,7 @@ function takeActionTag(text) {
   if (window.petBridge && window.petBridge.setTheme) window.petBridge.setTheme(saved);
   const btn = document.getElementById('btn-theme');
   if (!btn) return;
-  const paint = () => { const dark = matchMedia('(prefers-color-scheme: dark)').matches; btn.textContent = dark ? '☀️' : '🌙'; btn.title = dark ? '切到白天模式' : '切到黑夜模式'; btn.setAttribute('aria-label', btn.title); };
+  const paint = () => { const dark = matchMedia('(prefers-color-scheme: dark)').matches; btn.title = dark ? '切到白天模式' : '切到黑夜模式'; btn.setAttribute('aria-label', btn.title); };
   paint();
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint); } catch { /* 忽略 */ }
   btn.addEventListener('click', () => {
@@ -3207,4 +3207,31 @@ async function refreshAccessStatus() {
   const b = document.getElementById('btn-hook-recheck');
   if (b) b.addEventListener('click', () => { refreshAccessStatus(); });
   refreshAccessStatus();
+})();
+
+/* ===== v1.0.24 线性图标（Lucide 风：1.5px stroke，颜色跟文字）===== */
+(function lineIcons() {
+  const P = {
+    actions: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>',
+    wasd: '<path d="M8 3 4 7l4 4"/><path d="M16 21l4-4-4-4"/><path d="M4 7h16"/><path d="M20 17H4"/>',
+    quiet: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 8l2-4 14 4"/>',
+    password: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    hide: '<path d="M9.9 9.9a3 3 0 1 0 4.2 4.2"/><path d="M10.7 5.1A10 10 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7"/><path d="M6.6 6.6A13 13 0 0 0 2 12s3 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/>',
+    image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
+    diary: '<path d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/>',
+    remind: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+    tools: '<circle cx="6" cy="7" r="1.8"/><circle cx="10" cy="4" r="1.6"/><circle cx="14" cy="6" r="1.7"/><path d="M12 12c-1.5-2-5-2-5 1 0 2 2 4 5 6 3-2 5-4 5-6 0-3-3.5-3-5-1z"/>',
+    work: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    files: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    memory: '<path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h11"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'
+  };
+  const svg = (n, s) => '<svg class="ico" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || '') + '</svg>';
+  document.querySelectorAll('#tool-rail [data-tool] .tr-ico').forEach((el) => { el.innerHTML = svg(el.parentElement.dataset.tool, 18); });
+  const chipMap = { image: 'image', diary: 'diary', remind: 'remind' };
+  document.querySelectorAll('#tool-chips .chip').forEach((c) => { const k = chipMap[c.dataset.chip]; if (!k) return; const t = c.textContent.replace(/^\S+\s*/, ''); c.innerHTML = svg(k, 15) + '<span>' + t + '</span>'; });
+  const railMap = { quick: 'tools', work: 'work', tools: 'files', memory: 'memory' };
+  document.querySelectorAll('[data-rail] .rail-ico').forEach((el) => { const k = railMap[el.parentElement.dataset.rail]; if (k) el.innerHTML = svg(k, 16); });
+  const tb = document.getElementById('btn-theme'); if (tb) tb.innerHTML = svg(matchMedia('(prefers-color-scheme: dark)').matches ? 'sun' : 'moon', 16);
 })();

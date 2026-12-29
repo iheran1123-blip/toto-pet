@@ -1012,3 +1012,8 @@ input.switch::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1),width 
 input.switch:active::after{width:24px}
 input.switch:checked:active::after{transform:translateX(20px);width:24px}
 input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1),width .18s var(--ease)}
+
+/* v1.0.24 线性图标 */
+.ico{display:inline-block;vertical-align:-3px;flex:none;color:inherit}
+.tr-ico{filter:none;opacity:1;display:inline-flex;align-items:center}
+#tool-chips .chip{display:inline-flex;align-items:center;gap:5px}
