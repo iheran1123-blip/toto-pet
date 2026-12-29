@@ -255,7 +255,8 @@ const PROBE = String.raw`
   const fbNear = !!fbRect && fbRect.right <= innerWidth && fbRect.left >= 0 && fbRect.top >= 0 && fbRect.bottom <= innerHeight;
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(60);
   const fbClosed = fbPop.hidden;
-  add('右下角反馈：点一下弹出小气泡写「发我微信🫰」（不占底部输入框，Esc 关）', fbOpen && fbText === '发我微信🫰' && !fbHasInput && fbNoPrefill && fbNear && fbClosed, 'open=' + fbOpen + ' · text=' + fbText + ' · hasInput=' + fbHasInput + ' · near=' + fbNear + ' · escClose=' + fbClosed);
+  const fbEcho = typeof window.petBridge.echoEffect === 'function';
+  add('右下角反馈：点一下弹出小气泡写「发我微信🫰」+ 全屏回声特效已接上（不占底部输入框，Esc 关）', fbOpen && fbText === '发我微信🫰' && !fbHasInput && fbNoPrefill && fbNear && fbClosed && fbEcho, 'open=' + fbOpen + ' · text=' + fbText + ' · hasInput=' + fbHasInput + ' · near=' + fbNear + ' · escClose=' + fbClosed + ' · echo=' + fbEcho);
   add('能做什么清单已删掉 打开应用/网址 与 搜索 两条', typeof HELP_TEXT === 'string' && !/打开微信|bilibili\.com|用浏览器搜索|打开应用或网址/.test(HELP_TEXT), typeof HELP_TEXT === 'string' ? '仍含=' + /打开微信|bilibili\.com|用浏览器搜索|打开应用或网址/.test(HELP_TEXT) + ' · 行数=' + HELP_TEXT.split('\n').length : 'no HELP_TEXT');
   const chipKinds = [...document.querySelectorAll('#tool-chips .chip')].map((c) => c.dataset.chip).join(',');
   const chipSvgs = [...document.querySelectorAll('#tool-chips .chip')].every((c) => c.querySelector('svg.ico'));

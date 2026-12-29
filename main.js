@@ -322,6 +322,31 @@ function findGh() {
   for (const p of cands) { try { if (p && fs.existsSync(p)) return p; } catch { /* 忽略 */ } }
   return 'gh';
 }
+/* ============ iMessage「回声」全屏特效（点右下角反馈时触发）：透明、置顶、鼠标穿透的全屏窗口 ============ */
+let echoWin = null, echoTimer = null;
+function playEchoEffect() {
+  try {
+    const b = screen.getPrimaryDisplay().bounds;
+    if (echoWin && !echoWin.isDestroyed()) { try { echoWin.close(); } catch { /* 忽略 */ } echoWin = null; }
+    echoWin = new BrowserWindow({
+      x: b.x, y: b.y, width: b.width, height: b.height,
+      frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false,
+      resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
+      skipTaskbar: true, focusable: false, alwaysOnTop: true, show: false,
+      webPreferences: { backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, sandbox: true }
+    });
+    try { echoWin.setIgnoreMouseEvents(true); } catch { /* 忽略 */ }
+    try { echoWin.setAlwaysOnTop(true, 'screen-saver'); } catch { /* 忽略 */ }
+    try { echoWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch { /* 忽略 */ }
+    echoWin.once('ready-to-show', () => { try { echoWin.showInactive(); } catch { /* 忽略 */ } });
+    echoWin.on('closed', () => { echoWin = null; });
+    echoWin.loadFile(path.join(__dirname, 'src', 'echo.html'));
+    clearTimeout(echoTimer);
+    echoTimer = setTimeout(() => { if (echoWin && !echoWin.isDestroyed()) echoWin.close(); }, 3300);
+  } catch (err) { console.error('[toto] echo:', err && err.message); }
+}
+ipcMain.handle('tool:echo-effect', () => { if (process.platform === 'darwin' || process.platform === 'win32' || process.platform === 'linux') playEchoEffect(); return { ok: true }; });
+
 ipcMain.handle('tool:send-feedback', async (_e, payload) => {
   const text = String((payload && payload.text) || '').trim().slice(0, 4000);
   if (!text) return { ok: false, error: '空的' };

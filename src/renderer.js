@@ -2978,7 +2978,7 @@ document.querySelectorAll('#tool-chips .chip').forEach((chip) => {
   };
   const close = () => { pop.hidden = true; if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } };
   const open = () => { place(); if (autoTimer) clearTimeout(autoTimer); autoTimer = setTimeout(close, 4000); };
-  btn.addEventListener('click', (e) => { e.stopPropagation(); if (!pop.hidden) close(); else open(); });
+  btn.addEventListener('click', (e) => { e.stopPropagation(); if (!pop.hidden) close(); else { open(); if (window.petBridge && window.petBridge.echoEffect) { try { window.petBridge.echoEffect(); } catch { /* 忽略 */ } } } });
   document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) close(); });
   window.addEventListener('resize', () => { if (!pop.hidden) place(); });
