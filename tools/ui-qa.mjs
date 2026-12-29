@@ -1,0 +1,171 @@
+#!/usr/bin/env node
+// toto UI QA — 改完 UI 后跑一遍：连 9222 里的 toto 渲染进程，做可复现的几何 / 颜色检查。
+// 前置：/Applications/Toto桌宠.app 以 --remote-debugging-port=9222 在跑。
+// 用法：node tools/ui-qa.mjs [--json]    退出码 0=通过（允许 note） 1=有 FAIL 2=连不上
+const CDP = process.env.TOTO_CDP || 'http://127.0.0.1:9222';
+const asJson = process.argv.includes('--json');
+
+const PROBE = String.raw`
+(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const R = [], N = [];
+  const add = (name, ok, detail) => R.push({ name, ok: !!ok, detail: detail || '' });
+  const note = (name, detail) => N.push({ name, detail: detail || '' });
+  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
+
+  if (typeof panelOpen !== 'undefined' && !panelOpen) { togglePanel(true); await wait(900); }
+
+  // 1) 不横向溢出
+  const hs = document.documentElement.scrollWidth - innerWidth;
+  add('无横向溢出', hs <= 0, hs + 'px');
+
+  // 2) 头部 5 个按钮：都是 SVG、互不重样（曾被用户抓包：设置齿轮长得和主题的太阳一样）
+  const ids = ['btn-rail','btn-theme','btn-settings','btn-collapse','btn-panel-close'];
+  const H = ids.map((id) => (document.getElementById(id) || {}).innerHTML || '');
+  add('头部按钮都是 SVG', H.every((h) => /<svg/i.test(h)), ids.filter((id, i) => !/<svg/i.test(H[i])).join(', ') || '5/5');
+  const dup = [];
+  for (let i = 0; i < H.length; i++) for (let j = i + 1; j < H.length; j++) if (H[i] && H[i] === H[j]) dup.push(ids[i] + ' = ' + ids[j]);
+  add('头部图标不重样', dup.length === 0, dup.join(' ') || '5 个各不同');
+
+  // 3) 打开设置抽屉，量 28 个开关（会临时展开所有 details，测完恢复）
+  try { if (typeof closeDrawer === 'function') closeDrawer(true); } catch (e) {}
+  openSettingsDrawer(); await wait(500);
+  const ds = [...document.querySelectorAll('#settings details')];
+  const dopen = ds.map((d) => d.open);
+  ds.forEach((d) => { d.open = true; });
+  await wait(120);
+
+  const rows = [...document.querySelectorAll('#settings .switch-row')].filter(vis);
+  let worst = 0; const badRows = [];
+  for (const row of rows) {
+    const b = row.querySelector('b'), sw = row.querySelector('input.switch');
+    if (!b || !sw) continue;
+    // <b> 是 grid item（blockified），getClientRects 只有整块 → 用 line-height 取第一行
+    const br = b.getBoundingClientRect();
+    const lh = Math.min(br.height, parseFloat(getComputedStyle(b).lineHeight) || br.height);
+    const sr = sw.getBoundingClientRect();
+    const d = Math.abs((sr.top + sr.height / 2) - (br.top + lh / 2));
+    worst = Math.max(worst, d);
+    if (d > 1) badRows.push(b.textContent.slice(0, 10) + ' ' + d.toFixed(1));
+  }
+  add('开关中心 = 标题第一行中心', badRows.length === 0 && rows.length > 0,
+    rows.length + ' 个 · 最大差 ' + worst.toFixed(2) + 'px' + (badRows.length ? ' · ' + badRows.slice(0, 3).join(' / ') : ''));
+
+  const sws = rows.map((r) => r.querySelector('input.switch')).filter(Boolean);
+  const kbad = [];
+  for (const sw of sws) {
+    const a = getComputedStyle(sw, '::after');
+    const top = parseFloat(a.top), h = parseFloat(a.height), Ht = parseFloat(getComputedStyle(sw).height);
+    const d = Math.abs((top + h / 2) - Ht / 2);
+    if (d > 0.6) kbad.push(d.toFixed(1));
+  }
+  add('圆钮在轨道里垂直居中', kbad.length === 0, kbad.length ? kbad.slice(0, 4).join(', ') + 'px 偏' : sws.length + ' 个 · 上下对称');
+
+  const hbad = [];
+  for (const sw of sws) {
+    if (!sw.checked) continue; // 关态圆钮贴左本来就是左 2 右 30
+    const a = getComputedStyle(sw, '::after');
+    const W = parseFloat(getComputedStyle(sw).width);
+    const left = parseFloat(a.left), kw = parseFloat(a.width);
+    const m = a.transform && a.transform !== 'none' ? a.transform.match(/matrix\(([^)]+)\)/) : null;
+    const tx = m ? parseFloat(m[1].split(',')[4]) : 0;
+    const right = W - (left + tx + kw);
+    if (Math.abs(right - left) > 0.6) hbad.push((sw.checked ? '开' : '关') + ' 左 ' + left + ' 右 ' + right.toFixed(1));
+  }
+  add('圆钮（开态）右缝 = 关态左缝 2px', hbad.length === 0, hbad.slice(0, 4).join(' / ') || '左 = 右 = 2px');
+
+  // 4) 对比度：只算可见的「直接文本」节点，背景按 alpha 合成（qa-probe 不合成会误报）
+  const parse = (c) => { const m = c.match(/[\d.]+/g) || []; return { r: +m[0] || 0, g: +m[1] || 0, b: +m[2] || 0, a: m[3] === undefined ? 1 : +m[3] }; };
+  const comp = (t, b) => ({ r: t.r * t.a + b.r * (1 - t.a), g: t.g * t.a + b.g * (1 - t.a), b: t.b * t.a + b.b * (1 - t.a), a: 1 });
+  const bgOf = (el) => { const L = []; for (let e = el; e; e = e.parentElement) { const p = parse(getComputedStyle(e).backgroundColor); if (p.a > 0) L.push(p); } let acc = { r: 255, g: 255, b: 255, a: 1 }; for (let i = L.length - 1; i >= 0; i--) acc = comp(L[i], acc); return acc; };
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return +(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2)); };
+  const low = []; let checkedText = 0;
+  for (const el of document.querySelectorAll('#panel *')) {
+    if (!vis(el)) continue;
+    const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+    const direct = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim();
+    if (!direct) continue;
+    const fg = parse(cs.color); const bg = bgOf(el); const blended = fg.a < 1 ? comp(fg, bg) : fg;
+    const cr = ratio(blended, bg); const px = parseFloat(cs.fontSize); const bold = +cs.fontWeight >= 700;
+    const min = (px >= 24 || (px >= 18.66 && bold)) ? 3 : 4.5;
+    checkedText++;
+    if (cr < min) low.push(direct.slice(0, 18) + ' ' + cr + ':' + min);
+  }
+  add('可见文本对比度 AA', low.length === 0, checkedText + ' 个文本节点 · ' + (low.slice(0, 4).join(' / ') || '0 个低于阈值'));
+
+  // 5) 玻璃残留（结论：toto 不用 Liquid Glass）
+  const bf = [...document.querySelectorAll('body *')].filter((e) => { const s = getComputedStyle(e); const v = s.backdropFilter || s.webkitBackdropFilter; return v && v !== 'none'; });
+  add('无 backdrop-filter 残留', bf.length === 0, bf.slice(0, 5).map((e) => e.id || e.className).join(', ') || '0 个');
+
+  // 6) 同心圆角：panel 22 − 抽屉内缩 10 = 抽屉 12
+  const panel = document.getElementById('panel'), drawer = document.getElementById('drawer');
+  const pr = parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 0;
+  const dr = parseFloat(getComputedStyle(drawer).borderTopLeftRadius) || 0;
+  const inset = drawer.getBoundingClientRect().left - panel.getBoundingClientRect().left;
+  add('抽屉圆角同心', Math.abs(dr - (pr - inset)) <= 1, '面板 ' + pr + ' − 内缩 ' + inset + ' → 抽屉 ' + dr);
+
+  // 7) 可见控件都有可读名字
+  const btn = [...document.querySelectorAll('#panel button, #panel [role=button], #panel a')].filter(vis);
+  const nameless = btn.filter((b) => !((b.getAttribute('aria-label') || b.title || b.textContent || '').trim()));
+  add('控件都有可读名字', nameless.length === 0, btn.length + ' 个可见控件 · 无名字 ' + nameless.length);
+
+  // —— notes（不卡闸，但要知道）——
+  const emo = /[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/u;
+  const uiText = [...document.querySelectorAll('#panel button, #panel summary, #panel legend, #panel label, #panel .hint, #panel .rail-label, #panel .section-label, #panel .tool-group-title, #panel .drawer-heading')].filter(vis);
+  const emoHits = [];
+  for (const e of uiText) { const t = (e.textContent || '').trim(); if (t && emo.test(t)) emoHits.push(t.replace(/\s+/g, ' ').slice(0, 22)); }
+  const uniq = [...new Set(emoHits)];
+  note('UI 文案里的 emoji（规则：控件/标签只留文字）', uniq.length + ' 处' + (uniq.length ? ' · ' + uniq.slice(0, 5).join(' / ') : ''));
+
+  const green = [];
+  for (const e of document.querySelectorAll('#panel *')) {
+    if (!vis(e)) continue;
+    const s = getComputedStyle(e);
+    for (const k of ['color', 'backgroundColor', 'borderTopColor', 'boxShadow']) {
+      const m = (s[k] || '').match(/rgba?\([^)]+\)/g) || [];
+      for (const c of m) { const v = c.match(/[\d.]+/g).map(Number); if (v.length > 3 && v[3] < 0.02) continue; if (v[1] > v[0] + 18 && v[1] > v[2] + 18) green.push((e.id || e.className || e.tagName) + ' ' + k); }
+    }
+  }
+  note('面板里仍偏绿的旧色', [...new Set(green)].slice(0, 6).join(' / ') || '无');
+  note('可见控件数', btn.length + ' 个（头部 ' + [...document.querySelectorAll('.head-btns button')].filter(vis).length + ' / chips ' + [...document.querySelectorAll('#tool-chips .chip')].filter(vis).length + ' / 右栏 ' + [...document.querySelectorAll('#tool-rail .tool-rail-btn')].filter(vis).length + '）');
+
+  ds.forEach((d, i) => { d.open = dopen[i]; });
+  try { closeDrawer(true); } catch (e) {}
+  return JSON.stringify({ R, N });
+})()
+`;
+
+async function main() {
+  let list;
+  try {
+    list = await (await fetch(CDP + '/json/list')).json();
+  } catch (e) {
+    console.error('连不上 ' + CDP + ' —— toto 要先带 --remote-debugging-port=9222 启动');
+    process.exit(2);
+  }
+  const page = list.find((t) => t.type === 'page');
+  if (!page) { console.error('没有 page target'); process.exit(2); }
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
+  let id = 0; const pend = new Map();
+  const send = (m, p = {}) => new Promise((res) => { const i = ++id; pend.set(i, res); ws.send(JSON.stringify({ id: i, method: m, params: p })); });
+  ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } };
+  await new Promise((r) => { ws.onopen = r; });
+  const r = await send('Runtime.evaluate', { expression: PROBE, returnByValue: true, awaitPromise: true });
+  ws.close();
+  if (r.result.exceptionDetails) {
+    console.error('探针异常:', r.result.exceptionDetails.exception && r.result.exceptionDetails.exception.description || r.result.exceptionDetails.text);
+    process.exit(1);
+  }
+  const data = JSON.parse(r.result.result.value);
+  const failed = data.R.filter((x) => !x.ok);
+  if (asJson) { console.log(JSON.stringify(data, null, 1)); }
+  else {
+    console.log('toto UI QA');
+    for (const x of data.R) console.log((x.ok ? '  PASS ' : '  FAIL ') + x.name + ' — ' + x.detail);
+    for (const x of data.N) console.log('  note ' + x.name + ' — ' + x.detail);
+    console.log(failed.length ? '\n' + failed.length + ' 项 FAIL' : '\n全部 PASS' + (data.N.length ? '（另 ' + data.N.length + ' 条 note）' : ''));
+  }
+  process.exit(failed.length ? 1 : 0);
+}
+main().catch((e) => { console.error(e); process.exit(1); });

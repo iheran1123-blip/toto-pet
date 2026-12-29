@@ -104,6 +104,6 @@
 
 1. 先读本文件，只用第 2 节的 token，**不新增颜色**。
 2. 按第 7 节的 Do/Don't 自查。
-3. 改完跑 `npm run check`。
+3. 改完跑 `npm run check`，再 build→ditto 装机→重启后跑 `node tools/ui-qa.mjs`（对齐/圆钮/对比度/图标重样，退出码 0 才算过；详见 skill `toto-ui-qa`）。
 
 快速参考：底 `#F6F1E7` / 字 `#16171B` / 主色 `#C9A226` / 边框 `#D8DEE5` / 次文字 `#5E626B` / 危险 `#b45545`。

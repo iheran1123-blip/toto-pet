@@ -680,9 +680,9 @@ details.fold[open] summary::after{content:" ▾"}
 /* 莫兰迪开关（画风库青花莫兰迪+去AI味哑光平涂）：开=灰绿，关=灰粉，旋钮米白 */
 input.switch{width:52px;height:28px;background:#bb8a8d;border:2px solid #9c7376;box-shadow:none}
 input.switch::before{content:none}
-input.switch::after{top:2px;left:2px;width:20px;height:20px;background:#f3ede0;box-shadow:0 1px 2px rgba(90,70,60,.35)}
+input.switch::after{top:4px;left:2px;width:20px;height:20px;background:#f3ede0;box-shadow:0 1px 2px rgba(90,70,60,.35)}
 input.switch:checked{background:#8fa398;border-color:#74867a}
-input.switch:checked::after{transform:translateX(24px)}
+input.switch:checked::after{transform:translateX(28px)}
 #settings input.switch,input.switch{background:#bb8a8d!important;border:2px solid #9c7376!important;padding:0!important}
 #settings input.switch:checked,input.switch:checked{background:#8fa398!important;border-color:#74867a!important}
 
@@ -694,8 +694,8 @@ input.switch:checked::after{transform:translateX(24px)}
 .degree-row{padding:8px 2px 4px;border-top:1px solid rgba(185,122,62,.18)}
 .degree-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .degree-head b{font-size:12.5px}.degree-head small{display:block;font-size:10.5px;line-height:1.35;color:var(--formal-muted,#5E626B)}
-.degree-head strong{font-size:15px;color:#74867a;min-width:44px;text-align:right}
-.degree-row input[type=range]{width:100%;accent-color:#8fa398;height:28px;cursor:pointer}
+.degree-head strong{font-size:15px;color:var(--toto-text);min-width:44px;text-align:right}
+.degree-row input[type=range]{width:100%;accent-color:var(--toto-primary,#C9A226);height:28px;cursor:pointer}
 .degree-scale{display:flex;justify-content:space-between;font-size:10px;color:var(--formal-muted,#5E626B)}
 #pet-stage.jumping #pet-react{animation:toto-jump .9s var(--ease)}
 @keyframes toto-jump{0%,100%{transform:translateY(0)}30%{transform:translateY(4px)}55%{transform:translateY(-52px) rotate(-3deg)}75%{transform:translateY(-8px) rotate(2deg)}}
@@ -1004,7 +1004,7 @@ input.switch:focus-visible{outline-color:#C9A226!important}
 input.switch{will-change:background}
 input.switch::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1),width .18s var(--ease),background .18s var(--ease)}
 input.switch:active::after{width:24px}
-input.switch:checked:active::after{transform:translateX(20px);width:24px}
+input.switch:checked:active::after{transform:translateX(24px);width:24px}
 input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1),width .18s var(--ease)}
 
 /* v1.0.24 线性图标 */
