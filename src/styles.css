@@ -962,10 +962,12 @@ body.work-wide #action-menu{right:auto;left:50%;transform:translateX(-50%)}
 #tool-rail{width:56px}
 .tool-rail-btn{width:46px;height:44px;min-height:44px;background:rgba(255,255,255,.35);border-color:rgba(255,255,255,.45);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);box-shadow:none}
 
-/* ===== v1.0.21 白色版：一个绿主色、开关统一、白按钮、字号层级 ===== */
 input.switch{background:#D8D5CC!important;border:none!important}
 input.switch:checked{background:#6F8F5E!important}
 input.switch:focus-visible{outline-color:#6F8F5E!important}
+#settings input.switch,input.switch{background:#D8D5CC!important;border:none!important}
+#settings input.switch:checked,input.switch:checked{background:#6F8F5E!important;border-color:#6F8F5E!important}
+@media (prefers-color-scheme: light){
 #panel{--toto-primary:#6F8F5E;--toto-primary-hover:#5D7C4F;--toto-primary-active:#4F6B45;--toto-primary-soft:#EFF3EA;--toto-primary-border:#C9D7BD}
 #panel .chip{background:#fff;border:1px solid #E8E2D4;border-radius:14px;font-size:13px}
 #panel .chip:hover{background:#EFF3EA}
@@ -979,5 +981,17 @@ input.switch:focus-visible{outline-color:#6F8F5E!important}
 #action-list .action-group .tool-group-title{font-size:13px;font-weight:600;color:#7C8275}
 #panel-head .title{font-size:17px;font-weight:700}
 .persona{font-size:13px;color:#7C8275}
-#settings input.switch,input.switch{background:#D8D5CC!important;border:none!important}
-#settings input.switch:checked,input.switch:checked{background:#6F8F5E!important;border-color:#6F8F5E!important}
+}
+
+@media (prefers-color-scheme: dark){
+  #panel .chip{background:rgba(255,255,255,.07);border-color:#3a3733;border-radius:14px;font-size:13px;color:#e8e5de}
+  #panel .chip:hover{background:rgba(255,255,255,.14)}
+  #panel .tool-rail-btn{background:rgba(255,255,255,.07);border:1px solid #3a3733;border-radius:14px;color:#e8e5de;backdrop-filter:none;-webkit-backdrop-filter:none;width:44px;height:42px;min-height:42px}
+  #panel .tool-rail-btn:hover{background:rgba(255,255,255,.15)}
+  #action-list .grp-main button{background:rgba(255,255,255,.09);border:1px solid #3a3733;border-radius:14px;font-size:15px;color:#f2efe9}
+  #action-list .grp-play button{background:rgba(255,255,255,.06);border:1px solid #3a3733;border-radius:14px;font-size:15px;color:#d6d2c9}
+  #action-list .grp-sys button{background:transparent;border:1px solid rgba(255,255,255,.12);border-radius:14px;font-size:13px;color:#a09a8f}
+  #action-list .action-group button:hover{background:rgba(255,255,255,.16)}
+  #action-list .action-group .tool-group-title{font-size:13px;font-weight:600;color:#a09a8f}
+  .persona{font-size:13px;color:#a09a8f}
+}
