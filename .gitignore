@@ -5,3 +5,5 @@ data/
 
 # 抠像工具（ffmpeg + python 包）和本地测试
 .tools/
+
+.DS_Store
