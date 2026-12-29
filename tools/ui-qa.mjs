@@ -229,7 +229,7 @@ const PROBE = String.raw`
   const pbtn = document.querySelector('#tool-rail [data-tool="password"]');
   const pHint = pbtn ? (pbtn.dataset.hint || '') : '';
   add('输密码备注说明它是干嘛的（捂眼不看你的输入）', pHint.includes('捂眼') && pHint.includes('不看'), pHint);
-  // 反馈：仍在最右下角单独两个字「反馈」（不是图标按钮）；悬停不等 1 秒直接显示「发我微信比心」
+  // 反馈：仍在最右下角单独两个字「反馈」（不是图标按钮）；悬停不等 1 秒直接显示「发我微信🫰」
   const fbIb = document.getElementById('btn-feedback-link');
   const fbHintTxt = fbIb ? (fbIb.dataset.hint || '') : '';
   const fbIsTextBtn = !!fbIb && fbIb.classList.contains('rail-feedback') && !fbIb.classList.contains('tool-rail-btn') && (fbIb.textContent || '').trim() === '反馈' && !fbIb.querySelector('svg');
@@ -237,10 +237,10 @@ const PROBE = String.raw`
   const fbAtBottomRight = fbIbR.right > innerWidth * 0.75 && fbIbR.bottom > innerHeight * 0.5;
   fbIb.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, clientX: fbIbR.left + 10, clientY: fbIbR.top + 10 }));
   await wait(80);
-  const fbIbShown = !!tipEl && !tipEl.hidden && tipEl.textContent === '发我微信比心';
+  const fbIbShown = !!tipEl && !tipEl.hidden && tipEl.textContent === '发我微信🫰';
   fbIb.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
   await wait(30);
-  add('反馈仍是右下角「反馈」两个字（非图标）：悬停不等 1 秒直接显示「发我微信比心」', fbIsTextBtn && fbAtBottomRight && fbHintTxt === '发我微信比心' && fbIbShown, 'textBtn=' + fbIsTextBtn + ' · bottomRight=' + fbAtBottomRight + ' · hint=' + fbHintTxt + ' · immediate=' + fbIbShown);
+  add('反馈仍是右下角「反馈」两个字（非图标）：悬停不等 1 秒直接显示「发我微信🫰」', fbIsTextBtn && fbAtBottomRight && fbHintTxt === '发我微信🫰' && fbIbShown, 'textBtn=' + fbIsTextBtn + ' · bottomRight=' + fbAtBottomRight + ' · hint=' + fbHintTxt + ' · immediate=' + fbIbShown);
   // 右下角反馈：点一下弹出小气泡，里面写「发我微信」；不占底部输入框；Esc/再点关闭
   const fbBtn = document.getElementById('btn-feedback-link');
   const fbPop = document.getElementById('fb-pop');
@@ -255,7 +255,7 @@ const PROBE = String.raw`
   const fbNear = !!fbRect && fbRect.right <= innerWidth && fbRect.left >= 0 && fbRect.top >= 0 && fbRect.bottom <= innerHeight;
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(60);
   const fbClosed = fbPop.hidden;
-  add('右下角反馈：点一下弹出小气泡写「发我微信」（不占底部输入框，Esc 关）', fbOpen && fbText === '发我微信' && !fbHasInput && fbNoPrefill && fbNear && fbClosed, 'open=' + fbOpen + ' · text=' + fbText + ' · hasInput=' + fbHasInput + ' · near=' + fbNear + ' · escClose=' + fbClosed);
+  add('右下角反馈：点一下弹出小气泡写「发我微信🫰」（不占底部输入框，Esc 关）', fbOpen && fbText === '发我微信🫰' && !fbHasInput && fbNoPrefill && fbNear && fbClosed, 'open=' + fbOpen + ' · text=' + fbText + ' · hasInput=' + fbHasInput + ' · near=' + fbNear + ' · escClose=' + fbClosed);
   add('能做什么清单已删掉 打开应用/网址 与 搜索 两条', typeof HELP_TEXT === 'string' && !/打开微信|bilibili\.com|用浏览器搜索|打开应用或网址/.test(HELP_TEXT), typeof HELP_TEXT === 'string' ? '仍含=' + /打开微信|bilibili\.com|用浏览器搜索|打开应用或网址/.test(HELP_TEXT) + ' · 行数=' + HELP_TEXT.split('\n').length : 'no HELP_TEXT');
   const chipKinds = [...document.querySelectorAll('#tool-chips .chip')].map((c) => c.dataset.chip).join(',');
   const chipSvgs = [...document.querySelectorAll('#tool-chips .chip')].every((c) => c.querySelector('svg.ico'));
