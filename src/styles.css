@@ -824,3 +824,12 @@ body.work-wide #earn-sign{left:14px;bottom:22px}
 body.work-wide #earn-coins{left:14px;width:150px}
 body.work-wide #action-menu{right:auto;left:50%;transform:translateX(-50%)}
 #earn-sign:not([hidden]) .earn-sign-board{min-width:150px}
+
+/* v1.0.16：右侧竖排「动作与模式」栏（原来横排 chip 挤占输入区，改成竖的） */
+#panel-main{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto}
+#panel-scroll{grid-column:1;grid-row:1}
+#composer{grid-column:1;grid-row:2}
+#tool-rail{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:6px;align-items:stretch;padding:10px 8px;border-left:1px solid #e6dfd8;background:#faf9f5;width:66px}
+.tool-rail-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;padding:4px 2px;border:1px solid #e6dfd8;border-radius:12px;background:#fff;color:#141413;font-size:11px;line-height:1.15;cursor:pointer;text-align:center}
+.tool-rail-btn:hover{background:var(--toto-primary-soft,#f7ebe4);border-color:var(--toto-primary-border,#e9c9ba)}
+.tr-ico{font-size:16px;line-height:1}

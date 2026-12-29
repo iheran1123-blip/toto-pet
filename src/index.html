@@ -134,11 +134,6 @@
                     <button type="button" class="chip" data-chip="image">🖼️ 图片</button>
           <button type="button" class="chip" data-chip="diary">📓 日记</button>
           <button type="button" class="chip" data-chip="remind">⏰ 提醒</button>
-          <button type="button" class="chip" data-chip="actions">🎭 点播动作</button>
-          <button type="button" class="chip" data-chip="wasd">🚶 遛狗</button>
-          <button type="button" class="chip" data-chip="quiet">🎬 <span id="quiet-btn-label">看剧安静</span></button>
-          <button type="button" class="chip" data-chip="password">🙈 输密码</button>
-          <button type="button" class="chip" data-chip="hide">🫥 隐藏</button>
           <button type="button" class="chip chip-more" data-chip="more" aria-label="更多工具">⋯</button>
         </div>
                 <form id="chat-form">
@@ -146,6 +141,13 @@
           <button id="btn-send" type="submit" class="primary">发送</button>
         </form>
       </div>
+      <nav id="tool-rail" aria-label="动作与模式">
+        <button type="button" class="tool-rail-btn" data-tool="actions"><span class="tr-ico">🎭</span>点播动作</button>
+        <button type="button" class="tool-rail-btn" data-tool="wasd"><span class="tr-ico">🚶</span>遛狗</button>
+        <button type="button" class="tool-rail-btn" data-tool="quiet"><span class="tr-ico">🎬</span><span id="quiet-btn-label">看剧安静</span></button>
+        <button type="button" class="tool-rail-btn" data-tool="password"><span class="tr-ico">🙈</span>输密码</button>
+        <button type="button" class="tool-rail-btn" data-tool="hide"><span class="tr-ico">🫥</span>隐藏</button>
+      </nav>
       </div>
       </div>
       <div id="drawer-scrim" hidden></div>

@@ -120,6 +120,7 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
   win.webContents.once('did-finish-load', () => {
     startActivityMonitor();
+    startPasswordFieldWatch();
     sendActivity({ type: 'hook-status', ok: hookOk, packaged: app.isPackaged });
   });
 
@@ -633,6 +634,33 @@ let isIdle = false;
 let keyTimes = [];    // 最近按键的时间戳（只有时间，没有键值）
 let clickTimes = [];  // 最近点击的时间戳
 const lastSentAt = {}; // 各类反应节流，避免刷屏
+
+/* 自动捂眼（macOS）：每秒看一眼最前面 App 的焦点元素 subrole 是不是 AXSecureTextField。
+   只看角色，不读你输了什么；变了才通知渲染层捂眼/睁眼。 */
+function startPasswordFieldWatch() {
+  if (process.platform !== 'darwin') return;
+  const script = [
+    'tell application "System Events"',
+    '  set p to first application process whose frontmost is true',
+    '  try',
+    '    return (value of attribute "AXSubrole" of (value of attribute "AXFocusedUIElement" of p)) as text',
+    '  on error',
+    '    return ""',
+    '  end try',
+    'end tell'
+  ].join('\n');
+  let last = null, busy = false, warned = false;
+  setInterval(() => {
+    if (busy) return;
+    busy = true;
+    execFile('osascript', ['-e', script], { timeout: 1500 }, (err, stdout) => {
+      busy = false;
+      if (err && !warned) { warned = true; console.error('[toto] secure-field watch:', err.message); }
+      const secure = !err && String(stdout || '').trim() === 'AXSecureTextField';
+      if (secure !== last) { last = secure; sendActivity({ type: 'secure-field', on: secure }); }
+    });
+  }, 1000);
+}
 
 function sendActivity(payload) {
   if (win && !win.isDestroyed()) win.webContents.send('pet:activity', payload);

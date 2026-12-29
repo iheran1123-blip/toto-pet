@@ -1362,6 +1362,12 @@ if (window.petBridge && window.petBridge.onActivity) {
         idleSec = 0;
         if (typeof officeKeyTap === 'function') officeKeyTap();
         break;
+      case 'secure-field':
+        // 自动捂眼：主进程发现最前面的 App 焦点在密码框（macOS AXSecureTextField）
+        if (ev.on) {
+          if (featureOn('passwordCover') && !passwordCoverOn) { setPasswordCover(true); autoPasswordCover = true; }
+        } else if (autoPasswordCover) { autoPasswordCover = false; if (passwordCoverOn) setPasswordCover(false, true); }
+        break;
       case 'key-down':
         if (typeof officeKeyDown === 'function') officeKeyDown(ev.key);
         break;
@@ -2710,6 +2716,7 @@ function officeWheelTap() {
 /* 输密码捂眼 */
 let passwordCoverOn = false;
 let passwordCoverTimer = null;
+let autoPasswordCover = false;
 function setPasswordCover(on, silent) {
   passwordCoverOn = !!on;
   const el = document.getElementById('cover-eyes');
@@ -2889,7 +2896,14 @@ document.querySelectorAll('#tool-chips .chip').forEach((chip) => {
     else if (k === 'diary') openDrawer('memory', 'memory-box', '📓 日记 · 记忆本');
     else if (k === 'remind') { const i = $('chat-input'); if (i) { i.value = '提醒我'; i.focus(); try { i.setSelectionRange(3, 3); } catch { /* 忽略 */ } updateSendState(); } }
     else if (k === 'more') openDrawer('quick', 'quick', '🐾 互动与工具');
-    else if (k === 'actions') { if (typeof closeDrawer === 'function') closeDrawer(); if (typeof showActionMenu === 'function') showActionMenu(); }
+  });
+});
+
+/* —— 右侧竖排：动作与模式 —— */
+document.querySelectorAll('#tool-rail .tool-rail-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const k = btn.dataset.tool;
+    if (k === 'actions') { closeDrawer(); if (typeof showActionMenu === 'function') showActionMenu(); }
     else if (k === 'wasd') toggleWasd();
     else if (k === 'quiet') toggleQuietWatch();
     else if (k === 'password') { closeDrawer(); togglePasswordCover(); }
