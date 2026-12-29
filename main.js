@@ -1,4 +1,4 @@
-// toto桌宠 v1.0.14
+// toto桌宠 v1.0.15
 const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor, clipboard, Notification, dialog, safeStorage, session, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -435,6 +435,20 @@ function checkForUpdates(manual) {
 if (autoUpdater) {
   autoUpdater.on('update-available', async (info) => {
     sendUpdateStatus('汪！我学会新本领啦，要看看吗？🐾');
+    if (process.platform === 'darwin') {
+      // macOS 未做开发者签名：Squirrel 的代码签名校验过不了，自动安装必失败 → 改为引导手动下载
+      const { response } = await dialog.showMessageBox({
+        type: 'info',
+        title: 'toto 有新版本啦',
+        message: '汪！有新版本 v' + info.version + ' 可以装啦 🐾',
+        detail: 'Mac 版还没有 Apple 开发者签名，系统不让自动安装。点「打开下载页」手动下载新版安装包覆盖安装一次就好。',
+        buttons: ['打开下载页', '等会儿再说'],
+        defaultId: 0, cancelId: 1
+      });
+      if (response === 0) shell.openExternal('https://github.com/iheran1123-blip/toto-pet/releases/latest');
+      sendUpdateStatus(response === 0 ? '好哒，去下载页装新本领吧 🐾' : '好哒，等你有空再装新本领 🐾');
+      return;
+    }
     const { response } = await dialog.showMessageBox({
       type: 'info',
       title: 'toto 学会新本领啦',
