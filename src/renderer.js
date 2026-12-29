@@ -223,7 +223,7 @@ let walkingUntil = 0;
 /* ============ 功能开关（v1.7.0） ============
    存 settings.features，默认全开；旧 walkEnabled 自动迁移。
    每个开关真正门控对应行为/UI，关掉不演、不显示、不提取。 */
-const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false, animation:true, walkBob:true, interact:true, workScene:true, fling:true, actionMenu:true, mutter:true, sticky:true, workStatus:true, wasd:true, earnFx:true, officeSync:true, passwordCover:true, cloudSticky:true, sleepSequence:true, edgePeek:true, quietWatch:false, obedience:true, lifeAI:true, chatAction:true }; // 赚钱计数、开机自启、看剧安静默认关
+const FEATURE_DEFAULTS = { walk:false, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false, animation:true, walkBob:true, interact:true, workScene:true, fling:true, actionMenu:true, mutter:true, sticky:true, workStatus:true, wasd:true, earnFx:true, officeSync:true, passwordCover:true, cloudSticky:true, sleepSequence:true, edgePeek:true, quietWatch:false, obedience:true, lifeAI:true, chatAction:true }; // 赚钱计数、开机自启、看剧安静默认关
 let featureCache = null;
 function loadFeatures() {
   if (featureCache) return featureCache;
@@ -231,6 +231,7 @@ function loadFeatures() {
   try { s = JSON.parse(localStorage.getItem('toto-pet-settings')) || {}; } catch {}
   const f = { ...FEATURE_DEFAULTS, ...(s.features || {}) };
   if (!s.features && s.walkEnabled === false) f.walk = false; // 旧版迁移
+  if (!s.walkV2) f.walk = false; // v1.0.19 新默认：固定角落，手动开「在屏幕上走动」才溜达
   f.earnings = true; // 赚钱已并入工作模式，不再单独开关
   featureCache = f;
   return f;
@@ -240,7 +241,7 @@ function setFeature(name, on) {
   const f = loadFeatures(); f[name] = !!on;
   let s = {};
   try { s = JSON.parse(localStorage.getItem('toto-pet-settings')) || {}; } catch {}
-  s.features = f; s.walkEnabled = f.walk; // 双写兼容旧字段
+  s.features = f; s.walkEnabled = f.walk; s.walkV2 = true; // 双写兼容旧字段
   localStorage.setItem('toto-pet-settings', JSON.stringify(s));
   applyFeatureVisibility();
 }
@@ -918,7 +919,7 @@ $('cfg-provider').addEventListener('change', (e) => {
   if (!curUrl || isPreset) { $('cfg-baseurl').value = p.baseUrl; $('cfg-model').value = p.model; }
   else $('settings-error').textContent = '你手填的地址和模型我都留着，没乱动 🐾';
 });
-const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'交给 toto 的文件', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', interact:'亲密互动', workScene:'工作模式', fling:'拎起小短腿乱蹬', actionMenu:'右键点播', mutter:'柯基碎碎念', sticky:'狗爪便签', workStatus:'工作状态', wasd:'遛狗模式', earnFx:'赚钱牌特效', officeSync:'办公同步打字', passwordCover:'输密码捂眼', cloudSticky:'头顶云朵便签', sleepSequence:'睡眠序列', edgePeek:'贴边探头', quietWatch:'看剧安静模式', obedience:'听话度', lifeAI:'AI 生活感', chatAction:'聊天带动作' };
+const FEATURE_NAMES = { walk:'在屏幕上走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'交给 toto 的文件', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', interact:'亲密互动', workScene:'工作模式', fling:'拎起小短腿乱蹬', actionMenu:'右键点播', mutter:'柯基碎碎念', sticky:'狗爪便签', workStatus:'工作状态', wasd:'遛狗模式', earnFx:'赚钱牌特效', officeSync:'办公同步打字', passwordCover:'输密码捂眼', cloudSticky:'头顶云朵便签', sleepSequence:'睡眠序列', edgePeek:'贴边探头', quietWatch:'看剧安静模式', obedience:'听话度', lifeAI:'AI 生活感', chatAction:'聊天带动作' };
 document.querySelectorAll('[data-feature]').forEach((el) => {
   el.addEventListener('change', async (e) => {
     const name = e.target.dataset.feature; const on = e.target.checked;

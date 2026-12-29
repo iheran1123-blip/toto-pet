@@ -916,3 +916,12 @@ body.work-wide #action-menu{right:auto;left:50%;transform:translateX(-50%)}
   #feature-toggles,#earnings-settings{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
   #session-rail.open{background:#1e1d1b}
 }
+
+/* v1.0.19：暗色下 formal token + 通用按钮翻色，修白底浅字 */
+@media (prefers-color-scheme: dark){
+  #panel{--formal-ink:#f2efe9;--formal-ink-2:#c9c4ba;--formal-muted:#a09a8f;--formal-line:rgba(255,255,255,.14);--formal-card:rgba(255,255,255,.06);--formal-cream:#1f1e1c;--formal-soft:rgba(255,255,255,.05);--formal-brown:#d99a63;--formal-brown-deep:#e6a587}
+  #panel button{background:rgba(255,255,255,.08);border-color:#3a3733;color:#f2efe9}
+  #panel .head-btns button{background:transparent}
+  #drawer-title{color:#f2efe9}
+  .drawer-crumb{color:#a09a8f}
+}
