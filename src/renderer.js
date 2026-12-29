@@ -2781,6 +2781,15 @@ function fmtSessionTime(at) {
   const d = new Date(at);
   return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : (d.getMonth() + 1) + '-' + String(d.getDate()).padStart(2, '0');
 }
+function deleteSession(id) {
+  const before = sessions.length;
+  sessions = sessions.filter((s) => s.id !== id);
+  if (sessions.length === before) return;
+  saveSessions();
+  if (viewingPastId === id) { viewingPastId = null; renderCurrentMessages(); }
+  renderSessions();
+  say('丢掉那篇啦 🐾');
+}
 function renderSessions() {
   const ul = $('session-list'); if (!ul) return;
   ul.innerHTML = '';
@@ -2794,7 +2803,14 @@ function renderSessions() {
     const time = document.createElement('span'); time.className = 'session-time'; time.textContent = fmtSessionTime(s.at);
     b.append(name, time);
     b.addEventListener('click', () => { if (s.past) viewSession(s.id); else { viewingPastId = null; renderCurrentMessages(); renderSessions(); } });
-    li.appendChild(b); ul.appendChild(li);
+    li.appendChild(b);
+    if (s.past) {
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'session-del'; del.textContent = '×'; del.title = '删除这段对话';
+      del.addEventListener('click', (e) => { e.stopPropagation(); deleteSession(s.id); });
+      li.appendChild(del);
+    }
+    ul.appendChild(li);
   });
 }
 function renderCurrentMessages() {
