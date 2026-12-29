@@ -3172,21 +3172,23 @@ function takeActionTag(text) {
 }
 
 
-/* ===== 白天/黑夜 切换（nativeTheme.themeSource） ===== */
+/* ===== 亮暗：默认跟随系统，也可手动固定（nativeTheme.themeSource） ===== */
 (function initTheme() {
-  const saved = localStorage.getItem('toto-theme') || 'system';
-  if (window.petBridge && window.petBridge.setTheme) window.petBridge.setTheme(saved);
+  const KEY = 'toto-theme';
+  const norm = (v) => (v === 'light' || v === 'dark') ? v : 'system';
+  let mode = norm(localStorage.getItem(KEY) || 'system');
+  if (window.petBridge && window.petBridge.setTheme) window.petBridge.setTheme(mode);
   const btn = document.getElementById('btn-theme');
-  if (!btn) return;
-  const paint = () => { const dark = matchMedia('(prefers-color-scheme: dark)').matches; btn.title = dark ? '切到白天模式' : '切到黑夜模式'; btn.setAttribute('aria-label', btn.title); if (window.__totoIcon) btn.innerHTML = window.__totoIcon(dark ? 'sun' : 'moon', 16); };
-  paint();
-  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint); } catch { /* 忽略 */ }
-  btn.addEventListener('click', () => {
-    const next = matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark';
-    localStorage.setItem('toto-theme', next);
-    if (window.petBridge && window.petBridge.setTheme) window.petBridge.setTheme(next);
-    setTimeout(paint, 120);
-  });
+  const sel = document.getElementById('cfg-theme');
+  if (sel) sel.value = mode;
+  const paint = () => { const dark = matchMedia('(prefers-color-scheme: dark)').matches; btn.title = (mode === 'system' ? '跟随系统 · ' : '') + (dark ? '切到白天模式' : '切到黑夜模式'); btn.setAttribute('aria-label', btn.title); if (window.__totoIcon) btn.innerHTML = window.__totoIcon(dark ? 'sun' : 'moon', 16); };
+  const apply = (v) => { mode = norm(v); localStorage.setItem(KEY, mode); if (window.petBridge && window.petBridge.setTheme) window.petBridge.setTheme(mode); if (sel) sel.value = mode; setTimeout(paint, 120); };
+  if (btn) {
+    paint();
+    try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint); } catch { /* 忽略 */ }
+    btn.addEventListener('click', () => { apply(matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark'); });
+  }
+  if (sel) sel.addEventListener('change', () => apply(sel.value));
 })();
 
 /* ===== 辅助功能授权状态（真实检测，不再猜） ===== */

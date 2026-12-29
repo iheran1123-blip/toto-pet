@@ -89,6 +89,8 @@ const PROBE = String.raw`
     getComputedStyle(b0).fontSize + '/' + getComputedStyle(b0).fontWeight + ' vs ' + getComputedStyle(s0).fontSize + '/' + getComputedStyle(s0).fontWeight);
   add('开关已缩到 ≤ 44×24', parseFloat(getComputedStyle(sws[0]).width) <= 44 && parseFloat(getComputedStyle(sws[0]).height) <= 24,
     getComputedStyle(sws[0]).width + ' × ' + getComputedStyle(sws[0]).height);
+  const thSel = document.getElementById('cfg-theme');
+  add('亮暗有三档：跟随系统/白天/黑夜', !!thSel && [...thSel.options].map((o) => o.value).join(',') === 'system,light,dark', thSel ? [...thSel.options].map((o) => o.textContent).join(' / ') : 'no select');
 
   // 4) 对比度：只算可见的「直接文本」节点，背景按 alpha 合成（qa-probe 不合成会误报）
   const parse = (c) => { const m = c.match(/[\d.]+/g) || []; return { r: +m[0] || 0, g: +m[1] || 0, b: +m[2] || 0, a: m[3] === undefined ? 1 : +m[3] }; };

@@ -45,6 +45,13 @@
       <div id="panel-main">
       <div id="panel-scroll">
       <div id="settings" hidden>
+        <label id="theme-setting">亮暗<small class="ctl-desc">跟随系统：macOS 的亮/暗切换时 toto 也跟着变；也可以固定成白天或黑夜</small>
+          <select id="cfg-theme" aria-label="亮暗模式">
+            <option value="system">跟随系统</option>
+            <option value="light">白天</option>
+            <option value="dark">黑夜</option>
+          </select>
+        </label>
         <div class="row perm-row" id="hook-perm-row" hidden><button id="btn-hook-perm">⌨️ 让 toto 感应键盘鼠标</button><span class="hint">开了以后，你打字时它会陪你，鼠标靠近时它会招手</span><span id="hook-perm-status" class="hint"></span><button id="btn-hook-recheck" type="button">重新检测</button></div>
         <details class="fold"><summary>账号与连接</summary>
         <label>服务商<small class="ctl-desc">选择聊天用的 AI 服务；自定义填 OpenAI 兼容接口</small>
