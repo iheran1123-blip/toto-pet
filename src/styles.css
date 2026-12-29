@@ -734,18 +734,20 @@ input.switch:checked::after{transform:translateX(24px)}
 #panel .rail-item:hover{background:#ebe6df}
 #panel .rail-item.active{background:#fff;font-weight:600}
 .rail-ico{flex:none;width:18px;text-align:center}
+#btn-rail{display:none}
 #session-list .rail-item{height:38px}
 .session-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .session-time{flex:none;font-size:11px;color:#8e8b82}
 #session-list li{position:relative}
 #session-list .rail-item{padding-right:26px}
-#session-list .session-del{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:20px;height:20px;border:none;border-radius:50%;background:transparent;color:#8e8b82;font-size:15px;line-height:20px;text-align:center;cursor:pointer;display:none}
-#session-list li:hover .session-del{display:block}
-#session-list .session-del:hover{background:#f0ddd2;color:#b0574a}
+#session-list .session-del{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:20px;height:20px;padding:0;border:none;border-radius:0;background:transparent;color:#8e8b82;font-size:15px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer}
+#session-list li:hover .session-del{display:flex}
+#session-list .session-del:hover{color:#b0574a}
 #panel-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 #panel-scroll > #quick,#panel-scroll > #tools{display:none} /* 互动与文件工具改从左侧导航用抽屉打开 */
 @media (max-width:560px){
   #session-rail{display:none}
+  #btn-rail{display:inline-block}
   #session-rail.open{display:flex;position:absolute;left:0;top:0;bottom:0;z-index:30;width:208px;box-shadow:8px 0 24px rgba(60,40,30,.14)}
 }
 

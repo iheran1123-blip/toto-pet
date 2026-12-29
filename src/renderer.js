@@ -922,7 +922,7 @@ $('cfg-provider').addEventListener('change', (e) => {
   if (!curUrl || isPreset) { $('cfg-baseurl').value = p.baseUrl; $('cfg-model').value = p.model; }
   else $('settings-error').textContent = '你手填的地址和模型我都留着，没乱动 🐾';
 });
-const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', interact:'亲密互动', workScene:'工作模式', fling:'拎起小短腿乱蹬', actionMenu:'右键点播', mutter:'柯基碎碎念', sticky:'狗爪便签', workStatus:'工作状态', wasd:'遛狗模式', earnFx:'赚钱牌特效', officeSync:'办公同步打字', passwordCover:'输密码捂眼', cloudSticky:'头顶云朵便签', sleepSequence:'睡眠序列', edgePeek:'贴边探头', quietWatch:'看剧安静模式', obedience:'听话度', lifeAI:'AI 生活感', chatAction:'聊天带动作' };
+const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'交给 toto 的文件', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', interact:'亲密互动', workScene:'工作模式', fling:'拎起小短腿乱蹬', actionMenu:'右键点播', mutter:'柯基碎碎念', sticky:'狗爪便签', workStatus:'工作状态', wasd:'遛狗模式', earnFx:'赚钱牌特效', officeSync:'办公同步打字', passwordCover:'输密码捂眼', cloudSticky:'头顶云朵便签', sleepSequence:'睡眠序列', edgePeek:'贴边探头', quietWatch:'看剧安静模式', obedience:'听话度', lifeAI:'AI 生活感', chatAction:'聊天带动作' };
 document.querySelectorAll('[data-feature]').forEach((el) => {
   el.addEventListener('change', async (e) => {
     const name = e.target.dataset.feature; const on = e.target.checked;
@@ -1780,10 +1780,6 @@ document.querySelectorAll('#quick button').forEach((btn) => {
     else if (kind === 'actions') { if (typeof showActionMenu === 'function') showActionMenu(); }
     else if (kind === 'sticky') startStickyChat();
     else if (kind === 'wasd') toggleWasd();
-    else if (kind === 'search') { input.value = '搜索 '; input.focus(); }
-    else if (kind === 'clip-summary') clipboardToAI('总结');
-    else if (kind === 'clip-translate') clipboardToAI('翻译');
-    else if (kind === 'remind') { input.value = '提醒我30分钟后'; input.focus(); }
     else if (kind === 'memory') handleLocalCommand('你记得什么');
     else if (kind === 'help') addMsg('toto', HELP_TEXT);
     else if (kind === 'feedback') { input.value = '反馈 '; input.focus(); addMsg('sys', '在输入框写下你的意见，发给我，我叼去给开发者 💬'); }
@@ -2884,7 +2880,7 @@ document.querySelectorAll('[data-rail]').forEach((b) => b.addEventListener('clic
   if (k === 'settings') openSettingsDrawer();
   else if (k === 'work') { const w = $('btn-work-mode'); if (w) w.click(); }
   else if (k === 'quick') openDrawer('quick', 'quick', '🐾 互动与工具');
-  else if (k === 'tools') openDrawer('tools', 'tools', '📂 文件工具');
+  else if (k === 'tools') openDrawer('tools', 'tools', '📂 交给 toto 的文件');
   else if (k === 'memory') openDrawer('memory', 'memory-box', '📖 记忆本');
 }));
 
