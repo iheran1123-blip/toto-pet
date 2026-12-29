@@ -233,6 +233,7 @@ function loadFeatures() {
   if (!s.features && s.walkEnabled === false) f.walk = false; // 旧版迁移
   if (!s.walkV2) f.walk = false; // v1.0.19 新默认：固定角落，手动开「在屏幕上走动」才溜达
   f.earnings = true; // 赚钱已并入工作模式，不再单独开关
+  f.officeSync = true; // 办公同步打字并进办公模式，常开
   featureCache = f;
   return f;
 }
@@ -1323,6 +1324,9 @@ if (window.petBridge && window.petBridge.onActivity) {
     switch (ev.type) {
       case 'idle-tick':
         idleSec = ev.idleSec || 0;
+        break;
+      case 'open-panel':
+        if (!panelOpen) togglePanel(true);
         break;
       case 'hook-status':
         if (!ev.ok && !hookHintShown && featureOn('activity')) {

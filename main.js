@@ -1,5 +1,5 @@
 // toto桌宠 v1.0.15
-const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor, clipboard, Notification, dialog, safeStorage, session, globalShortcut, systemPreferences, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor, clipboard, Notification, dialog, safeStorage, session, globalShortcut, systemPreferences, nativeTheme, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execFile, spawn } = require('child_process');
@@ -154,6 +154,7 @@ if (gotSingleInstanceLock) app.whenReady().then(() => {
   session.defaultSession.setPermissionCheckHandler((_wc, permission, requestingOrigin) =>
     permission === 'media' && String(requestingOrigin || '').startsWith('file://'));
   createWindow();
+  setupTray();
   registerHideShortcut();
   // 启动后延迟几秒悄悄检查更新（失败不打扰）
   setTimeout(() => checkForUpdates(false), 6000);
@@ -219,10 +220,29 @@ let petHidden = false;
 function togglePetHidden() {
   if (!win || win.isDestroyed()) return petHidden;
   petHidden = !petHidden;
-  if (petHidden) win.hide();
-  else { win.show(); }
+  if (petHidden) {
+    win.hide();
+    try { if (Notification.isSupported()) new Notification({ title: 'toto 藏起来啦 🫥', body: '点菜单栏的 toto 图标、按 ⌘⌥Q，或点托盘「显示 toto」叫我回来' }).show(); } catch { /* 忽略 */ }
+  } else { win.show(); }
   sendActivity({ type: 'hide-toggle', hidden: petHidden });
   return petHidden;
+}
+let tray = null;
+function setupTray() {
+  try {
+    if (tray) return;
+    let icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'toto-wave.png'));
+    if (icon.isEmpty()) return;
+    icon = icon.resize({ width: 16, height: 16 });
+    tray = new Tray(icon);
+    tray.setToolTip('toto 桌宠');
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: '显示 / 隐藏 toto（⌘⌥Q）', click: () => togglePetHidden() },
+      { label: '打开面板', click: () => { if (!win) return; if (petHidden) togglePetHidden(); win.show(); win.webContents.send('pet:activity', { type: 'open-panel' }); } },
+      { type: 'separator' },
+      { label: '退出 toto', click: () => app.quit() }
+    ]));
+  } catch (err) { console.error('[toto] tray:', err && err.message); }
 }
 function registerHideShortcut() {
   try { globalShortcut.register('CommandOrControl+Alt+Q', togglePetHidden); } catch { /* 被占用就只用按钮 */ }
