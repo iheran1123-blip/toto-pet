@@ -842,7 +842,7 @@ body.work-wide #action-menu{right:auto;left:50%;transform:translateX(-50%)}
 /* ===== v1.0.17：黑夜模式（跟随系统 prefers-color-scheme） ===== */
 @media (prefers-color-scheme: dark){
   #panel{
-    --toto-text:#F6F1E7;--toto-text-2:#E4E7EC;--toto-text-muted:#8E959E;--toto-border:#2B2E35;--toto-primary:#C9A226;--toto-primary-hover:#D8B43C;--toto-primary-active:#C9A226;--toto-primary-soft:#2A3324;--toto-primary-border:#46573B;--toto-panel-bg:#16171B;--toto-page-bg:#161514;
+    --toto-text:#F6F1E7;--toto-text-2:#E4E7EC;--toto-text-muted:#8E959E;--toto-border:#2B2E35;--toto-primary:#C9A226;--toto-primary-hover:#D8B43C;--toto-primary-active:#C9A226;--toto-primary-soft:#2C2718;--toto-primary-border:#4A3F1F;--toto-panel-bg:#16171B;--toto-page-bg:#161514;
     --glass-ink:#F6F1E7;--glass-muted:#8E959E;--glass-cream:#23262C;
     --ink:#F6F1E7;--ink-2:#c9c4ba;--ink-3:#8E959E;--line:#2B2E35;--cream:transparent;--mint-soft:#2a3a25;--mint-pale:#22301e;--surface:#26241f;
     background:#16171B;border-color:rgba(255,255,255,.12);box-shadow:0 12px 32px rgba(0,0,0,.35);backdrop-filter:none;-webkit-backdrop-filter:none;color:#F6F1E7}
@@ -1167,4 +1167,48 @@ input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1
 @media (prefers-color-scheme: dark){
   #settings .conn-test-btn{background:#23262C;border-color:#2B2E35;color:#E6E9EE}
   #settings .conn-test-state.bad{color:#E0B27A}
+}
+
+/* ===== v1.0.36 按钮配色统一（亮/暗都查）：清掉玻璃棕 primary 与旧绿；设置按钮同一套 ===== */
+/* 弹窗主按钮用金主色（和「发送」一致，墨字），不再用玻璃棕 #C98A4B */
+#panel button.primary{background:#C9A226;border-color:#C9A226;color:#16171B;box-shadow:none;font-weight:600}
+#panel button.primary:hover{background:#A9871E;border-color:#A9871E;color:#16171B;transform:none}
+/* 设置里所有普通按钮（保存设置/删除 Key/检查更新/退出/卸载/测试连接/权限按钮）统一 */
+#panel #settings .row button,
+#panel #settings #btn-test-conn{background:#fff;border:1px solid #D8DEE5;color:#16171B;font-weight:500;transform:none}
+#panel #settings .row button:hover,
+#panel #settings #btn-test-conn:hover{background:#F3EBD3;border-color:#E3D8B0;transform:none}
+/* 退出/卸载：亮色保持警示红，不用旧绿边 */
+#panel #settings .row button.danger-ghost{color:#B42318;border-color:#F0D2CC}
+#panel #settings .row button.danger-ghost:hover{background:#FDF0EE;border-color:#E5B3AB}
+/* 自定义确认弹窗：取消按钮中性白（原棕色边） */
+#panel #btn-confirm-cancel{background:#fff;border:1px solid #D8DEE5;color:#16171B}
+#panel #btn-confirm-cancel:hover{background:#F3EBD3;border-color:#E3D8B0;transform:none}
+@media (prefers-color-scheme: dark){
+  #panel button.primary:hover{background:#D8B43C;border-color:#D8B43C}
+  #panel #settings .row button,
+  #panel #settings #btn-test-conn{background:rgba(255,255,255,.08);border-color:#2B2E35;color:#E6E9EE}
+  #panel #settings .row button:hover,
+  #panel #settings #btn-test-conn:hover{background:rgba(255,255,255,.15);border-color:#3A3E46}
+  #panel #settings .row button.danger-ghost{color:#F2A29A;border-color:#4A2E2A}
+  #panel #settings .row button.danger-ghost:hover{background:rgba(240,100,90,.12);border-color:#5A3A36}
+  /* 暗色下确认弹窗原来还是白卡+浅字（1.x:1，看不见）→ 翻成暗卡 */
+  #confirm-modal .confirm-card{background:#16171B;border-color:#2B2E35;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+  #confirm-title{color:#F6F1E7}
+  #confirm-text{color:#E4E7EC}
+  #panel #btn-confirm-cancel{background:rgba(255,255,255,.08);border-color:#2B2E35;color:#E6E9EE}
+  #panel #btn-confirm-cancel:hover{background:rgba(255,255,255,.15);border-color:#3A3E46}
+  #confirm-modal .row.confirm-row button{transform:none}
+}
+
+/* v1.0.36 续：确认/权限弹窗里的普通按钮与文字链在亮色也不再是旧绿色 */
+#panel .confirm-card .row button:not(.primary){background:#fff;border:1px solid #D8DEE5;color:#16171B;font-weight:500;transform:none}
+#panel .confirm-card .row button:not(.primary):hover{background:#F3EBD3;border-color:#E3D8B0;transform:none}
+#panel button.link,#panel .perm-path .link{color:#6F5710}
+#panel button.link:hover,#panel .perm-path .link:hover{color:#57440B}
+@media (prefers-color-scheme: dark){
+  #panel .confirm-card .row button:not(.primary){background:rgba(255,255,255,.08);border-color:#2B2E35;color:#E6E9EE}
+  #panel .confirm-card .row button:not(.primary):hover{background:rgba(255,255,255,.15);border-color:#3A3E46}
+  #panel button.link,#panel .perm-path .link{color:#D8B43C}
+  #panel button.link:hover,#panel .perm-path .link:hover{color:#E8C75A}
 }

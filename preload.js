@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld('petBridge', {
   setApiKey: (key) => ipcRenderer.invoke('tool:set-api-key', key),
   hasApiKey: () => ipcRenderer.invoke('tool:has-api-key'),
   aiChat: (args) => ipcRenderer.invoke('tool:ai-chat', args),
+  sendFeedback: (payload) => ipcRenderer.invoke('tool:send-feedback', payload),
   // 长期记忆本（主进程存数据目录 memory.json，优先程序旁 data/，只在本机）
   memoryList: () => ipcRenderer.invoke('memory:list'),
   memoryAdd: (texts, source) => ipcRenderer.invoke('memory:add', texts, source),

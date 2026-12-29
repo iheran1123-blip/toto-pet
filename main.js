@@ -311,6 +311,34 @@ ipcMain.handle('pet:walk-step', (_event, dx) => {
    读剪贴板文本、发系统通知。绝不执行任意 shell 命令，
    AI 的回复也永远不会自动触发这些动作——只有用户在聊天框
    亲手输入的指令或点按钮才会调用。 */
+/* ============ 反馈给开发者：本机 gh 直接建 GitHub Issue（不跳网页）；没 gh 就写好邮件发开发者邮箱 ============ */
+const FEEDBACK_REPO = 'iheran1123-blip/toto-pet';
+const FEEDBACK_EMAIL = 'heran1123@outlook.com';
+function findGh() {
+  const cands = [process.env.TOTO_GH, '/opt/homebrew/bin/gh', '/usr/local/bin/gh', path.join(os.homedir(), '.local/bin/gh'), '/usr/bin/gh'];
+  for (const p of cands) { try { if (p && fs.existsSync(p)) return p; } catch { /* 忽略 */ } }
+  return 'gh';
+}
+ipcMain.handle('tool:send-feedback', async (_e, payload) => {
+  const text = String((payload && payload.text) || '').trim().slice(0, 4000);
+  if (!text) return { ok: false, error: '空的' };
+  const version = String((payload && payload.version) || '未知').slice(0, 30);
+  const osName = String((payload && payload.os) || process.platform).slice(0, 30);
+  const title = '[反馈] ' + text.replace(/\s+/g, ' ').slice(0, 50);
+  const body = ['## 反馈内容', '', text, '', '---', '- 应用版本：v' + version, '- 操作系统：' + osName, '（由 toto 桌宠「反馈给开发者」直接发送；未包含 API Key、记忆或聊天记录）'].join('\n');
+  const gh = findGh();
+  const r = await new Promise((resolve) => {
+    execFile(gh, ['issue', 'create', '--repo', FEEDBACK_REPO, '--title', title, '--body', body], { timeout: 25000, windowsHide: true }, (err, stdout, stderr) => resolve({ ok: !err, out: String(stdout || '').trim(), errText: String(stderr || (err && err.message) || '').trim() }));
+  });
+  if (r.ok) return { ok: true, via: 'github', url: (r.out.match(/https:\/\/\S+/) || [r.out])[0] };
+  // 没装 gh / 没登录：退回到「写好邮件」发到开发者邮箱（mailto，不跳 GitHub 页面）
+  const mailto = 'mailto:' + FEEDBACK_EMAIL + '?subject=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
+  try {
+    await shell.openExternal(mailto);
+    return { ok: true, via: 'mailto', note: r.errText.slice(0, 200) };
+  } catch (err2) { return { ok: false, error: String(r.errText || (err2 && err2.message) || err2).slice(0, 200) }; }
+});
+
 ipcMain.handle('tool:open-external', async (_e, url) => {
   let parsed;
   try { parsed = new URL(String(url)); } catch { return { ok: false, error: '这个网址我闻着不对' }; }

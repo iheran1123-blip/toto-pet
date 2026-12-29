@@ -41,6 +41,13 @@ const PROBE = String.raw`
   const ctBtn = document.getElementById('btn-test-conn');
   const ctr = ctBtn ? ctBtn.getBoundingClientRect() : null;
   add('账号与连接有 Key 状态 + 测试连接按钮', !!ctState && !!ctBtn && /Key/.test(ctState.textContent || '') && (ctBtn.textContent || '').trim() === '测试连接' && !!ctr && ctr.width > 0 && ctr.height >= 24, ctState ? ctState.textContent + ' · btn ' + (ctr ? Math.round(ctr.width) + '×' + Math.round(ctr.height) : 'hidden') : 'no row');
+  // 设置按钮配色统一：保存设置 = 其它按钮（不能是玻璃棕 #C98A4B；亮色也不能是旧绿字/旧绿边）
+  const saveCS = getComputedStyle(document.getElementById('btn-save-settings'));
+  const delCS = getComputedStyle(document.getElementById('btn-delete-key'));
+  const sameBtnColor = saveCS.backgroundColor === delCS.backgroundColor && saveCS.color === delCS.color && saveCS.borderTopColor === delCS.borderTopColor;
+  const oldColor = /rgb\(201, 138, 75\)/.test(saveCS.backgroundColor) || /rgb\(201, 138, 75\)/.test(saveCS.borderTopColor) || /rgb\(36, 53, 44\)/.test(delCS.color) || /rgb\(220, 235, 210\)/.test(delCS.borderTopColor);
+  add('设置按钮配色统一（保存设置=其它按钮，无棕色/旧绿）', sameBtnColor && !oldColor, 'save ' + saveCS.backgroundColor + ' / ' + saveCS.color + ' / ' + saveCS.borderTopColor + ' · del ' + delCS.backgroundColor + ' / ' + delCS.color + ' / ' + delCS.borderTopColor);
+  add('反馈可直达（bridge.sendFeedback 已接上）', !!(window.petBridge && typeof window.petBridge.sendFeedback === 'function'), window.petBridge && typeof window.petBridge.sendFeedback === 'function' ? 'ok' : 'missing');
 
   const rows = [...document.querySelectorAll('#settings .switch-row')].filter(vis);
   let worst = 0; const badRows = [];
@@ -122,6 +129,16 @@ const PROBE = String.raw`
   };
   const sc0 = scanContrast();
   add('可见文本对比度 AA', sc0.low.length === 0, sc0.n + ' 个文本节点 · ' + (sc0.low.slice(0, 4).join(' / ') || '0 个低于阈值'));
+  // 自定义确认弹窗（退出/删 Key 用）：亮暗都要看得到字（曾暗色白卡浅字）
+  askConfirm('确认一下', '测试文字，退出或删除前确认。', '确定'); await wait(80);
+  const cTitle = document.getElementById('confirm-title'), cText = document.getElementById('confirm-text');
+  const cBg = bgOf(document.querySelector('.confirm-card'));
+  const ctCr = ratio(parse(getComputedStyle(cTitle).color), cBg);
+  const ctTxt = ratio(parse(getComputedStyle(cText).color), cBg);
+  const cCancel = getComputedStyle(document.getElementById('btn-confirm-cancel'));
+  const ctCan = ratio(parse(cCancel.color), bgOf(document.getElementById('btn-confirm-cancel')));
+  add('确认弹窗亮/暗都可读（标题/正文/取消按钮 AA）', ctCr >= 4.5 && ctTxt >= 4.5 && ctCan >= 4.5, 'title ' + ctCr + ' / text ' + ctTxt + ' / cancel ' + ctCan);
+  settleConfirm(false); await wait(60);
   const anyMsg = document.querySelector('#messages .msg');
   add('消息不做 opacity 渐显（动画卡住会看不清）', !!anyMsg && getComputedStyle(anyMsg).animationName === 'none', anyMsg ? getComputedStyle(anyMsg).animationName : 'no message');
 

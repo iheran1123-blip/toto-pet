@@ -1575,10 +1575,9 @@ async function clipboardToAI(action) {
 }
 
 
-/* ---- 反馈给开发者（GitHub Issue 预填）----
+/* ---- 反馈给开发者（直达：用本机 gh 直接建 GitHub Issue，不跳网页；没 gh 就写好邮件发到开发者邮箱）----
    只带反馈内容 + 应用版本 + 操作系统；不带 API Key、记忆本、
-   聊天记录等任何个人数据。打开浏览器前先弹窗预览确认，
-   用户在 GitHub 页面上点提交才真正发出。 */
+   聊天记录等任何个人数据。发送前用应用内弹窗预览确认。 */
 async function sendFeedback(content) {
   const text = (content || '').trim();
   if (!text) {
@@ -1588,26 +1587,19 @@ async function sendFeedback(content) {
   let version = '未知';
   try { if (bridge.appVersion) version = await bridge.appVersion(); } catch {}
   const osName = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' }[bridge.platform] || bridge.platform || '未知系统';
-  const title = '[反馈] ' + text.slice(0, 60);
-  const body = [
-    '## 反馈内容',
-    text,
-    '',
-    '---',
-    '- 应用版本：v' + version,
-    '- 操作系统：' + osName,
-    '（由 toto 桌宠「反馈给开发者」生成；未包含 API Key、记忆或聊天记录）'
-  ].join('\n');
-  if (!window.confirm('把下面这条反馈发给开发者吗？\n会打开浏览器到 GitHub，你确认后点提交才发出。\n\n「' + text + '」\n\n附带：应用版本 v' + version + '、' + osName + '（不含 API Key、记忆、聊天记录）')) {
-    addMsg('sys', '好，不发啦，我乖乖待着 🐾');
-    return;
-  }
-  const url = 'https://github.com/iheran1123-blip/toto-pet/issues/new?title=' +
-    encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
-  if (bridge.openExternal) {
-    const res = await bridge.openExternal(url);
-    if (res && res.ok === false) addMsg('sys', '呜，浏览器没打开…你可以自己去 github.com/iheran1123-blip/toto-pet 提 Issue 哦。');
-    else { addMsg('toto', '汪，反馈页打开啦！点绿色 Submit 就送到开发者那里了，谢谢你 💬🐾'); say('谢谢反馈！'); setPose('heart'); }
+  const ok = await askConfirm('把这条反馈发给开发者吗？', '会直接发到开发者的 GitHub Issue，不用跳网页、不用你再点提交。\n\n「' + text + '」\n\n附带：应用版本 v' + version + '、' + osName + '（不含 API Key、记忆、聊天记录）', '发送');
+  if (!ok) { addMsg('sys', '好，不发啦，我乖乖待着 🐾'); return; }
+  if (!(window.petBridge && window.petBridge.sendFeedback)) { addMsg('sys', '呜，这版还发不出去…重启我再试试 🐾'); return; }
+  addMsg('sys', '正在把反馈叼给开发者…');
+  let res = null;
+  try { res = await window.petBridge.sendFeedback({ text, version, os: osName }); } catch (err) { res = { ok: false, error: String((err && err.message) || err) }; }
+  if (res && res.ok && res.via === 'github') {
+    addMsg('toto', '汪，反馈已经直接发到开发者的 GitHub 啦，谢谢你 💬🐾' + (res.url ? '\n' + res.url : ''));
+    say('谢谢反馈！'); setPose('heart');
+  } else if (res && res.ok && res.via === 'mailto') {
+    addMsg('toto', '这台电脑上没找到能直发 GitHub 的 gh，我已经帮你把邮件写好发到 heran1123@outlook.com，你点一下发送就行 🐾');
+  } else {
+    addMsg('sys', '呜，反馈没发出去：' + ((res && res.error) || '未知错误') + '。可以直接发邮件到 heran1123@outlook.com');
   }
 }
 
@@ -1623,7 +1615,7 @@ const HELP_TEXT = [
   '· 我的便签 —— 查看便签；完成便签 交报告 / 撕掉便签 交报告',
   '· 记住我喜欢喝美式 —— 手动存进记忆本',
   '· 你记得什么 / 忘掉美式 —— 查看/删除记忆',
-  '· 反馈走路太快了 —— 把意见发给开发者（GitHub）',
+  '· 反馈走路太快了 —— 把意见直接发给开发者',
   '· 开始上班 / 下班啦 —— 赚钱计数（需先在设置里开启并填月薪）',
   '小彩蛋：连点我 5 下试试 🔨✨',
   '其他想聊的直接说，我用我的小脑瓜陪你聊 🐾'
@@ -1795,8 +1787,18 @@ function handleLocalCommand(raw) {
     if (target === '文件' || target === '文件夹') {
       addMsg('toto', '想打开哪个呀？文件可以直接拖给我，或者说应用名比如「打开微信」，我去叼 📂'); return true;
     }
+    const SITE_ALIASES = {
+      'bilibili': 'https://www.bilibili.com', 'b站': 'https://www.bilibili.com', '哔哩哔哩': 'https://www.bilibili.com', '哔哩': 'https://www.bilibili.com',
+      '微博': 'https://weibo.com', '知乎': 'https://www.zhihu.com', '小红书': 'https://www.xiaohongshu.com',
+      '淘宝': 'https://www.taobao.com', '京东': 'https://www.jd.com', '百度': 'https://www.baidu.com',
+      'github': 'https://github.com', 'youtube': 'https://www.youtube.com', 'b站首页': 'https://www.bilibili.com'
+    };
+    const siteUrl = SITE_ALIASES[target.toLowerCase()] || SITE_ALIASES[target];
     const domainLike = /^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}(\/\S*)?$/.test(target);
-    if (/^https?:\/\//i.test(target) || domainLike) {
+    if (siteUrl) {
+      if (bridge.openExternal) bridge.openExternal(siteUrl);
+      addMsg('toto', '汪，带你去 ' + siteUrl + ' 🌐');
+    } else if (/^https?:\/\//i.test(target) || domainLike) {
       const url = /^https?:\/\//i.test(target) ? target : 'https://' + target;
       if (bridge.openExternal) bridge.openExternal(url);
       addMsg('toto', '汪，带你去 ' + url + ' 🌐');
