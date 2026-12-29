@@ -25,20 +25,21 @@
     },
     "productName": "Toto桌宠",
     "asarUnpack": [
-      "**/*.node"
+      "**/node_modules/**/*.node"
     ],
     "publish": [
       {
         "provider": "github",
         "owner": "iheran1123-blip",
-        "repo": "toto-pet"
+        "repo": "toto-pet",
+        "releaseType": "release"
       }
     ],
     "win": {
       "target": [
-        "nsis",
-        "portable"
-      ]
+        "nsis"
+      ],
+      "artifactName": "TotoPet-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -46,7 +47,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Toto桌宠"
-    }
+    },
+    "icon": "assets/toto-happy.png"
   },
   "description": "toto 桌面宠物（macOS / Windows）：三色柯基，可聊天、接 DeepSeek / OpenAI 兼容接口、做文件小工具",
   "devDependencies": {
@@ -62,11 +64,11 @@
     "start": "electron .",
     "release": "electron-builder --publish always",
     "dist:mac": "electron-builder --mac",
-    "dist:win": "electron-builder --win",
+    "dist:win": "electron-builder --win nsis --publish never",
     "release:mac": "electron-builder --mac --publish always",
-    "release:win": "electron-builder --win --publish always"
+    "release:win": "electron-builder --win nsis --publish always"
   },
-  "version": "1.0.8",
+  "version": "1.0.9",
   "optionalDependencies": {
     "uiohook-napi": "^1.5.4"
   },

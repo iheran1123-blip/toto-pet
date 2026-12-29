@@ -180,7 +180,7 @@ API Key 只负责「动脑子」：聊天、总结、翻译。打开应用、搜
 
 toto 每次启动会悄悄检查 GitHub 仓库 `iheran1123-blip/toto-pet` 的 Releases；有新版本会弹窗问你，确认后才下载，下载完再问是否重启安装。也可以在 ⚙️ 设置里点「检查更新」手动查。开发模式（`npm start`）不检查更新。
 
-发布新版（给维护者）：改 `package.json` 版本号后运行 `npm run release`（需设置 `GH_TOKEN` 环境变量），electron-builder 会把 dmg/zip 和更新元数据传到 GitHub Releases。
+发布新版（给维护者）：改 `package.json` 版本号后运行 `npm run release`（需设置 `GH_TOKEN` 环境变量），electron-builder 会把安装包和更新元数据（Windows 为 `latest.yml`）传到 GitHub Releases。正式版只走 electron-updater，不再使用 `update.json` 热更新。
 
 > ⚠️ **未签名限制**：macOS 对未签名应用的自动更新可能被 Gatekeeper 拦截（下载了却装不上）。遇到这种情况，手动去 GitHub Releases 下载新版 zip/dmg 覆盖安装即可，设置和提醒都在本机，不会丢。
 
@@ -210,21 +210,23 @@ toto 会出现在屏幕右下角。点它聊天，按住拖动换位置，面板
 npm run dist:win
 ```
 
-产物在 `dist\` 目录，两种：
+产物在 `dist\` 目录：
 
-- `toto桌宠 Setup x.x.x.exe`：NSIS 安装版，双击安装，可选安装目录，自动建桌面和开始菜单快捷方式；
-- `toto桌宠 x.x.x.exe`：portable 免安装版，双击直接跑，不写注册表，适合放 U 盘或先试试。
+- `TotoPet-Setup-x.x.x.exe`：NSIS 正式安装版，双击安装，可选安装目录，自动建桌面和开始菜单快捷方式；
+- `latest.yml` 与 `.blockmap`：electron-updater 自动更新元数据，必须和安装包一起上传到同一个 GitHub Release。
+
+正式版不再提供 portable/散装 zip 更新路径；旧散装版需先手动安装一次 NSIS 正式版，之后才能自动更新。
 
 在 Mac 上打包：`npm run dist:mac`。`npm run dist` 则按当前系统打包。
 
 > ⚠️ **SmartScreen 提示**：这个应用没有做 Windows 代码签名，第一次运行安装包时，Windows 可能弹出蓝色窗口「Windows 已保护你的电脑」。
-> 这是未签名应用的常规提示，不代表有病毒。点「更多信息」→「仍要运行」即可安装。portable 版同样处理。
+> 这是未签名应用的常规提示，不代表有病毒。点「更多信息」→「仍要运行」即可安装。
 
 ### Windows 版和 Mac 版的差异
 
 - 「打开微信」等指令：Windows 走 `start` 命令按应用名查找，内置了微信/钉钉/飞书/记事本等中文名对照；找不到时会提示，没装的应用打不开是正常的；
 - 键鼠反应：Windows 不需要像 Mac 那样授权，但依赖 `uiohook-napi` 原生模块装成功（见上）；
-- 自动更新：Windows 未签名一般也能走 GitHub Releases 自动更新（NSIS 版），比 Mac 顺畅；portable 版不能自动更新，想更新请手动下载新版 exe 覆盖；
+- 自动更新：Windows 正式版只走 NSIS + GitHub Releases 的 electron-updater；旧散装版不能自动升级到正式版，需先手动安装一次。
 - 通知：已设置 AppUserModelID，提醒会走 Windows 通知中心；如果收不到，检查「设置 → 系统 → 通知」里是否允许 toto桌宠 / Electron 发通知；
 - 退出：Windows 上关掉 toto 窗口即退出程序（Mac 上是常驻，用面板 ✕ 退出）。
 

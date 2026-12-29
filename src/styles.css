@@ -618,8 +618,6 @@ body.quiet-watch #pet-stage{animation-duration:5.2s}
 
 /* v1.0.4-private */
 #pet-stage.pretend-ignore #pet-react{transform:rotate(-7deg) translateX(6px);transition:transform .35s var(--ease)}
-#update-modal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(43,33,24,.28);z-index:60;border-radius:inherit}
-#update-modal[hidden]{display:none}
 #action-menu{max-height:70vh;overflow-y:auto}
 input[type=range]{width:100%}
 

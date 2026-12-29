@@ -863,8 +863,7 @@ function currentSettings() {
     features: loadFeatures(),
     sttUrl: s.sttUrl || '',
     sttModel: s.sttModel || '',
-    obedience: ((s.features && s.features.obedience === false) ? 100 : (typeof s.obedience === 'number' ? s.obedience : 80)),
-    updateConfigUrl: s.updateConfigUrl || ''
+    obedience: ((s.features && s.features.obedience === false) ? 100 : (typeof s.obedience === 'number' ? s.obedience : 80))
   };
 }
 // 旧版本把 Key 明文存在 localStorage：迁移到主进程加密存储后立刻删掉明文
@@ -886,7 +885,6 @@ async function fillSettingsForm() {
   if ($('cfg-stt-url')) $('cfg-stt-url').value = s.sttUrl || '';
   if ($('cfg-stt-model')) $('cfg-stt-model').value = s.sttModel || '';
   if ($('cfg-obedience')) { $('cfg-obedience').value = s.obedience; $('obedience-val').textContent = s.obedience + '%'; }
-  if ($('cfg-update-url')) $('cfg-update-url').value = s.updateConfigUrl || '';
   const has = window.petBridge && window.petBridge.hasApiKey ? await window.petBridge.hasApiKey() : false;
   $('cfg-apikey').placeholder = has ? '已经藏好啦（加密的），留空不改，填新的就换掉' : 'sk-...';
   document.querySelectorAll('[data-feature]').forEach((el) => { el.checked = featureOn(el.dataset.feature); });
@@ -972,8 +970,7 @@ $('btn-save-settings').addEventListener('click', async () => {
     sttUrl: $('cfg-stt-url') ? $('cfg-stt-url').value.trim() : '',
     sttModel: $('cfg-stt-model') ? $('cfg-stt-model').value.trim() : '',
     earnings: loadEarningsConfig(),
-    obedience: $('cfg-obedience') ? Number($('cfg-obedience').value) : 80,
-    updateConfigUrl: $('cfg-update-url') ? $('cfg-update-url').value.trim() : ''
+    obedience: $('cfg-obedience') ? Number($('cfg-obedience').value) : 80
   }));
   const newKey = $('cfg-apikey').value.trim();
   if (newKey && window.petBridge && window.petBridge.setApiKey) {
@@ -1866,10 +1863,6 @@ if (bridge.appVersion) {
 }
 $('btn-check-update').addEventListener('click', async () => {
   addMsg('sys', '我去闻闻有没有新本领…🐾');
-  if (typeof checkRemoteUpdateConfig === 'function') {
-    const r = await checkRemoteUpdateConfig(true);
-    if (r && r.update) return;
-  }
   if (bridge.checkUpdate) await bridge.checkUpdate();
 });
 if (bridge.onUpdateStatus) {
@@ -3090,56 +3083,10 @@ function typeVoiceThenSubmit(text) {
 }
 
 
-/* ============ v1.0.4-private：热更新/强更底座 ============ */
+/* ============ 听话度 ============ */
 const obSlider = document.getElementById('cfg-obedience');
 if (obSlider) obSlider.addEventListener('input', () => { $('obedience-val').textContent = obSlider.value + '%'; const s = loadSettings(); s.obedience = Number(obSlider.value); if (s.features) delete s.features.obedience; localStorage.setItem('toto-pet-settings', JSON.stringify(s)); });
-
-function compareVersions(a, b) {
-  const pa = String(a).replace(/[^0-9.].*$/, '').split('.').map(Number);
-  const pb = String(b).replace(/[^0-9.].*$/, '').split('.').map(Number);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const d = (pa[i] || 0) - (pb[i] || 0);
-    if (d) return d;
-  }
-  return 0;
-}
-let updateDownloadUrl = ''; let updateFiles = [];
-async function checkRemoteUpdateConfig(manual) {
-  const url = (loadSettings().updateConfigUrl || '').trim() || 'https://raw.githubusercontent.com/iheran1123-blip/toto-pet/main/update.json';
-  let cfg;
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 6000);
-    const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
-    clearTimeout(timer);
-    if (!res.ok) return { ok: false, reason: 'http' };
-    cfg = await res.json();
-  } catch { return { ok: false, reason: 'fetch-failed' }; } // 拉取失败静默
-  if (!cfg || !cfg.latestVersion) return { ok: false, reason: 'bad-config' };
-  let cur = '1.0.4';
-  try { if (bridge.appVersion) cur = await bridge.appVersion(); } catch {}
-  if (compareVersions(cfg.latestVersion, cur) <= 0) {
-    if (manual) addMsg('sys', '汪，我已经是最新的啦（v' + cur + '）🐾');
-    return { ok: true, update: false };
-  }
-  updateDownloadUrl = /^https:\/\//.test(cfg.downloadUrl || '') ? cfg.downloadUrl : ''; updateFiles = Array.isArray(cfg.files) ? cfg.files : [];
-  const force = cfg.forceUpdate === true;
-  $('update-title').textContent = force ? 'toto 需要更新才能继续陪你' : 'toto 有新版本啦';
-  $('update-text').textContent = '新版本 v' + cfg.latestVersion + (cfg.notes ? '：' + String(cfg.notes).slice(0, 200) : '') + (force ? '（这次是重要修复，更新后我再回来）' : '');
-  $('btn-update-skip').hidden = force;
-  $('update-modal').hidden = false;
-  if (panelOpen === false && typeof togglePanel === 'function') togglePanel(true);
-  return { ok: true, update: true, force };
-}
-const btnSkip = document.getElementById('btn-update-skip');
-if (btnSkip) btnSkip.addEventListener('click', () => { $('update-modal').hidden = true; say('好哒，先不更新，我乖乖的 🐾'); });
-const btnDl = document.getElementById('btn-update-download');
-if (btnDl) btnDl.addEventListener('click', async () => {
-  if (bridge.applyHotUpdate) { btnDl.disabled = true; btnDl.textContent = '更新中…'; const r = await bridge.applyHotUpdate(updateFiles); if (r && r.ok) { btnDl.textContent = '更新好啦，重启中…'; say('更新好啦，我重启一下马上回来 🐾', 4000, true); } else { btnDl.disabled = false; btnDl.textContent = '一键更新'; say('更新没成功：' + ((r && r.error) || '检查网络再试') + ' 🐾', 6000, true); } }
-  else if (bridge.checkUpdate) bridge.checkUpdate();
-});
-setTimeout(() => { checkRemoteUpdateConfig(false); }, 8000);
-window.totoV104 = { obedienceRate, playAction, showActionMenu, compareVersions, checkRemoteUpdateConfig, ACTION_MENU, ACTION_MENU_GROUPS, openDrawer, closeDrawer };
+window.totoV104 = { obedienceRate, playAction, showActionMenu, ACTION_MENU, ACTION_MENU_GROUPS, openDrawer, closeDrawer };
 
 /* ============ 面板改版（v1.0.8）============
    骨架（Claude）：左侧对话/功能导航 + 消息流 + 固定在底部的输入框，长文本好读；

@@ -411,7 +411,7 @@ ipcMain.handle('tool:notify', (_e, title, body) => {
    流程：检查 -> 有新版弹窗询问 -> 用户确认才下载 -> 下载完询问重启安装。
    开发模式（npm start）或还没发 Release 时静默失败，不报错打扰。
    注意：macOS 未签名应用的自动更新可能被 Gatekeeper 限制；Windows 未签名一般能自动更新（NSIS），
-   失败时请手动下载新版 zip 覆盖（见 README）。 */
+   失败时请手动下载新版 NSIS 安装包覆盖安装（见 README）。 */
 let autoUpdater = null;
 try { ({ autoUpdater } = require('electron-updater')); } catch { autoUpdater = null; }
 let manualCheck = false;
@@ -423,7 +423,7 @@ function sendUpdateStatus(text) {
 function checkForUpdates(manual) {
   manualCheck = !!manual;
   if (!autoUpdater || !app.isPackaged) {
-    if (manual) sendUpdateStatus('汪，我现在是练习模式，还学不了新本领，打包版才可以哦 🐾');
+    if (manual) sendUpdateStatus('汪，开发模式不能自动更新；请用正式安装版检查更新 🐾');
     return { ok: false, reason: 'dev-or-missing' };
   }
   autoUpdater.autoDownload = false; // 先问用户，再下载
@@ -449,7 +449,7 @@ if (autoUpdater) {
     if (response === 0) {
       sendUpdateStatus('我在努力长大…0%');
       autoUpdater.downloadUpdate().catch((err) =>
-        sendUpdateStatus('呜，学新本领时摔了一跤：' + err.message + '，可以手动下载新版 zip 覆盖哦'));
+        sendUpdateStatus('呜，学新本领时摔了一跤：' + err.message + '，可以手动下载新版安装包覆盖安装哦'));
     } else {
       sendUpdateStatus('好哒，我先乖乖等着，想学了再叫我 🐾');
     }
@@ -484,51 +484,6 @@ if (autoUpdater) {
 }
 
 ipcMain.handle('tool:check-update', () => checkForUpdates(true));
-ipcMain.handle('tool:download-update', async (_e, url) => {
-  try {
-    const u = new URL(String(url || ''));
-    const okHost = ['github.com','raw.githubusercontent.com','objects.githubusercontent.com'].includes(u.hostname);
-    if (u.protocol !== 'https:' || !okHost) return { ok: false, error: '只从 GitHub 下载更新' };
-    const fs = require('fs'); const path = require('path');
-    const name = path.basename(u.pathname) || 'toto-pet-update.zip';
-    const dest = path.join(app.getPath('downloads'), name);
-    const res = await fetch(u.href);
-    if (!res.ok) return { ok: false, error: 'HTTP ' + res.status };
-    const buf = Buffer.from(await res.arrayBuffer());
-    fs.writeFileSync(dest, buf);
-    shell.showItemInFolder(dest);
-    return { ok: true, path: dest };
-  } catch (err) { return { ok: false, error: err.message }; }
-});
-
-
-/* 真一键更新：从 GitHub raw 直拉小文件覆盖 app 目录后重启，不依赖 Release 附件 */
-ipcMain.handle('tool:apply-hot-update', async (_e, files) => {
-  const allow = ['main.js','preload.js','package.json','src/index.html','src/renderer.js','src/styles.css','src/clips.js','assets/heart2.png','assets/heart3.png','assets/heart4.png','assets/heart5.png','assets/heart6.png','assets/heart7.png','assets/heart8.png','assets/toto-heart.png','assets/clips/walk.webm'];
-  const list = (Array.isArray(files) && files.length ? files : allow).filter(f => allow.includes(f));
-  if (!list.length) return { ok:false, error:'没有可更新文件' };
-  try {
-    const appDir = app.getAppPath();
-    const staged = [];
-    for (const f of list) {
-      const url = 'https://raw.githubusercontent.com/iheran1123-blip/toto-pet/main/' + f;
-      const res = await fetch(url, { cache:'no-store' });
-      if (!res.ok) return { ok:false, error:f+' HTTP '+res.status };
-      const buf = Buffer.from(await res.arrayBuffer());
-      if (!buf.length || buf.length > 2*1024*1024) return { ok:false, error:f+' 大小异常' };
-      staged.push([f, buf]);
-    }
-    for (const [f, buf] of staged) {
-      const dest = path.join(appDir, f);
-      try { fs.copyFileSync(dest, dest + '.bak'); } catch {}
-      fs.mkdirSync(path.dirname(dest), { recursive:true });
-      fs.writeFileSync(dest, buf);
-    }
-    setTimeout(() => { app.relaunch(); app.exit(0); }, 600);
-    return { ok:true, files:list };
-  } catch (err) { return { ok:false, error:err.message }; }
-});
-
 ipcMain.handle('tool:app-version', () => app.getVersion());
 
 /* 开机自启（v1.8.5）：设置「功能开关」里可开/关，默认关。
