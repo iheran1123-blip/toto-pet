@@ -3051,6 +3051,7 @@ function bumpAffinity(n) {
   life.affinity = Math.min(100, Math.max(0, life.affinity + n));
   saveLife(); renderLifeStatus();
 }
+let hoverHint = ''; // 悬停按钮时，顶上那一栏（#persona-line）临时显示短简介
 function lifeMood() {
   if (idleSec >= 600) return '趴着等你回来';
   if (life.energy < 30) return '有点困了';
@@ -3058,7 +3059,7 @@ function lifeMood() {
   if (life.energy >= 75) return '精神满满';
   return '安稳陪着你';
 }
-function renderLifeStatus() { const el = $('persona-line'); if (el) el.textContent = lifeMood(); }
+function renderLifeStatus() { const el = $('persona-line'); if (el) el.textContent = hoverHint || lifeMood(); }
 
 /* —— 请求预算：所有生活感请求共用 —— */
 let lifeCalls = []; // 最近一小时的请求时间
@@ -3242,4 +3243,19 @@ async function refreshAccessStatus() {
   const hdr = { 'btn-rail': 'menu', 'btn-settings': 'settings', 'btn-collapse': 'minus', 'btn-panel-close': 'x' };
   for (const [id, k] of Object.entries(hdr)) { const b = document.getElementById(id); if (b) b.innerHTML = svg(k, 16); }
   const cm = document.querySelector('#tool-chips .chip-more'); if (cm) cm.innerHTML = svg('more', 15);
+})();
+
+
+/* ===== 主界面按钮悬停：顶上那一栏（#persona-line）显示 2–4 字短简介（用户 2026-12-30）===== */
+(function hoverHints() {
+  const panel = document.getElementById('panel');
+  if (!panel) return;
+  let cur = null;
+  const pick = (t) => (t && t.closest) ? t.closest('button[data-hint]') : null;
+  const show = (b) => { if (!b || cur === b) return; cur = b; hoverHint = b.dataset.hint; renderLifeStatus(); };
+  const clear = (b) => { if (!cur || (b && b !== cur)) return; cur = null; hoverHint = ''; renderLifeStatus(); };
+  panel.addEventListener('pointerover', (e) => { const b = pick(e.target); if (b) show(b); });
+  panel.addEventListener('pointerout', (e) => { const b = pick(e.target); if (b && b === cur) { if (!(e.relatedTarget && b.contains(e.relatedTarget))) clear(b); } });
+  panel.addEventListener('focusin', (e) => { const b = pick(e.target); if (b) show(b); });
+  panel.addEventListener('focusout', (e) => { const b = pick(e.target); if (b === cur) clear(b); });
 })();

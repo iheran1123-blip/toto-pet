@@ -18,11 +18,11 @@
           </div>
         </div>
         <div class="head-btns">
-          <button id="btn-rail" title="对话与功能" aria-label="对话与功能" aria-expanded="false">☰</button>
-          <button id="btn-theme" title="切换白天/黑夜" aria-label="切换白天/黑夜">🌙</button>
-          <button id="btn-settings" title="设置" aria-label="设置">⚙️</button>
-          <button id="btn-collapse" title="最小化" aria-label="最小化">—</button>
-          <button id="btn-panel-close" title="关闭面板" aria-label="关闭面板">✕</button>
+          <button id="btn-rail" data-hint="侧栏" title="对话与功能" aria-label="对话与功能" aria-expanded="false">☰</button>
+          <button id="btn-theme" data-hint="切换亮暗" title="切换白天/黑夜" aria-label="切换白天/黑夜">🌙</button>
+          <button id="btn-settings" data-hint="设置" title="设置" aria-label="设置">⚙️</button>
+          <button id="btn-collapse" data-hint="最小化" title="最小化" aria-label="最小化">—</button>
+          <button id="btn-panel-close" data-hint="关闭" title="关闭面板" aria-label="关闭面板">✕</button>
         </div>
       </header>
       <div id="conn-status" class="conn-status" role="status" hidden>
@@ -125,8 +125,8 @@
       </div>
       <div id="composer">
         <div id="tool-chips" aria-label="快捷工具">
-          <button type="button" class="chip" data-chip="help">能做什么</button>
-          <button type="button" class="chip" data-chip="memory">记忆本</button>
+          <button type="button" class="chip" data-chip="help" data-hint="新手指引">能做什么</button>
+          <button type="button" class="chip" data-chip="memory" data-hint="记忆本">记忆本</button>
         </div>
                 <form id="chat-form">
                     <input id="chat-input" type="text" placeholder="跟 Toto 说点什么…" aria-label="跟 Toto 说点什么" autocomplete="off">
@@ -134,13 +134,13 @@
         </form>
       </div>
       <nav id="tool-rail" aria-label="动作与模式">
-        <button type="button" class="tool-rail-btn" data-tool="actions" title="点播动作" aria-label="点播动作"><span class="tr-ico">🎭</span><span class="tr-label">动作</span></button>
-        <button type="button" class="tool-rail-btn" data-tool="work" title="工作模式" aria-label="工作模式" aria-pressed="false"><span class="tr-ico">💼</span><span class="tr-label">工作</span></button>
-        <button type="button" class="tool-rail-btn" data-tool="wasd" title="遛狗" aria-label="遛狗"><span class="tr-ico">🚶</span><span class="tr-label">遛狗</span></button>
-        <button type="button" class="tool-rail-btn" data-tool="quiet" title="看剧安静模式" aria-label="看剧安静模式" aria-pressed="false"><span class="tr-ico">🎬</span><span class="tr-label">看剧安静</span></button>
-        <button type="button" class="tool-rail-btn" data-tool="password" title="输密码" aria-label="输密码"><span class="tr-ico">🙈</span><span class="tr-label">输密码</span></button>
-        <button type="button" class="tool-rail-btn" data-tool="hide" title="隐藏" aria-label="隐藏"><span class="tr-ico">🫥</span><span class="tr-label">隐藏</span></button>
-        <button type="button" class="rail-feedback" id="btn-feedback-link" title="反馈给开发者" aria-label="反馈给开发者">反馈</button>
+        <button type="button" class="tool-rail-btn" data-tool="actions" data-hint="点播动作" title="点播动作" aria-label="点播动作"><span class="tr-ico">🎭</span><span class="tr-label">动作</span></button>
+        <button type="button" class="tool-rail-btn" data-tool="work" data-hint="工作模式" title="工作模式" aria-label="工作模式" aria-pressed="false"><span class="tr-ico">💼</span><span class="tr-label">工作</span></button>
+        <button type="button" class="tool-rail-btn" data-tool="wasd" data-hint="遛狗" title="遛狗" aria-label="遛狗"><span class="tr-ico">🚶</span><span class="tr-label">遛狗</span></button>
+        <button type="button" class="tool-rail-btn" data-tool="quiet" data-hint="看剧安静" title="看剧安静模式" aria-label="看剧安静模式" aria-pressed="false"><span class="tr-ico">🎬</span><span class="tr-label">看剧安静</span></button>
+        <button type="button" class="tool-rail-btn" data-tool="password" data-hint="输密码" title="输密码" aria-label="输密码"><span class="tr-ico">🙈</span><span class="tr-label">输密码</span></button>
+        <button type="button" class="tool-rail-btn" data-tool="hide" data-hint="隐藏" title="隐藏" aria-label="隐藏"><span class="tr-ico">🫥</span><span class="tr-label">隐藏</span></button>
+        <button type="button" class="rail-feedback" id="btn-feedback-link" data-hint="反馈" title="反馈给开发者" aria-label="反馈给开发者">反馈</button>
       </nav>
       </div>
       </div>

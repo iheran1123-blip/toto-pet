@@ -162,6 +162,18 @@ const PROBE = String.raw`
   const wcr = railWork ? ratio(parse(getComputedStyle(railWork).color), bgOf(railWork)) : 0;
   add('右栏工作模式按钮文字可见', wcr >= 4.5, railWork ? getComputedStyle(railWork).color + ' on ' + JSON.stringify(bgOf(railWork)) + ' = ' + wcr : 'no work btn');
   add('工作模式只留右栏（无设置开关/无 quick 抽屉/侧栏无重复入口）', !!railWork && !document.querySelector('#settings [data-feature="workScene"]') && !document.getElementById('quick') && !document.getElementById('btn-work-mode') && !document.querySelector('[data-rail="quick"]') && !document.querySelector('[data-rail="work"]'), 'rail=' + !!railWork + ' setting=' + !!document.querySelector('#settings [data-feature="workScene"]') + ' quick=' + !!document.getElementById('quick') + ' railQuick=' + !!document.querySelector('[data-rail="quick"]') + ' railWork=' + !!document.querySelector('[data-rail="work"]'));
+  // 悬停短简介：主界面按钮都有 data-hint（发送除外），hover 时顶上那一栏（#persona-line）显示它
+  const hbtns = [...document.querySelectorAll('#panel-head button, #tool-chips .chip, #tool-rail .tool-rail-btn, #btn-feedback-link')];
+  const hinted = hbtns.filter((b) => b.dataset.hint).length;
+  const sendHas = !!document.getElementById('btn-send').dataset.hint;
+  add('主界面按钮都有 data-hint（发送除外）', hinted === hbtns.length && !sendHas, hinted + '/' + hbtns.length + ' · send=' + sendHas);
+  const hb = document.getElementById('btn-settings'); const pl = document.getElementById('persona-line');
+  const beforeHint = pl.textContent;
+  hb.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+  const hintShown = pl.textContent; // 同步读：dispatchEvent 的监听是同步跑的（真鼠标悬停事件不会插进来）
+  hb.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
+  const afterHint = pl.textContent;
+  add('悬停按钮 → 顶上那一栏显示短简介并还原', hintShown === '设置' && afterHint === lifeMood(), 'before「' + beforeHint + '」→ hover「' + hintShown + '」→ after「' + afterHint + '」');
   const chipKinds = [...document.querySelectorAll('#tool-chips .chip')].map((c) => c.dataset.chip).join(',');
   const chipSvgs = [...document.querySelectorAll('#tool-chips .chip')].every((c) => c.querySelector('svg.ico'));
   add('快捷栏只剩 能做什么 / 记忆本，且都有图标', chipKinds === 'help,memory' && chipSvgs, chipKinds + ' · 每个都有 svg=' + chipSvgs);
