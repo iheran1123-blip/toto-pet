@@ -1,9 +1,11 @@
-// toto桌宠 v1.0.15
+// toto桌宠 v1.0.16
 const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor, clipboard, Notification, dialog, safeStorage, session, globalShortcut, systemPreferences, nativeTheme, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execFile, spawn } = require('child_process');
 const os = require('os');
+const https = require('https');
+const crypto = require('crypto');
 
 let win = null;
 const PET_W = 220;
@@ -485,21 +487,137 @@ function checkForUpdates(manual) {
   return { ok: true };
 }
 
+/* ---- macOS 未签名应用的自定义更新：直接从 GitHub Release 下 zip、验 sha512、解压，再换掉 .app 并重启 ----
+   背景：electron-updater 的 Mac 自动安装走 Squirrel.Mac，必须 Apple 开发者签名，未签名必失败。
+   所以 Mac 走这里：同一个 GitHub Release 的 latest-mac.yml + zip（不是 git 拉代码）。 */
+let macStaged = null;
+function parseLatestMacYml(txt) {
+  const out = { version: '', files: [] };
+  let cur = null;
+  for (const line of String(txt || '').split(/\r?\n/)) {
+    let m;
+    if ((m = line.match(/^version:\s*(\S+)/))) out.version = m[1];
+    else if ((m = line.match(/^\s*-\s*url:\s*(\S+)/))) { cur = { url: m[1] }; out.files.push(cur); }
+    else if (cur && (m = line.match(/^\s+sha512:\s*(\S+)/))) cur.sha512 = m[1];
+    else if (cur && (m = line.match(/^\s+size:\s*(\d+)/))) cur.size = Number(m[1]);
+  }
+  return out;
+}
+function downloadToFile(url, dest, onProgress) {
+  return new Promise((resolve, reject) => {
+    const go = (u, depth) => {
+      const req = https.get(u, { headers: { 'User-Agent': 'toto-pet-updater', Accept: 'application/octet-stream' } }, (res) => {
+        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+          res.resume();
+          if (depth > 5) return reject(new Error('重定向太多'));
+          return go(new URL(res.headers.location, u).href, depth + 1);
+        }
+        if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
+        const total = Number(res.headers['content-length'] || 0);
+        let got = 0, last = 0;
+        const file = fs.createWriteStream(dest);
+        res.on('data', (c) => {
+          got += c.length;
+          const now = Date.now();
+          if (onProgress && now - last > 800) { last = now; onProgress(total ? Math.min(99, Math.round(got / total * 100)) : 0); }
+        });
+        res.on('error', reject);
+        file.on('error', reject);
+        file.on('finish', () => file.close(() => resolve(got)));
+        res.pipe(file);
+      });
+      req.on('error', reject);
+      req.setTimeout(120000, () => req.destroy(new Error('下载超时')));
+    };
+    go(url, 0);
+  });
+}
+async function macPrepareUpdate(version) {
+  const tag = 'v' + version;
+  const base = 'https://github.com/iheran1123-blip/toto-pet/releases/download/' + tag + '/';
+  const ymlRes = await fetch(base + 'latest-mac.yml', { cache: 'no-store' });
+  if (!ymlRes.ok) throw new Error('找不到更新清单（HTTP ' + ymlRes.status + '）');
+  const yml = parseLatestMacYml(await ymlRes.text());
+  if (yml.version && yml.version !== String(version)) throw new Error('更新清单版本对不上');
+  const zipFile = yml.files.find((f) => /\.zip$/i.test(f.url) && !/x64/i.test(f.url)) || yml.files.find((f) => /\.zip$/i.test(f.url));
+  if (!zipFile) throw new Error('更新清单里没有 zip 包');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'toto-update-'));
+  const zipPath = path.join(dir, 'update.zip');
+  await downloadToFile(base + zipFile.url, zipPath, (p) => sendUpdateStatus('我在努力长大…' + p + '%'));
+  sendUpdateStatus('新本领下载好啦，正在安装…');
+  if (zipFile.sha512) {
+    const hash = crypto.createHash('sha512').update(fs.readFileSync(zipPath)).digest('base64');
+    if (hash !== zipFile.sha512) throw new Error('更新包校验没通过，不敢装');
+  }
+  const extDir = path.join(dir, 'app');
+  fs.mkdirSync(extDir, { recursive: true });
+  await new Promise((res, rej) => execFile('ditto', ['-x', '-k', zipPath, extDir], { timeout: 180000 }, (e) => (e ? rej(new Error('解压失败：' + e.message)) : res())));
+  const appName = fs.readdirSync(extDir).find((n) => n.endsWith('.app'));
+  if (!appName) throw new Error('更新包里没找到 App');
+  try { fs.unlinkSync(zipPath); } catch { /* 忽略 */ }
+  return { version: String(version), newApp: path.join(extDir, appName), dir };
+}
+function installMacStaged(st) {
+  const appBundle = path.resolve(app.getPath('exe'), '..', '..', '..');
+  if (!appBundle.endsWith('.app')) { sendUpdateStatus('呜，这个安装位置有点怪，没法自己换新版…'); return; }
+  const script = [
+    'APP="$1"; NEW="$2"; PID="$3"',
+    'for i in $(seq 1 100); do kill -0 "$PID" 2>/dev/null || break; sleep 0.15; done',
+    'if mv "$APP" "$APP.old" 2>/dev/null; then',
+    '  if ditto "$NEW" "$APP" 2>/dev/null; then',
+    '    rm -rf "$APP.old"; xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true; open "$APP"',
+    '  else',
+    '    rm -rf "$APP"; mv "$APP.old" "$APP"; open "$APP"',
+    '  fi',
+    'fi'
+  ].join('\n');
+  try {
+    const child = spawn('/bin/bash', ['-c', script, 'toto-update', appBundle, st.newApp, String(process.pid)], { detached: true, stdio: 'ignore' });
+    child.unref();
+  } catch (err) { sendUpdateStatus('呜，换新版本时出错：' + err.message + '，可以手动下载覆盖'); return; }
+  setTimeout(() => app.quit(), 250);
+}
+async function askMacInstall(st) {
+  const { response } = await dialog.showMessageBox({
+    type: 'info',
+    title: 'toto 变厉害啦',
+    message: '新本领（v' + st.version + '）已经下载好啦，现在重启换上吗？',
+    detail: '点「现在重启」：我会关掉自己、把新版换到原来的位置、然后再自动打开你（设置和记忆都保留）。',
+    buttons: ['现在重启', '晚点'],
+    defaultId: 0, cancelId: 1
+  });
+  if (response === 0) installMacStaged(st);
+  else sendUpdateStatus('好哒，新版先藏好，下次再装 🐾');
+}
 if (autoUpdater) {
   autoUpdater.on('update-available', async (info) => {
     sendUpdateStatus('汪！我学会新本领啦，要看看吗？🐾');
     if (process.platform === 'darwin') {
-      // macOS 未做开发者签名：Squirrel 的代码签名校验过不了，自动安装必失败 → 改为引导手动下载
+      // macOS 未签名走不了 Squirrel：自己从 GitHub Release 下 zip、验 sha512、解压、换 app 再重启
+      if (macStaged && macStaged.version === String(info.version)) { await askMacInstall(macStaged); return; }
       const { response } = await dialog.showMessageBox({
         type: 'info',
         title: 'toto 有新版本啦',
         message: '汪！有新版本 v' + info.version + ' 可以装啦 🐾',
-        detail: 'Mac 版还没有 Apple 开发者签名，系统不让自动安装。点「打开下载页」手动下载新版安装包覆盖安装一次就好。',
-        buttons: ['打开下载页', '等会儿再说'],
-        defaultId: 0, cancelId: 1
+        detail: 'Mac 版没有 Apple 开发者签名，走不了系统自动更新。不过我可以从 GitHub 下载新版、自己换好再重启（不用你拖文件）。',
+        buttons: ['下载并安装', '打开下载页', '等会儿再说'],
+        defaultId: 0, cancelId: 2
       });
-      if (response === 0) shell.openExternal('https://github.com/iheran1123-blip/toto-pet/releases/latest');
-      sendUpdateStatus(response === 0 ? '好哒，去下载页装新本领吧 🐾' : '好哒，等你有空再装新本领 🐾');
+      if (response === 1) {
+        shell.openExternal('https://github.com/iheran1123-blip/toto-pet/releases/latest');
+        sendUpdateStatus('好哒，去下载页装新本领吧 🐾');
+        return;
+      }
+      if (response !== 0) { sendUpdateStatus('好哒，等你有空再装新本领 🐾'); return; }
+      try {
+        sendUpdateStatus('我去 GitHub 下载新本领啦…🐾');
+        macStaged = await macPrepareUpdate(info.version);
+        await askMacInstall(macStaged);
+      } catch (err) {
+        macStaged = null;
+        sendUpdateStatus('呜，下载新本领时摔了一跤：' + err.message + '（帮你打开下载页了，也可以手动下载新版覆盖安装）');
+        shell.openExternal('https://github.com/iheran1123-blip/toto-pet/releases/latest');
+      }
       return;
     }
     const { response } = await dialog.showMessageBox({
@@ -547,6 +665,16 @@ if (autoUpdater) {
   });
 }
 
+/* 隐藏自测：TOTO_UPDATE_SELFTEST=<版本> 启动时只验证「从 GitHub Release 下 zip、验 sha512、解压」三步，不替换、不弹窗 */
+if (process.env.TOTO_UPDATE_SELFTEST) {
+  app.whenReady().then(async () => {
+    try {
+      const st = await macPrepareUpdate(process.env.TOTO_UPDATE_SELFTEST);
+      console.log('[toto] update selftest ok ' + JSON.stringify({ version: st.version, app: st.newApp, exists: fs.existsSync(st.newApp) }));
+    } catch (e) { console.log('[toto] update selftest fail ' + e.message); }
+    setTimeout(() => app.quit(), 300);
+  });
+}
 ipcMain.handle('tool:check-update', () => checkForUpdates(true));
 ipcMain.handle('tool:app-version', () => app.getVersion());
 ipcMain.handle('tool:access-status', () => {

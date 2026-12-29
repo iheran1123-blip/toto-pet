@@ -192,25 +192,33 @@ const PROBE = String.raw`
   const hb = document.getElementById('btn-settings'); const pl = document.getElementById('persona-line');
   const moodBeforeHover = pl.textContent;
   const tipEl = document.getElementById('hint-tip');
+  const tipShown = () => !!tipEl && !tipEl.hidden && tipEl.getBoundingClientRect().width > 0;
   hb.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, clientX: 200, clientY: 120 }));
+  const tipImmediate = tipShown();
+  await wait(500);
+  const tipAt500 = tipShown();
+  await wait(650);
+  const tipAfter1s = tipShown();
   const tipText = tipEl ? tipEl.textContent : '';
   const tipRect = tipEl ? tipEl.getBoundingClientRect() : null;
-  const tipVisible = !!tipEl && !tipEl.hidden && !!tipRect && tipRect.width > 0 && tipRect.height > 0;
   const tipNear = !!tipRect && tipRect.left >= 196 && tipRect.top >= 116 && tipRect.top <= 180;
   const moodUnchanged = pl.textContent === moodBeforeHover;
   const tipCS = tipEl ? getComputedStyle(tipEl) : null;
   const tipCr = tipCS && tipEl ? ratio(parse(tipCS.color), bgOf(tipEl)) : 0;
-  add('悬停按钮 → 鼠标旁浮层显示备注（左上角状态字不被占用）', tipVisible && tipText === '设置' && tipNear && moodUnchanged && tipCr >= 4.5, '浮层「' + tipText + '」@' + (tipRect ? Math.round(tipRect.left) + ',' + Math.round(tipRect.top) : '-') + ' · 状态字「' + pl.textContent + '」· 对比 ' + tipCr);
+  add('鼠标简介悬停 1 秒后才出来（1 秒前不显示）', !tipImmediate && !tipAt500 && tipAfter1s, '0ms=' + tipImmediate + ' · 500ms=' + tipAt500 + ' · 1.15s=' + tipAfter1s);
+  add('悬停 1 秒后 → 鼠标旁浮层显示备注（左上角状态字不被占用）', tipAfter1s && tipText === '设置' && tipNear && moodUnchanged && tipCr >= 4.5, '浮层「' + tipText + '」@' + (tipRect ? Math.round(tipRect.left) + ',' + Math.round(tipRect.top) : '-') + ' · 状态字「' + pl.textContent + '」· 对比 ' + tipCr);
   hb.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
-  const tipHiddenAfter = tipEl ? (tipEl.hidden || getComputedStyle(tipEl).display === 'none') : false;
-  add('移开按钮 → 浮层收起，状态字一直显示心情', tipHiddenAfter && pl.textContent === lifeMood(), 'hidden=' + tipHiddenAfter + ' · 状态字「' + pl.textContent + '」');
-  // 每条备注浮层贴右下角（视口边缘）也要自动翻转、不掉出屏幕
+  const tipHiddenAfter = !tipShown();
+  add('移开按钮 → 浮层立刻收起，状态字一直显示心情', tipHiddenAfter && pl.textContent === lifeMood(), 'hidden=' + tipHiddenAfter + ' · 状态字「' + pl.textContent + '」');
+  // 每条备注浮层贴右下角（视口边缘）也要自动翻转、不掉出屏幕（每条都要等 1 秒延迟）
   const hintFit = [];
   for (const b of hbtns) {
     b.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, clientX: innerWidth - 4, clientY: innerHeight - 4 }));
+    await wait(1060);
     const r = tipEl.getBoundingClientRect();
     hintFit.push({ hint: b.dataset.hint, w: Math.round(r.width), h: Math.round(r.height), inView: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight });
     b.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
+    await wait(30);
   }
   const badHints = hintFit.filter((x) => !x.inView || x.h > 30);
   add('备注浮层都在视口内（靠边自动翻转）', badHints.length === 0, hintFit.length + ' 条 · 最宽 ' + Math.max(...hintFit.map((x) => x.w)) + 'px · 在视口内=' + (badHints.length === 0));
@@ -218,6 +226,35 @@ const PROBE = String.raw`
   const hrb = document.querySelector('#tool-rail [data-tool="hide"]');
   const hideHint = hrb ? (hrb.dataset.hint || '') : '';
   add('隐藏的备注教人怎么叫回（⌘⌥Q）', /⌘/.test(hideHint) && /(叫回|找回|回来)/.test(hideHint) && /⌘⌥Q/.test(hideHint) && (hrb.getAttribute('aria-label') || '') === '隐藏', hideHint + ' · aria-label=' + (hrb ? hrb.getAttribute('aria-label') : ''));
+  const pbtn = document.querySelector('#tool-rail [data-tool="password"]');
+  const pHint = pbtn ? (pbtn.dataset.hint || '') : '';
+  add('输密码备注说明它是干嘛的（捂眼不看你的输入）', pHint.includes('捂眼') && pHint.includes('不看'), pHint);
+  // 反馈按钮和其它图标同款，悬停不等 1 秒直接显示「发我微信比心」
+  const fbIb = document.getElementById('btn-feedback-link');
+  const fbHintTxt = fbIb ? (fbIb.dataset.hint || '') : '';
+  const fbIsIconBtn = !!fbIb && fbIb.classList.contains('tool-rail-btn') && !!fbIb.querySelector('.tr-ico svg') && ((fbIb.querySelector('.tr-label') || {}).textContent || '').trim() === '反馈';
+  const fbIbR = fbIb.getBoundingClientRect();
+  fbIb.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, clientX: fbIbR.left + 10, clientY: fbIbR.top + 10 }));
+  await wait(80);
+  const fbIbShown = !!tipEl && !tipEl.hidden && tipEl.textContent === '发我微信比心';
+  fbIb.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
+  await wait(30);
+  add('反馈和其它图标同款（tool-rail-btn）：悬停不等 1 秒，直接显示「发我微信比心」', fbIsIconBtn && fbHintTxt === '发我微信比心' && fbIbShown, 'iconBtn=' + fbIsIconBtn + ' · hint=' + fbHintTxt + ' · immediate=' + fbIbShown);
+  // 右下角反馈：点一下弹出小气泡输入框（不占底部输入框）；Esc 关闭
+  const fbBtn = document.getElementById('btn-feedback-link');
+  const fbPop = document.getElementById('fb-pop');
+  const chatInp = document.getElementById('chat-input');
+  if (chatInp) chatInp.value = '';
+  fbBtn.click(); await wait(80);
+  const fbOpen = !!fbPop && !fbPop.hidden;
+  const fbRect = fbPop ? fbPop.getBoundingClientRect() : null;
+  const fbInput = document.getElementById('fb-input');
+  const fbFocused = document.activeElement === fbInput;
+  const fbNoPrefill = !chatInp || chatInp.value === '';
+  const fbNear = !!fbRect && fbRect.right <= innerWidth && fbRect.left >= 0 && fbRect.top >= 0 && fbRect.bottom <= innerHeight;
+  fbInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(60);
+  const fbClosed = fbPop.hidden;
+  add('右下角反馈：点一下弹出小气泡输入框（不占底部输入框，Esc 关）', fbOpen && fbFocused && fbNoPrefill && fbNear && fbClosed, 'open=' + fbOpen + ' focused=' + fbFocused + ' noPrefill=' + fbNoPrefill + ' near=' + fbNear + ' escClose=' + fbClosed);
   add('能做什么清单已删掉 打开应用/网址 与 搜索 两条', typeof HELP_TEXT === 'string' && !/打开微信|bilibili\.com|用浏览器搜索|打开应用或网址/.test(HELP_TEXT), typeof HELP_TEXT === 'string' ? '仍含=' + /打开微信|bilibili\.com|用浏览器搜索|打开应用或网址/.test(HELP_TEXT) + ' · 行数=' + HELP_TEXT.split('\n').length : 'no HELP_TEXT');
   const chipKinds = [...document.querySelectorAll('#tool-chips .chip')].map((c) => c.dataset.chip).join(',');
   const chipSvgs = [...document.querySelectorAll('#tool-chips .chip')].every((c) => c.querySelector('svg.ico'));

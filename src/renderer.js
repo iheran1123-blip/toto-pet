@@ -107,7 +107,7 @@ const FRAME_ANIMS = {
   roll:      { count:8, fps:10, mode:'loop',     holds:[2,1,1,2,2,1,1,2] }, // 侧倒蓄力→滚→另一侧停
   happy:     { count:8, fps:12, mode:'loop',     holds:[3,2,1,2,3,1,2,3] }, // 蹲下蓄力→蹦起→最高点 hold→落地停
   heart:     { count:8, fps:10, mode:'pingpong', holds:[3,1,1,2,2,1,1,3] }, // 举爪比心，成形时停
-  surprised: { count:8, fps:12, mode:'once',     holds:[3,1,1,1,2,3,4,6] }, // 缩一下蓄力→弹起→瞪眼停住
+  // surprised 没有 8 帧素材：走 POSES.surprised（toto-surprised.png）回退，别在这里配帧（会 404）
   sploot:    { count:8, fps:8,  mode:'pingpong', holds:[4,2,1,1,1,1,2,4] }, // 板鸭趴呼吸+后腿偶蹬
   quiet:     { count:8, fps:8,  mode:'loop',     holds:[10,8,1,2,1,1,4,10] }, // 安静：趴着一动不动，偶尔眨一下眼
   bonk:      { count:8, fps:10, mode:'pingpong', holds:[2,1,2,1,2,1,2,3] }  // 晕乎左右晃，两端停
@@ -1579,29 +1579,31 @@ async function clipboardToAI(action) {
 
 /* ---- 反馈给开发者（直达：用本机 gh 直接建 GitHub Issue，不跳网页；没 gh 就写好邮件发到开发者邮箱）----
    只带反馈内容 + 应用版本 + 操作系统；不带 API Key、记忆本、
-   聊天记录等任何个人数据。发送前用应用内弹窗预览确认。 */
+   聊天记录等任何个人数据。直接发送，不弹确认框（用户 2026-12-30）。 */
 async function sendFeedback(content) {
   const text = (content || '').trim();
   if (!text) {
     addMsg('toto', '汪，想跟开发者说什么呀？这样告诉我：反馈 + 你的意见，比如「反馈 toto 走路太快了」💬');
-    return;
+    return false;
   }
   let version = '未知';
   try { if (bridge.appVersion) version = await bridge.appVersion(); } catch {}
   const osName = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' }[bridge.platform] || bridge.platform || '未知系统';
-  const ok = await askConfirm('把这条反馈发给开发者吗？', '会直接发到开发者的 GitHub Issue，不用跳网页、不用你再点提交。\n\n「' + text + '」\n\n附带：应用版本 v' + version + '、' + osName + '（不含 API Key、记忆、聊天记录）', '发送');
-  if (!ok) { addMsg('sys', '好，不发啦，我乖乖待着 🐾'); return; }
-  if (!(window.petBridge && window.petBridge.sendFeedback)) { addMsg('sys', '呜，这版还发不出去…重启我再试试 🐾'); return; }
+  // 用户 2026-12-30：反馈直接写就直接发，不再弹确认框
+  if (!(window.petBridge && window.petBridge.sendFeedback)) { addMsg('sys', '呜，这版还发不出去…重启我再试试 🐾'); return false; }
   addMsg('sys', '正在把反馈叼给开发者…');
   let res = null;
   try { res = await window.petBridge.sendFeedback({ text, version, os: osName }); } catch (err) { res = { ok: false, error: String((err && err.message) || err) }; }
   if (res && res.ok && res.via === 'github') {
     addMsg('toto', '汪，反馈已经直接发到开发者的 GitHub 啦，谢谢你 💬🐾' + (res.url ? '\n' + res.url : ''));
     say('谢谢反馈！'); setPose('heart');
+    return true;
   } else if (res && res.ok && res.via === 'mailto') {
     addMsg('toto', '这台电脑上没找到能直发 GitHub 的 gh，我已经帮你把邮件写好发到 heran1123@outlook.com，你点一下发送就行 🐾');
+    return true;
   } else {
     addMsg('sys', '呜，反馈没发出去：' + ((res && res.error) || '未知错误') + '。可以直接发邮件到 heran1123@outlook.com');
+    return false;
   }
 }
 
@@ -2777,6 +2779,8 @@ function setPasswordCover(on, silent) {
   passwordCoverOn = !!on;
   const el = document.getElementById('cover-eyes');
   if (el) el.hidden = !passwordCoverOn;
+  const pbtn = document.querySelector('#tool-rail [data-tool="password"]');
+  if (pbtn) pbtn.dataset.hint = passwordCoverOn ? '再点一下，我睁开眼' : '输密码时我捂眼转过去，不看你的输入';
   clearTimeout(passwordCoverTimer);
   if (passwordCoverOn) {
     reactionUntil = Math.max(reactionUntil, Date.now() + 30000);
@@ -2954,7 +2958,47 @@ document.querySelectorAll('#tool-chips .chip').forEach((chip) => {
     else if (k === 'memory') handleLocalCommand('你记得什么');
   });
 });
-$('btn-feedback-link').addEventListener('click', () => { const i = $('chat-input'); if (i) { i.value = '反馈 '; i.focus(); } addMsg('sys', '在输入框写下你的意见，发给我，我叼去给开发者 💬'); updateSendState(); });
+/* ---- 右下角「反馈」小气泡：点一下就在按钮旁弹出小输入框，写完回车/点发送直接发给开发者（不跳网页、不占底部输入框） ---- */
+(function feedbackBubble() {
+  const pop = document.getElementById('fb-pop');
+  const btn = document.getElementById('btn-feedback-link');
+  const input = document.getElementById('fb-input');
+  const send = document.getElementById('fb-send');
+  const status = document.getElementById('fb-status');
+  if (!pop || !btn || !input || !send) return;
+  let sending = false;
+  const setStatus = (text, cls) => { status.textContent = text || ''; status.className = 'fb-pop-status' + (cls ? ' ' + cls : ''); };
+  const place = () => {
+    const r = btn.getBoundingClientRect();
+    pop.hidden = false;
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    let left = r.left - w - 10;
+    let top = r.bottom - h;
+    if (left < 8) left = 8;
+    if (top < 8) top = 8;
+    if (top + h > innerHeight - 8) top = innerHeight - h - 8;
+    pop.style.left = Math.round(left) + 'px';
+    pop.style.top = Math.round(top) + 'px';
+  };
+  const close = () => { pop.hidden = true; setStatus(''); };
+  const open = () => { setStatus(''); input.value = ''; place(); input.focus(); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); if (pop.hidden) open(); else close(); });
+  const doSend = async () => {
+    if (sending) return;
+    const text = input.value.trim();
+    if (!text) { setStatus('先写点什么再发 🐾', 'bad'); input.focus(); return; }
+    sending = true; send.disabled = true; setStatus('正在发给开发者…');
+    let ok = false;
+    try { ok = await sendFeedback(text); } catch (err) { setStatus('没发出去：' + String((err && err.message) || err), 'bad'); }
+    sending = false; send.disabled = false;
+    if (ok) { input.value = ''; setStatus('已直接发到开发者的 GitHub ✓', 'ok'); setTimeout(() => { if (!pop.hidden) close(); }, 1500); }
+    else setStatus('没发出去…稍后再试，或发邮件到 heran1123@outlook.com', 'bad');
+  };
+  send.addEventListener('click', doSend);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSend(); } else if (e.key === 'Escape') { close(); btn.focus(); } });
+  document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) close(); });
+  window.addEventListener('resize', () => { if (!pop.hidden) place(); });
+})();
 
 /* —— 右侧竖排：动作与模式 —— */
 document.querySelectorAll('#tool-rail .tool-rail-btn').forEach((btn) => {
@@ -3268,6 +3312,7 @@ async function refreshAccessStatus() {
     help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
     password: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     hide: '<path d="M9.9 9.9a3 3 0 1 0 4.2 4.2"/><path d="M10.7 5.1A10 10 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7"/><path d="M6.6 6.6A13 13 0 0 0 2 12s3 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/>',
+    feedback: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 13.6s-2.5-1.5-2.5-3.1a1.45 1.45 0 0 1 2.5-.95 1.45 1.45 0 0 1 2.5.95c0 1.6-2.5 3.1-2.5 3.1z"/>',
     image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
     diary: '<path d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/>',
     remind: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>',
@@ -3297,14 +3342,18 @@ async function refreshAccessStatus() {
 })();
 
 
-/* ===== 主界面按钮备注：跟着鼠标走的小浮层（用户 2026-12-30：状态字只显示心情，按钮备注放鼠标下面）===== */
+/* ===== 主界面按钮备注：悬停图标 1 秒后才出、跟着鼠标走的小浮层（2026-12-30）===== */
 (function hintTips() {
   const panel = document.getElementById('panel');
   if (!panel) return;
+  const DELAY = 1000; // 鼠标放到图标上等 1 秒再出简介（用户要求）
   const tip = document.createElement('div');
   tip.id = 'hint-tip'; tip.className = 'hint-tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
   document.body.appendChild(tip);
-  let cur = null;
+  let cur = null;      // 正在显示备注的按钮
+  let pending = null;  // 悬停中、还在等 1 秒的按钮
+  let timer = null;
+  let px = 0, py = 0;  // 最近一次鼠标位置
   const pick = (t) => (t && t.closest) ? t.closest('button[data-hint]') : null;
   const place = (x, y) => {
     const w = tip.offsetWidth, h = tip.offsetHeight;
@@ -3314,16 +3363,42 @@ async function refreshAccessStatus() {
     tip.style.left = Math.max(6, Math.round(left)) + 'px';
     tip.style.top = Math.max(6, Math.round(top)) + 'px';
   };
-  const show = (b, x, y) => {
+  const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } pending = null; };
+  const hide = () => { cancel(); cur = null; tip.hidden = true; };
+  const showNow = (b) => {
     if (!b || !b.dataset.hint) return;
-    cur = b; tip.textContent = b.dataset.hint; tip.hidden = false; place(x, y);
+    cur = b; tip.textContent = b.dataset.hint; tip.hidden = false; place(px, py);
   };
-  const clear = (b) => { if (!cur || (b && b !== cur)) return; cur = null; tip.hidden = true; };
-  panel.addEventListener('pointerover', (e) => { const b = pick(e.target); if (b) show(b, e.clientX, e.clientY); });
-  panel.addEventListener('pointermove', (e) => { if (!cur) return; if (!cur.contains(e.target)) { clear(); return; } place(e.clientX, e.clientY); });
-  panel.addEventListener('pointerout', (e) => { const b = pick(e.target); if (b && b === cur && !(e.relatedTarget && b.contains(e.relatedTarget))) clear(b); });
-  panel.addEventListener('pointerdown', () => clear());
-  panel.addEventListener('focusin', (e) => { const b = pick(e.target); if (b) { const r = b.getBoundingClientRect(); show(b, r.left + 6, r.bottom - 14); } });
-  panel.addEventListener('focusout', (e) => { const b = pick(e.target); if (b === cur) clear(b); });
-  window.addEventListener('blur', () => clear());
+  const arm = (b, x, y) => {
+    if (!b || !b.dataset.hint) { hide(); return; }
+    px = x; py = y;
+    if (cur === b || pending === b) return;
+    cancel(); cur = null; tip.hidden = true;
+    pending = b;
+    // 「反馈」按钮例外：悬停直接显示（用户 2026-12-30），其它图标都要等 1 秒
+    const wait = b.id === 'btn-feedback-link' ? 0 : DELAY;
+    timer = setTimeout(() => { timer = null; if (pending === b) { pending = null; showNow(b); } }, wait);
+  };
+  panel.addEventListener('pointerover', (e) => { const b = pick(e.target); if (b) arm(b, e.clientX, e.clientY); });
+  panel.addEventListener('pointermove', (e) => {
+    px = e.clientX; py = e.clientY;
+    if (!cur) return;
+    if (!cur.contains(e.target)) { hide(); return; }
+    place(px, py);
+  });
+  panel.addEventListener('pointerout', (e) => {
+    const b = pick(e.target);
+    if (!b) return;
+    if (!(e.relatedTarget && b.contains(e.relatedTarget))) {
+      if (pending === b) cancel();
+      if (cur === b) hide();
+    }
+  });
+  panel.addEventListener('pointerdown', hide);
+  panel.addEventListener('focusin', (e) => {
+    const b = pick(e.target);
+    if (b) { const r = b.getBoundingClientRect(); arm(b, r.left + 6, r.bottom - 14); }
+  });
+  panel.addEventListener('focusout', (e) => { const b = pick(e.target); if (b && (pending === b || cur === b)) hide(); });
+  window.addEventListener('blur', hide);
 })();
