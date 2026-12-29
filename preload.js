@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('petBridge', {
   openPermission: (pane) => ipcRenderer.invoke('tool:open-permission', pane),
   revealApp: (reveal) => ipcRenderer.invoke('tool:reveal-app', !!reveal),
   relaunch: () => ipcRenderer.invoke('tool:relaunch'),
+  accessStatus: () => ipcRenderer.invoke('tool:access-status'),
+  setTheme: (v) => ipcRenderer.invoke('tool:set-theme', v),
   openApp: (name) => ipcRenderer.invoke('tool:open-app', name),
   readClipboard: () => ipcRenderer.invoke('tool:read-clipboard'),
   notify: (title, body) => ipcRenderer.invoke('tool:notify', title, body),

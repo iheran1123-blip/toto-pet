@@ -785,7 +785,7 @@ function closeDrawer(instant) {
   if (moreBtn) { moreBtn.setAttribute('aria-expanded', 'false'); moreBtn.classList.remove('open'); }
   if (typeof renderSticky === 'function') renderSticky();
 }
-function openSettingsDrawer() { openDrawer('settings', 'settings', '⚙️ 设置'); fillSettingsForm(); }
+function openSettingsDrawer() { openDrawer('settings', 'settings', '⚙️ 设置'); fillSettingsForm(); if (typeof refreshAccessStatus === 'function') refreshAccessStatus(); }
 function startStickyChat() { // v1.0.8：便签不再有面板，直接在聊天框里说
   const input = $('chat-input');
   if (input) { input.value = '便签 '; input.focus(); try { input.setSelectionRange(3, 3); } catch { /* 忽略 */ } }
@@ -1329,12 +1329,15 @@ if (window.petBridge && window.petBridge.onActivity) {
           hookHintShown = true;
           // 感应不到键盘鼠标：Mac 上是一键引导去开权限；Windows 是监听模块没装上，只能提示
           if (window.petBridge && window.petBridge.platform === 'darwin' && typeof openPermModal === 'function') {
-            if (!permDismissed() && !permHinted()) {
-              try { localStorage.setItem('toto-perm-hinted', '1'); } catch { /* 忽略 */ }
-              const show = () => openPermModal(!!ev.packaged);
-              if (!panelOpen && typeof togglePanel === 'function') togglePanel(true).then(show, show); else show(); // 引导窗口在面板里，先把面板展开才看得见
-            }
             permPackaged = !!ev.packaged;
+            window.petBridge.accessStatus().then((st) => {
+              if (st && st.trusted) return; // 系统说已授权 → 别打扰
+              if (!permDismissed() && !permHinted()) {
+                try { localStorage.setItem('toto-perm-hinted', '1'); } catch { /* 忽略 */ }
+                const show = () => openPermModal(!!ev.packaged);
+                if (!panelOpen && typeof togglePanel === 'function') togglePanel(true).then(show, show); else show(); // 引导窗口在面板里，先把面板展开才看得见
+              }
+            }).catch(() => {});
           } else {
             addMsg('sys', '汪，我现在还感应不到你的键盘和鼠标。聊天、提醒、文件工具都不受影响，只是少了「打字时陪你」「鼠标靠近时招手」这几样小反应。');
           }
@@ -3162,3 +3165,36 @@ function takeActionTag(text) {
   const pose = ACTION_NAMES[m[1].toLowerCase()] || ACTION_NAMES[m[1]] || null;
   return { text: src.replace(/【\s*动作\s*[：:]\s*[a-zA-Z\u4e00-\u9fa5]+\s*】/g, '').trim(), pose };
 }
+
+
+/* ===== 白天/黑夜 切换（nativeTheme.themeSource） ===== */
+(function initTheme() {
+  const saved = localStorage.getItem('toto-theme') || 'system';
+  if (window.petBridge && window.petBridge.setTheme) window.petBridge.setTheme(saved);
+  const btn = document.getElementById('btn-theme');
+  if (!btn) return;
+  const paint = () => { const dark = matchMedia('(prefers-color-scheme: dark)').matches; btn.textContent = dark ? '☀️' : '🌙'; btn.title = dark ? '切到白天模式' : '切到黑夜模式'; btn.setAttribute('aria-label', btn.title); };
+  paint();
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint); } catch { /* 忽略 */ }
+  btn.addEventListener('click', () => {
+    const next = matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark';
+    localStorage.setItem('toto-theme', next);
+    if (window.petBridge && window.petBridge.setTheme) window.petBridge.setTheme(next);
+    setTimeout(paint, 120);
+  });
+})();
+
+/* ===== 辅助功能授权状态（真实检测，不再猜） ===== */
+async function refreshAccessStatus() {
+  const el = document.getElementById('hook-perm-status'); if (!el) return;
+  try {
+    const r = window.petBridge && window.petBridge.accessStatus ? await window.petBridge.accessStatus() : null;
+    if (!r) { el.textContent = ''; return; }
+    el.textContent = r.trusted ? '✅ 已授权，能感应键盘鼠标' : '❌ 还没授权（点左边按钮去开）';
+  } catch { el.textContent = ''; }
+}
+(function () {
+  const b = document.getElementById('btn-hook-recheck');
+  if (b) b.addEventListener('click', () => { refreshAccessStatus(); });
+  refreshAccessStatus();
+})();

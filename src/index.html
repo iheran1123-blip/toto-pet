@@ -19,6 +19,7 @@
         </div>
         <div class="head-btns">
           <button id="btn-rail" title="对话与功能" aria-label="对话与功能" aria-expanded="false">☰</button>
+          <button id="btn-theme" title="切换白天/黑夜" aria-label="切换白天/黑夜">🌙</button>
           <button id="btn-settings" title="设置" aria-label="设置">⚙️</button>
           <button id="btn-collapse" title="最小化" aria-label="最小化">—</button>
           <button id="btn-panel-close" title="关闭面板" aria-label="关闭面板">✕</button>
@@ -44,7 +45,7 @@
       <div id="panel-main">
       <div id="panel-scroll">
       <div id="settings" hidden>
-        <div class="row perm-row" id="hook-perm-row" hidden><button id="btn-hook-perm">⌨️ 让 toto 感应键盘鼠标</button><span class="hint">开了以后，你打字时它会陪你，鼠标靠近时它会招手</span></div>
+        <div class="row perm-row" id="hook-perm-row" hidden><button id="btn-hook-perm">⌨️ 让 toto 感应键盘鼠标</button><span class="hint">开了以后，你打字时它会陪你，鼠标靠近时它会招手</span><span id="hook-perm-status" class="hint"></span><button id="btn-hook-recheck" type="button">重新检测</button></div>
         <details class="fold"><summary>账号与连接</summary>
         <label>服务商<small class="ctl-desc">选择聊天用的 AI 服务；自定义填 OpenAI 兼容接口</small>
           <select id="cfg-provider">
@@ -142,11 +143,11 @@
         </form>
       </div>
       <nav id="tool-rail" aria-label="动作与模式">
-        <button type="button" class="tool-rail-btn" data-tool="actions" title="点播动作" aria-label="点播动作"><span class="tr-ico">🎭</span></button>
-        <button type="button" class="tool-rail-btn" data-tool="wasd" title="遛狗" aria-label="遛狗"><span class="tr-ico">🚶</span></button>
-        <button type="button" class="tool-rail-btn" data-tool="quiet" title="看剧安静" aria-label="看剧安静"><span class="tr-ico">🎬</span></button>
-        <button type="button" class="tool-rail-btn" data-tool="password" title="输密码" aria-label="输密码"><span class="tr-ico">🙈</span></button>
-        <button type="button" class="tool-rail-btn" data-tool="hide" title="隐藏" aria-label="隐藏"><span class="tr-ico">🫥</span></button>
+        <button type="button" class="tool-rail-btn" data-tool="actions" title="点播动作" aria-label="点播动作"><span class="tr-ico">🎭</span><span class="tr-label">动作</span></button>
+        <button type="button" class="tool-rail-btn" data-tool="wasd" title="遛狗" aria-label="遛狗"><span class="tr-ico">🚶</span><span class="tr-label">遛狗</span></button>
+        <button type="button" class="tool-rail-btn" data-tool="quiet" title="看剧安静" aria-label="看剧安静"><span class="tr-ico">🎬</span><span class="tr-label">安静</span></button>
+        <button type="button" class="tool-rail-btn" data-tool="password" title="输密码" aria-label="输密码"><span class="tr-ico">🙈</span><span class="tr-label">输密码</span></button>
+        <button type="button" class="tool-rail-btn" data-tool="hide" title="隐藏" aria-label="隐藏"><span class="tr-ico">🫥</span><span class="tr-label">隐藏</span></button>
       </nav>
       </div>
       </div>

@@ -1,5 +1,5 @@
 // toto桌宠 v1.0.15
-const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor, clipboard, Notification, dialog, safeStorage, session, globalShortcut } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor, clipboard, Notification, dialog, safeStorage, session, globalShortcut, systemPreferences, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execFile, spawn } = require('child_process');
@@ -497,6 +497,14 @@ if (autoUpdater) {
 
 ipcMain.handle('tool:check-update', () => checkForUpdates(true));
 ipcMain.handle('tool:app-version', () => app.getVersion());
+ipcMain.handle('tool:access-status', () => {
+  try { return { trusted: process.platform === 'darwin' ? systemPreferences.isTrustedAccessibilityClient(false) : true }; }
+  catch { return { trusted: false }; }
+});
+ipcMain.handle('tool:set-theme', (_e, v) => {
+  try { nativeTheme.themeSource = (v === 'light' || v === 'dark') ? v : 'system'; return nativeTheme.shouldUseDarkColors; }
+  catch { return false; }
+});
 
 /* 开机自启（v1.8.5）：设置「功能开关」里可开/关，默认关。
    开发模式（npm start）需带上项目路径，否则自启的是裸 Electron；
@@ -701,8 +709,12 @@ function startActivityMonitor() {
     // macOS 没给「辅助功能」时，键盘鼠标监听可能“启动了但收不到任何事件”：
     // 你明明在操作电脑（空闲不到 3 秒）却 30 秒内一个事件都没收到，就当作没有权限，提醒你去开
     if (hookOk && !hookNoEventReported && hookEventCount === 0 && idleMs < 3000 && Date.now() - hookStartedAt > 30000) {
-      hookNoEventReported = true;
-      sendActivity({ type: 'hook-status', ok: false, packaged: app.isPackaged });
+      let trusted = true;
+      try { if (process.platform === 'darwin') trusted = systemPreferences.isTrustedAccessibilityClient(false); } catch { /* 忽略 */ }
+      if (!trusted) { // 只有系统真的说没授权才提示；别再冤枉已授权的
+        hookNoEventReported = true;
+        sendActivity({ type: 'hook-status', ok: false, packaged: app.isPackaged });
+      }
     }
     if (idleMs >= 60000 && !isIdle) {
       isIdle = true;
