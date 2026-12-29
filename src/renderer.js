@@ -3183,7 +3183,7 @@ function takeActionTag(text) {
   if (window.petBridge && window.petBridge.setTheme) window.petBridge.setTheme(saved);
   const btn = document.getElementById('btn-theme');
   if (!btn) return;
-  const paint = () => { const dark = matchMedia('(prefers-color-scheme: dark)').matches; btn.title = dark ? '切到白天模式' : '切到黑夜模式'; btn.setAttribute('aria-label', btn.title); };
+  const paint = () => { const dark = matchMedia('(prefers-color-scheme: dark)').matches; btn.title = dark ? '切到白天模式' : '切到黑夜模式'; btn.setAttribute('aria-label', btn.title); if (window.__totoIcon) btn.innerHTML = window.__totoIcon(dark ? 'sun' : 'moon', 16); };
   paint();
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint); } catch { /* 忽略 */ }
   btn.addEventListener('click', () => {
@@ -3212,10 +3212,10 @@ async function refreshAccessStatus() {
 /* ===== v1.0.24 线性图标（Lucide 风：1.5px stroke，颜色跟文字）===== */
 (function lineIcons() {
   const P = {
-    actions: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>',
-    wasd: '<path d="M8 3 4 7l4 4"/><path d="M16 21l4-4-4-4"/><path d="M4 7h16"/><path d="M20 17H4"/>',
-    quiet: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 8l2-4 14 4"/>',
-    password: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    actions: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5 16 12l-6 3.5z"/>',
+    wasd: '<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6-1.87 0-2.5 1.8-2.5 3.5 0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/>',
+    quiet: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
+    password: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     hide: '<path d="M9.9 9.9a3 3 0 1 0 4.2 4.2"/><path d="M10.7 5.1A10 10 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7"/><path d="M6.6 6.6A13 13 0 0 0 2 12s3 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/>',
     image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
     diary: '<path d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/>',
@@ -3227,12 +3227,13 @@ async function refreshAccessStatus() {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M4.6 4.6 6.7 6.7M17.3 17.3l2.1 2.1M19.4 4.6 17.3 6.7M6.7 17.3 4.6 19.4"/>',
+    settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
     minus: '<path d="M5 12h14"/>',
     x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
   };
   const svg = (n, s) => '<svg class="ico" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || '') + '</svg>';
+  window.__totoIcon = svg;
   document.querySelectorAll('#tool-rail [data-tool] .tr-ico').forEach((el) => { el.innerHTML = svg(el.parentElement.dataset.tool, 18); });
   const chipMap = { image: 'image', diary: 'diary', remind: 'remind' };
   document.querySelectorAll('#tool-chips .chip').forEach((c) => { const k = chipMap[c.dataset.chip]; if (!k) return; const t = c.textContent.replace(/^\S+\s*/, ''); c.innerHTML = svg(k, 15) + '<span>' + t + '</span>'; });

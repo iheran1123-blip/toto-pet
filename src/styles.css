@@ -415,7 +415,7 @@ body.no-anim #thrown-food{animation:none!important}
 #chat-form{gap:8px;padding:12px 16px 16px;border-top:1px solid var(--toto-border);background:var(--toto-panel-bg);align-items:center}
 #chat-input{height:44px;border:1px solid var(--toto-border);border-radius:15px;padding:10px 14px;font-size:13.5px;background:#fff;color:var(--toto-text)}
 #chat-input::placeholder{color:var(--toto-text-muted)}
-#chat-input:focus{border-color:var(--toto-primary);box-shadow:0 0 0 3px rgba(111,143,94,.16)}
+#chat-input:focus{border-color:var(--toto-primary);box-shadow:0 0 0 3px rgba(201,162,38,.20)}
 #btn-send{height:44px;padding:10px 20px;border-radius:14px;background:var(--toto-primary);border:1px solid var(--toto-primary);color:#fff;font-weight:600;box-shadow:none;transition:background .16s,opacity .16s,transform .12s}
 #btn-send:hover:not(:disabled){background:var(--toto-primary-hover);color:#fff}
 #btn-send:active:not(:disabled){background:var(--toto-primary-active);transform:translateY(1px)}
@@ -424,7 +424,7 @@ body.no-anim #thrown-food{animation:none!important}
 /* 设置区配色对齐 */
 #settings{background:var(--toto-page-bg);border-bottom:1px solid var(--toto-border)}
 #settings input,#settings select,#img-format{border:1px solid var(--toto-border);border-radius:12px}
-#settings input:focus,#settings select:focus,#img-format:focus{border-color:var(--toto-primary);box-shadow:0 0 0 3px rgba(111,143,94,.16)}
+#settings input:focus,#settings select:focus,#img-format:focus{border-color:var(--toto-primary);box-shadow:0 0 0 3px rgba(201,162,38,.20)}
 #tools{padding:0 16px 16px}
 #dropzone{border-color:var(--toto-primary-border);background:#fff}
 #dropzone.over{background:var(--toto-primary-soft);border-color:var(--toto-primary)}
@@ -488,7 +488,7 @@ body.no-anim #thrown-food{animation:none!important}
 #chat-input:focus{border-color:var(--glass-brown);box-shadow:0 0 0 3px rgba(201,138,75,.20)}
 #btn-send{height:46px;border-radius:999px;background:var(--glass-ink);border-color:var(--glass-ink);color:var(--glass-cream);transition:transform .14s var(--ease-out-strong),opacity .16s}
 #btn-send:hover:not(:disabled){background:#3d2f22;color:var(--glass-cream)} #btn-send:active:not(:disabled){transform:scale(.97)}
-#panel button.primary{background:var(--glass-brown);border-color:var(--glass-brown);color:#fff}
+#panel button.primary{background:var(--glass-brown);border-color:var(--glass-brown);color:#fff;box-shadow:none}
 #panel button{transition:transform .14s var(--ease-out-strong),background .16s}
 #panel button:active:not(:disabled){transform:scale(.97)}
 #settings{background:transparent;border-bottom:none;padding:6px 4px 16px}
@@ -740,7 +740,7 @@ input.switch:checked::after{transform:translateX(24px)}
 .session-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .session-time{flex:none;font-size:11px;color:#5E626B}
 #session-list li{position:relative}
-#session-list .rail-item{padding-right:26px}
+#session-list .rail-item{padding-left:14px;padding-right:26px}
 #session-list .session-del{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:20px;height:20px;padding:0;border:none;border-radius:0;background:transparent;color:#5E626B;font-size:15px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer}
 #session-list li:hover .session-del{display:flex}
 #session-list .session-del:hover{color:#b0574a}
