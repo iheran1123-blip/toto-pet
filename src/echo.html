@@ -5,72 +5,92 @@
 <style>
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;user-select:none;-webkit-user-select:none}
   #stage{position:fixed;inset:0;overflow:hidden}
-  .echo{position:absolute;left:0;top:0;white-space:nowrap;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;font-weight:800;letter-spacing:.02em;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.55);will-change:transform,opacity;opacity:0;transform-origin:center}
-  .ring{position:fixed;left:50%;top:50%;border-radius:50%;border:2px solid rgba(255,255,255,.42);transform:translate(-50%,-50%) scale(.06);opacity:0;pointer-events:none}
+  #dim{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.52) 0%,rgba(0,0,0,.30) 55%,rgba(0,0,0,.16) 100%);opacity:0}
+  #echoes{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform,opacity}
+  .echo{position:absolute;left:0;top:0;white-space:nowrap;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;font-weight:800;letter-spacing:.01em;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.6),0 0 3px rgba(0,0,0,.55);will-change:transform,opacity;opacity:0;transform-origin:center}
+  #bubble{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.2);opacity:0;z-index:6;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;font-weight:700;color:#fff;background:linear-gradient(160deg,#59b6ff 0%,#0a84ff 55%,#0a6cff 100%);padding:16px 30px;border-radius:34px;box-shadow:0 14px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);will-change:transform,opacity;letter-spacing:.02em}
+  .ring{position:fixed;left:50%;top:50%;border-radius:50%;border:2px solid rgba(255,255,255,.34);transform:translate(-50%,-50%) scale(.05);opacity:0;pointer-events:none}
+  .glow{position:fixed;left:50%;top:50%;width:70vmin;height:70vmin;border-radius:50%;background:radial-gradient(circle,rgba(120,190,255,.42) 0%,rgba(120,190,255,0) 68%);transform:translate(-50%,-50%) scale(.2);opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
-<div id="stage"></div>
+<div id="stage">
+  <div id="dim"></div>
+  <div id="echoes"></div>
+  <div id="bubble">发我微信🫰</div>
+</div>
 <script>
 (function () {
-  const stage = document.getElementById('stage');
+  const echoes = document.getElementById('echoes');
+  const dim = document.getElementById('dim');
+  const bubble = document.getElementById('bubble');
   const phrase = '发我微信🫰';
   const W = innerWidth, H = innerHeight;
   const cx = W / 2, cy = H / 2;
-  const fs = Math.max(26, Math.min(64, Math.round(W / 26)));
-  const rows = Math.ceil(H / (fs * 1.9)) + 1;
-  const cols = Math.ceil(W / (fs * 7)) + 1;
-  const items = [];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
+  const Rmax = Math.hypot(cx, cy) * 1.06;
+  const fs = Math.max(24, Math.min(46, Math.round(W / 36)));
+  bubble.style.fontSize = Math.round(fs * 1.25) + 'px';
+
+  // ---- spiral field: 8 arms × 21 copies, rotating out from the centre ----
+  const ARMS = 8, PER = 21, TURNS = 1.75;
+  const copies = [];
+  for (let a = 0; a < ARMS; a++) {
+    for (let k = 0; k < PER; k++) {
+      const t = (k + 1) / PER;                // 0..1 outward
+      const r = Math.pow(t, 0.92) * Rmax;
+      const ang = (a / ARMS) * Math.PI * 2 + t * TURNS * Math.PI * 2;
       const s = document.createElement('span');
       s.className = 'echo'; s.textContent = phrase; s.style.fontSize = fs + 'px';
-      stage.appendChild(s);
+      echoes.appendChild(s);
       const bw = s.offsetWidth, bh = s.offsetHeight;
-      const x = c * (bw + fs * 0.6) + (r % 2 ? bw * 0.35 : 0) - bw * 0.2;
-      const y = r * (bh * 1.45);
-      const dist = Math.min(1, Math.hypot(x + bw / 2 - cx, y + bh / 2 - cy) / Math.hypot(cx, cy));
-      s.style.transform = 'translate(' + (cx - bw / 2) + 'px,' + (cy - bh / 2) + 'px) scale(.18)';
-      items.push({ s, x, y, bw, bh, dist });
+      const fx = cx + Math.cos(ang) * r, fy = cy + Math.sin(ang) * r;
+      const rot = (ang * 180 / Math.PI) + 90; // text lies tangent to the spiral
+      const sc = 0.62 + 0.5 * t;
+      s.style.transform = 'translate(' + (cx - bw / 2) + 'px,' + (cy - bh / 2) + 'px) rotate(0deg) scale(.12)';
+      copies.push({ s, fx, fy, bw, bh, rot, sc, t });
     }
   }
-  const center = document.createElement('span');
-  center.className = 'echo'; center.textContent = phrase;
-  center.style.fontSize = Math.round(fs * 1.9) + 'px';
-  center.style.left = '50%'; center.style.top = '50%';
-  center.style.transform = 'translate(-50%,-50%) scale(.6)';
-  center.style.zIndex = '5';
-  stage.appendChild(center);
 
   requestAnimationFrame(function () { requestAnimationFrame(function () {
-    items.forEach(function (it) {
-      it.s.animate([
-        { transform: 'translate(' + (cx - it.bw / 2) + 'px,' + (cy - it.bh / 2) + 'px) scale(.18)', opacity: 0 },
-        { opacity: 1, offset: .45 },
-        { transform: 'translate(' + it.x + 'px,' + it.y + 'px) scale(1)', opacity: 1 }
-      ], { duration: 760, delay: it.dist * 520, easing: 'cubic-bezier(.16,.82,.28,1)', fill: 'forwards' });
-    });
-    center.animate([
-      { transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 },
-      { transform: 'translate(-50%,-50%) scale(1.1)', opacity: 1, offset: .35 },
-      { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }
-    ], { duration: 820, easing: 'ease-out', fill: 'forwards' });
-    for (let i = 0; i < 3; i++) {
-      const ring = document.createElement('div');
-      ring.className = 'ring';
-      const d = Math.max(W, H) + 'px';
+    // dim backdrop + glow + rotating rings
+    dim.animate([{ opacity: 0 }, { opacity: 1, offset: .18 }, { opacity: 1, offset: .72 }, { opacity: 0 }], { duration: 3200, easing: 'ease-out', fill: 'forwards' });
+    const glow = document.createElement('div'); glow.className = 'glow'; document.getElementById('stage').appendChild(glow);
+    glow.animate([{ transform: 'translate(-50%,-50%) scale(.15)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.2)', opacity: .85, offset: .35 }, { transform: 'translate(-50%,-50%) scale(2.4)', opacity: 0 }], { duration: 1500, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+    for (let i = 0; i < 4; i++) {
+      const ring = document.createElement('div'); ring.className = 'ring';
+      const d = Math.max(W, H) * 1.5 + 'px';
       ring.style.width = d; ring.style.height = d;
-      stage.appendChild(ring);
+      document.getElementById('stage').appendChild(ring);
       ring.animate([
-        { transform: 'translate(-50%,-50%) scale(.06)', opacity: .62 },
-        { transform: 'translate(-50%,-50%) scale(1.05)', opacity: 0 }
-      ], { duration: 980, delay: i * 140, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+        { transform: 'translate(-50%,-50%) scale(.05) rotate(0deg)', opacity: .7 },
+        { transform: 'translate(-50%,-50%) scale(1) rotate(' + (90 + i * 30) + 'deg)', opacity: 0 }
+      ], { duration: 1150, delay: 60 + i * 150, easing: 'cubic-bezier(.16,.7,.3,1)', fill: 'forwards' });
     }
-    setTimeout(function () {
-      items.forEach(function (it) {
-        it.s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: 'ease-in', fill: 'forwards' });
-      });
-    }, 1850);
+    // centre iMessage-style bubble pops in, then explodes
+    bubble.animate([
+      { transform: 'translate(-50%,-50%) scale(.25)', opacity: 0 },
+      { transform: 'translate(-50%,-50%) scale(1.08)', opacity: 1, offset: .16 },
+      { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: .24 },
+      { transform: 'translate(-50%,-50%) scale(2.1)', opacity: 0 }
+    ], { duration: 1050, easing: 'cubic-bezier(.2,.75,.3,1)', fill: 'forwards' });
+    // copies spin out along spiral arms
+    copies.forEach(function (c) {
+      const delay = 90 + Math.pow(c.t, 0.9) * 640;
+      const dur = 950 + (1 - c.t) * 260;
+      c.s.animate([
+        { transform: 'translate(' + (cx - c.bw / 2) + 'px,' + (cy - c.bh / 2) + 'px) rotate(0deg) scale(.12)', opacity: 0 },
+        { opacity: 1, offset: .28 },
+        { transform: 'translate(' + (c.fx - c.bw / 2) + 'px,' + (c.fy - c.bh / 2) + 'px) rotate(' + c.rot + 'deg) scale(' + c.sc + ')', opacity: 1 }
+      ], { duration: dur, delay: delay, easing: 'cubic-bezier(.14,.78,.24,1)', fill: 'forwards' });
+    });
+    // the whole swirl keeps turning while it holds
+    echoes.animate([
+      { transform: 'rotate(-14deg) scale(.94)' },
+      { transform: 'rotate(4deg) scale(1)', offset: .55 },
+      { transform: 'rotate(30deg) scale(1.04)' }
+    ], { duration: 3400, easing: 'cubic-bezier(.12,.62,.24,1)', fill: 'forwards' });
+    // fade out together
+    echoes.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 750, delay: 2250, easing: 'ease-in', fill: 'forwards' });
   }); });
 })();
 </script>

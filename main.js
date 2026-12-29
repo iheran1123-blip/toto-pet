@@ -342,7 +342,7 @@ function playEchoEffect() {
     echoWin.on('closed', () => { echoWin = null; });
     echoWin.loadFile(path.join(__dirname, 'src', 'echo.html'));
     clearTimeout(echoTimer);
-    echoTimer = setTimeout(() => { if (echoWin && !echoWin.isDestroyed()) echoWin.close(); }, 3300);
+    echoTimer = setTimeout(() => { if (echoWin && !echoWin.isDestroyed()) echoWin.close(); }, 3900);
   } catch (err) { console.error('[toto] echo:', err && err.message); }
 }
 ipcMain.handle('tool:echo-effect', () => { if (process.platform === 'darwin' || process.platform === 'win32' || process.platform === 'linux') playEchoEffect(); return { ok: true }; });
