@@ -611,7 +611,7 @@ input[type=range]{width:100%}
 .section-label{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--formal-muted);margin:2px 2px -2px}
 .tools-label{margin:0 2px 8px}
 /* 互动四宫格：图标上、文字下，像正式App功能区 */
-#quick .quick-row{grid-template-columns:repeat(4,1fr);gap:8px}
+#quick .quick-row{grid-template-columns:repeat(3,1fr);gap:8px}
 #quick .quick-row button{flex-direction:column;gap:4px;min-height:58px;padding:9px 2px;font-size:12px;border-radius:var(--formal-r);background:var(--formal-card);border-color:rgba(255,255,255,.9)}
 #quick .quick-row .q-icon{font-size:18px;width:auto;line-height:1}
 /* 更多工具入口：整行列表项，右侧箭头表明可进入 */

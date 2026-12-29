@@ -1773,7 +1773,7 @@ document.querySelectorAll('#quick button').forEach((btn) => {
     if (kind === 'work') toggleWorkMode();
     else if (kind === 'feed') feedToto();
     else if (kind === 'throw-food') throwFood();
-    else if (kind === 'actions') { if (typeof showActionMenu === 'function') showActionMenu(); }
+    else if (kind === 'actions') { if (typeof closeDrawer === 'function') closeDrawer(); if (typeof showActionMenu === 'function') showActionMenu(); }
     else if (kind === 'sticky') startStickyChat();
     else if (kind === 'wasd') toggleWasd();
     else if (kind === 'memory') handleLocalCommand('你记得什么');
