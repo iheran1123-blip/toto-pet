@@ -1015,7 +1015,7 @@ function addMsg(kind, text) {
     const side = document.createElement('div');
     side.className = 'msg-side';
     const av = document.createElement('img');
-    av.className = 'msg-avatar'; av.src = '../assets/toto-wave.png'; av.alt = ''; av.setAttribute('aria-hidden', 'true'); av.draggable = false;
+    av.className = 'msg-avatar'; av.src = '../assets/toto-avatar.png'; av.alt = ''; av.setAttribute('aria-hidden', 'true'); av.draggable = false;
     side.appendChild(av);
     row.appendChild(side);
     const col = document.createElement('div');
