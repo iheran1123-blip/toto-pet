@@ -979,3 +979,5 @@ input.switch:focus-visible{outline-color:#6F8F5E!important}
 #action-list .action-group .tool-group-title{font-size:13px;font-weight:600;color:#7C8275}
 #panel-head .title{font-size:17px;font-weight:700}
 .persona{font-size:13px;color:#7C8275}
+#settings input.switch,input.switch{background:#D8D5CC!important;border:none!important}
+#settings input.switch:checked,input.switch:checked{background:#6F8F5E!important;border-color:#6F8F5E!important}
