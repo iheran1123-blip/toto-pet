@@ -1,4 +1,4 @@
-// toto桌宠 v1.0.12
+// toto桌宠 v1.0.13
 const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor, clipboard, Notification, dialog, safeStorage, session, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');

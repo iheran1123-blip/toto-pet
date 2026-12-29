@@ -893,19 +893,23 @@ async function fillSettingsForm() {
     } catch {}
   }
 }
-/* DeepSeek 连接状态条（只显示是否配置 Key，绝不显示 Key 本身） */
+/* 连接状态条：连上了就隐藏、不打扰；没连上才提示（只显示是否配置 Key，绝不显示 Key 本身） */
 async function updateConnStatus() {
   const bar = $('conn-status'); if (!bar) return;
   let has = false;
   try { has = window.petBridge && window.petBridge.hasApiKey ? await window.petBridge.hasApiKey() : false; } catch {}
-  const name = currentSettings().provider === 'deepseek' ? 'DeepSeek' : 'AI 服务';
-  bar.hidden = false;
+  const s = currentSettings();
+  const name = s.provider === 'deepseek' ? 'DeepSeek' : 'AI 服务';
+  bar.hidden = !!has; // 已连接：隐藏，别一直显示
   bar.classList.toggle('ok', !!has);
   bar.classList.toggle('warn', !has);
-  $('conn-status-text').textContent = has
-    ? '● ' + name + ' 已连接'
-    : '⚠️ ' + name + ' 尚未连接，当前为本地互动模式。点击右上角设置填写 API Key。';
-  $('btn-conn-settings').hidden = !!has;
+  if (!has) {
+    $('conn-status-text').textContent = '⚠️ 尚未连接，当前为本地互动模式。点击右上角设置填写 API Key。';
+    $('btn-conn-settings').hidden = false;
+  } else {
+    $('conn-status-text').textContent = '● ' + name + ' · ' + s.model;
+    $('btn-conn-settings').hidden = true;
+  }
 }
 $('btn-conn-settings').addEventListener('click', () => openSettingsDrawer());
 updateConnStatus();

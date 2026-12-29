@@ -1,4 +1,4 @@
-// toto桌宠 v1.0.12
+// toto桌宠 v1.0.13
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('petBridge', {
