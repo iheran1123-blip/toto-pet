@@ -606,7 +606,6 @@ input[type=range]{width:100%}
 /* 标题与面包屑 */
 .title-wrap{display:grid;gap:1px;min-width:0}
 #panel-head .title{font-size:16px;font-weight:700;letter-spacing:.01em}
-.panel-crumb{font-size:11px;color:var(--formal-muted);padding-left:42px;line-height:1.3}
 .head-btns button{width:32px;height:32px;border-radius:10px}
 /* 分区标签：小字距大写感，统一层级 */
 .section-label{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--formal-muted);margin:2px 2px -2px}
@@ -657,7 +656,6 @@ input[type=range]{width:100%}
 @media (max-width:360px){
   #quick .quick-row{grid-template-columns:repeat(2,1fr)}
   #drawer-body #more-tools{grid-template-columns:repeat(2,1fr)}
-  .panel-crumb{padding-left:0}
 }
 
 /* v1.0.6 设置一屏化 + 高对比开关（ui_design_system/去AI味） */
@@ -718,7 +716,6 @@ input.switch:checked::after{transform:translateX(24px)}
 #panel-head .title-text{display:flex;flex-direction:column;min-width:0}
 #panel-head .title{font-size:17px;font-weight:600;letter-spacing:-.01em;color:#141413}
 .persona{font-size:12px;color:#6c6a64}
-#panel .panel-crumb{margin-left:6px;font-size:11px;color:#8e8b82}
 #panel .head-btns button{border-radius:999px;color:#6c6a64}
 #panel .head-btns button:hover{background:#efe9de;color:#141413}
 

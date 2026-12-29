@@ -756,8 +756,6 @@ function openDrawer(kind, elId, title) {
   const crumbText = '主页 / ' + title.replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\s]+/u, '');
   const drawerCrumb = document.getElementById('drawer-crumb');
   if (drawerCrumb) drawerCrumb.textContent = crumbText;
-  const panelCrumb = document.getElementById('panel-crumb');
-  if (panelCrumb) panelCrumb.textContent = crumbText;
   body.appendChild(el);
   el.hidden = false;
   drawer.hidden = false;
@@ -765,7 +763,7 @@ function openDrawer(kind, elId, title) {
   drawer.classList.add('entering');
   requestAnimationFrame(() => requestAnimationFrame(() => drawer.classList.remove('entering')));
   const moreBtn = document.getElementById('btn-more-tools');
-  if (moreBtn) { moreBtn.setAttribute('aria-expanded', String(kind === 'tools')); moreBtn.classList.toggle('open', kind === 'tools'); }
+  if (moreBtn) { moreBtn.setAttribute('aria-expanded', String(kind === 'more-tools')); moreBtn.classList.toggle('open', kind === 'more-tools'); }
 }
 function closeDrawer(instant) {
   const drawer = document.getElementById('drawer');
@@ -780,8 +778,6 @@ function closeDrawer(instant) {
   drawerKind = null;
   drawer.hidden = true;
   if (scrim) scrim.hidden = true;
-  const panelCrumb = document.getElementById('panel-crumb');
-  if (panelCrumb) panelCrumb.textContent = '主页';
   const drawerCrumb = document.getElementById('drawer-crumb');
   if (drawerCrumb) drawerCrumb.textContent = '主页';
   const moreBtn = document.getElementById('btn-more-tools');
@@ -1789,7 +1785,7 @@ document.querySelectorAll('#quick button').forEach((btn) => {
     updateSendState();
   });
 });
-$('btn-more-tools').addEventListener('click', () => openDrawer('tools', 'more-tools', '🛠️ 更多工具'));
+$('btn-more-tools').addEventListener('click', () => openDrawer('more-tools', 'more-tools', '🛠️ 更多工具'));
 
 /* ---- 检查更新 ---- */
 if (bridge.appVersion) {
