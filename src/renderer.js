@@ -1366,6 +1366,9 @@ if (window.petBridge && window.petBridge.onActivity) {
         idleSec = 0;
         if (typeof officeKeyTap === 'function') officeKeyTap();
         break;
+      case 'key-down':
+        if (typeof officeKeyDown === 'function') officeKeyDown(ev.key);
+        break;
       case 'mouse-tap':
         idleSec = 0;
         if (typeof officeMouseTap === 'function') officeMouseTap();
@@ -2640,6 +2643,37 @@ function showOfficeSync(ms) {
   clearTimeout(showOfficeSync._t);
   showOfficeSync._t = setTimeout(() => { if (Date.now() >= officeSyncUntil && !workSceneOn) el.hidden = true; }, (ms || 6000) + 100);
 }
+/* 办公同步键盘（BongoCat 式）：按哪个键，哪个键帽亮一下 */
+const OFFICE_KB_ROWS = [
+  ['1','2','3','4','5','6','7','8','9','0'],
+  ['Q','W','E','R','T','Y','U','I','O','P'],
+  ['A','S','D','F','G','H','J','K','L'],
+  ['Z','X','C','V','B','N','M'],
+  ['Space','Enter','Backspace']
+];
+const OFFICE_KB_TEXT = { Space:'␣', Enter:'↵', Backspace:'⌫' };
+function buildOfficeKeyboard() {
+  const el = document.getElementById('office-sync'); if (!el) return;
+  el.innerHTML = '';
+  OFFICE_KB_ROWS.forEach((row) => {
+    const r = document.createElement('div'); r.className = 'kb-row';
+    row.forEach((name) => {
+      const k = document.createElement('kbd'); k.dataset.key = name; k.textContent = OFFICE_KB_TEXT[name] || name;
+      r.appendChild(k);
+    });
+    el.appendChild(r);
+  });
+}
+function officeKeyDown(name) {
+  if (!name) return;
+  const el = document.getElementById('office-sync'); if (!el) return;
+  const k = el.querySelector('kbd[data-key="' + name + '"]');
+  if (!k) return;
+  k.classList.add('press');
+  clearTimeout(k._t);
+  k._t = setTimeout(() => k.classList.remove('press'), 110);
+}
+buildOfficeKeyboard();
 function officeKeyTap() {
   if (!featureOn('officeSync') || panelOpen || sleeping) return;
   // 持续打字会经 typing-fast 进入工作姿势；这里负责逐下爪爪同步

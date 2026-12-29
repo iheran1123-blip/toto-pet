@@ -561,17 +561,12 @@ input.switch:focus-visible{outline-color:var(--glass-brown)}
 #sticky-note::after{width:22px;height:22px;right:14px;top:-9px}
 #sticky-note.overdue{background:rgba(255,230,224,.96);color:#8a3325}
 
-/* 办公同步：小键盘 + 双爪 */
-#office-sync{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;display:flex;align-items:flex-end;gap:3px;pointer-events:none}
+/* 办公同步：小猫键盘（BongoCat 式：按哪个键，哪个键帽亮一下） */
+#office-sync{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;gap:2px;align-items:center;padding:4px 5px;border-radius:9px;background:rgba(43,33,24,.88);box-shadow:0 6px 14px rgba(43,33,24,.28);pointer-events:none}
 #office-sync[hidden]{display:none}
-.office-keys{display:flex;gap:3px;background:rgba(43,33,24,.88);border-radius:8px;padding:5px 6px;box-shadow:0 6px 14px rgba(43,33,24,.28)}
-.office-keys i{width:13px;height:9px;border-radius:3px;background:var(--glass-cream);display:block;transition:transform .09s,background .09s}
-#office-sync.tap-left .office-keys i:nth-child(1),#office-sync.tap-left .office-keys i:nth-child(2){transform:translateY(2px);background:var(--glass-tan)}
-#office-sync.tap-right .office-keys i:nth-child(4),#office-sync.tap-right .office-keys i:nth-child(5){transform:translateY(2px);background:var(--glass-tan)}
-.office-paw{font-size:17px;transition:transform .1s var(--ease-out-strong)}
-#office-sync.tap-left .office-paw.left{transform:translateY(4px) rotate(-12deg)}
-#office-sync.tap-right .office-paw.right{transform:translateY(4px) rotate(12deg)}
-#office-sync.mouse-tap .office-paw.right{transform:translateY(-7px) scale(1.18)}
+.kb-row{display:flex;gap:2px}
+.kb-row kbd{display:flex;align-items:center;justify-content:center;min-width:14px;height:12px;padding:0 2px;border-radius:3px;background:var(--glass-cream);color:#2b2118;font-size:8px;line-height:1;font-family:inherit;transition:transform .07s,background .07s}
+.kb-row kbd.press{transform:translateY(2px);background:var(--glass-tan,#e8c39a)}
 #pet-stage.staring{animation:stare-lean .5s var(--ease-out-strong)}
 @keyframes stare-lean{0%,100%{transform:translateY(0)}40%{transform:translateY(-4px) rotate(-1.6deg)}}
 /* 输密码捂眼 */
@@ -821,7 +816,7 @@ input.switch:checked::after{transform:translateX(24px)}
 /* ===== v1.0.9 工作模式简化 + 赚钱数字 =====
    工作模式里只留椅子和坐着打字的 toto：去掉桌子、耳机、同步打字的爪印这些叠在一起的图案；
    窗口向左加宽（body.work-wide），toto 停在右边原来的位置，左边放「今日已赚」的滚动数字。 */
-#work-desk,#work-phones,#office-sync{display:none!important}
+#work-desk,#work-phones{display:none!important}
 #pet-stage[data-pose="working"]::before,#pet-stage[data-pose="working"]::after{content:none!important}
 body.work-wide #pet-wrap{align-items:flex-end;padding-right:5px}
 body.work-wide #bubble,body.work-wide #sticky-note{left:auto;right:110px;transform:translateX(50%) rotate(0deg)}

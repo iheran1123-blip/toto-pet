@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('petBridge', {
   onCursor: (cb) => ipcRenderer.on('pet:cursor', (_event, payload) => cb(payload)),
   quit: () => ipcRenderer.send('pet:quit'),
   uninstall: () => ipcRenderer.invoke('tool:uninstall'),
-  // 键鼠活动反应（主进程只发类型，不含任何按键内容）
+  // 键鼠活动反应：类型 + 键名（键名只用于本机键盘动画，不落盘、不上传）
   onActivity: (cb) => ipcRenderer.on('pet:activity', (_event, payload) => cb(payload)),
   // 小工具「手」：白名单能力，只有用户指令/按钮触发
   openExternal: (url) => ipcRenderer.invoke('tool:open-external', url),

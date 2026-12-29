@@ -686,20 +686,26 @@ function startActivityMonitor() {
   }, 5000);
 
   // --- 全局键鼠钩子（可选） ---
+  const keyLabelByCode = {};
   try {
-    ({ uIOhook } = require('uiohook-napi'));
+    const uio = require('uiohook-napi');
+    uIOhook = uio.uIOhook;
+    const UiohookKey = uio.UiohookKey || {};
+    for (const [name, code] of Object.entries(UiohookKey)) if (typeof code === 'number') keyLabelByCode[code] = name;
   } catch (err) {
     hookOk = false;
     return; // 优雅降级：没有钩子也能跑
   }
 
   try {
-    // 打字：只计数。3 秒内 >=14 次按键算「打字很快」
-    uIOhook.on('keydown', () => {
+    // 打字：计数 + 逐键信号（键名只用于本机键盘动画，不记录、不落盘、不上传）
+    uIOhook.on('keydown', (e) => {
       markActive(); hookEventCount++;
       keyTimes.push(Date.now());
-      // 办公同步：逐下节奏信号（只发类型，不含按了哪个键），90ms 节流
+      // 办公同步：逐下节奏信号 + 是哪个键（BongoCat 式：按哪个键亮哪个键帽），90ms 节流
       if (!throttled('key-tap', 90)) sendActivity({ type: 'key-tap' });
+      const k = e && keyLabelByCode[e.keycode];
+      if (k) sendActivity({ type: 'key-down', key: k });
       if (prune(keyTimes, 3000).length >= 14 && !throttled('typing-fast', 5000)) {
         sendActivity({ type: 'typing-fast' });
       }
