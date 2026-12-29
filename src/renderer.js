@@ -13,6 +13,7 @@ const POSES = {
   heart: '../assets/toto-heart.png',
   surprised: '../assets/toto-surprised.png',
   sploot: '../assets/sploot.png',   // 板鸭趴
+  quiet: '../assets/quiet.png',     // 安静：趴在桌上看着你（偶尔眨眼）
   scratch: '../assets/scratch.png', // 挠耳朵
   stretch: '../assets/stretch.png', // 伸懒腰
   roll: '../assets/roll.png',       // 打滚
@@ -108,6 +109,7 @@ const FRAME_ANIMS = {
   heart:     { count:8, fps:10, mode:'pingpong', holds:[3,1,1,2,2,1,1,3] }, // 举爪比心，成形时停
   surprised: { count:8, fps:12, mode:'once',     holds:[3,1,1,1,2,3,4,6] }, // 缩一下蓄力→弹起→瞪眼停住
   sploot:    { count:8, fps:8,  mode:'pingpong', holds:[4,2,1,1,1,1,2,4] }, // 板鸭趴呼吸+后腿偶蹬
+  quiet:     { count:8, fps:8,  mode:'loop',     holds:[10,8,1,2,1,1,4,10] }, // 安静：趴着一动不动，偶尔眨一下眼
   bonk:      { count:8, fps:10, mode:'pingpong', holds:[2,1,2,1,2,1,2,3] }  // 晕乎左右晃，两端停
 };
 const frameAnimState = {}; // name -> { ready, srcs }
@@ -509,7 +511,7 @@ function behaviorTick() {
   const now = Date.now();
   if (panelOpen || actionMenuOpen || drag || now < reactionUntil) return;
   if (featureOn('quietWatch') && !workMode()) {
-    if (currentPose !== 'sploot' && currentPose !== 'sleep') setPose('sploot');
+    if (currentPose !== 'quiet' && currentPose !== 'sleep') setPose('quiet');
     nextPoseAt = now + 30000;
     return;
   }
@@ -2804,7 +2806,7 @@ function toggleQuietWatch() {
   const on = !featureOn('quietWatch');
   setFeature('quietWatch', on);
   document.querySelectorAll('[data-feature="quietWatch"]').forEach((el) => { el.checked = on; });
-  if (on) { closeDrawer(); if (panelOpen) togglePanel(false); setPose('sploot'); }
+  if (on) { closeDrawer(); if (panelOpen) togglePanel(false); setPose('quiet'); }
   else { nextPoseAt = 0; setPose('wave'); say('安静结束，我回来啦 🐾', 2800, true); }
   addMsg('sys', on ? '🎬 安静模式开啦，我趴着不吵；提醒到了还是会叫你。' : '🎬 安静模式关啦');
 }

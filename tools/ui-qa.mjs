@@ -228,6 +228,9 @@ const PROBE = String.raw`
   const qLabel = qrb ? qrb.querySelector('.tr-label').textContent.trim() : '';
   const qHint = qrb ? (qrb.dataset.hint || '') : '';
   add('安静：按钮只叫「安静」，解释放备注浮层（设置里无重复开关）', !qsw && !!qrb && qLabel === '安静' && (qrb.getAttribute('aria-label') || '').includes('安静') && qHint.length >= 5, qrb ? 'label=' + qLabel + ' / aria=' + qrb.getAttribute('aria-label') + ' / hint=' + qHint + ' / pressed=' + qrb.getAttribute('aria-pressed') : 'no quiet btn');
+  if (typeof frameAnimReady === 'function' && !frameAnimReady('quiet')) await wait(400);
+  const qaCfg = (typeof FRAME_ANIMS === 'object' && FRAME_ANIMS.quiet) || null;
+  add('安静姿态素材就位：quiet1~8 八帧眨眼（8fps loop）', typeof POSES === 'object' && !!POSES.quiet && !!qaCfg && qaCfg.count === 8 && typeof frameAnimReady === 'function' && frameAnimReady('quiet'), (qaCfg ? JSON.stringify(qaCfg) : 'no config') + ' · POSES.quiet=' + (typeof POSES === 'object' && !!POSES.quiet) + ' · ready=' + (typeof frameAnimReady === 'function' && frameAnimReady('quiet')));
   // 9) 左上角状态字实时：idleSec≥600 时 1 秒内应显示「趴着等你回来」
   const pEl = document.getElementById('persona-line');
   const oldIdle = idleSec; const beforeMood = pEl ? pEl.textContent : '';
