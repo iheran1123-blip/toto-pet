@@ -909,13 +909,34 @@ body.work-wide #action-menu{right:auto;left:50%;transform:translateX(-50%)}
   #action-menu{background:#1b1a18}
 }
 
-/* Liquid Glass 动作抽屉：直接摆动作（不再弹浮框） */
-#action-list .action-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#action-list .action-grid .tool-group-title{grid-column:1/-1}
-#action-list .action-grid button{min-height:40px;padding:8px 6px;border:1px solid var(--toto-border,#e6dfd8);border-radius:12px;background:rgba(255,255,255,.62);color:#141413;font-size:12.5px;cursor:pointer}
-#action-list .action-grid button:hover{background:var(--toto-primary-soft,#f7ebe4)}
+
+/* 动作抽屉：三层权重（常用动作大 · 互动中 · 系统小而弱），留白更松、边更淡 */
+#action-list .action-group{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+#action-list .action-group:last-child{margin-bottom:2px}
+#action-list .action-group .tool-group-title{font-size:11px;font-weight:600;letter-spacing:.1em;color:#8a7a6a;margin:4px 2px 0}
+#action-list .action-grid{display:grid;gap:10px 8px}
+#action-list .action-group button{display:flex;align-items:center;justify-content:center;border:1px solid transparent;cursor:pointer;transition:background .16s,transform .12s}
+#action-list .grp-main .action-grid{grid-template-columns:repeat(3,1fr)}
+#action-list .grp-main button{min-height:54px;padding:10px 8px;border-radius:16px;background:rgba(255,252,246,.9);color:#2f261e;font-size:14px;font-weight:500;box-shadow:0 1px 2px rgba(90,60,30,.06)}
+#action-list .grp-play .action-grid{grid-template-columns:repeat(3,1fr)}
+#action-list .grp-play button{min-height:44px;padding:8px 6px;border-radius:14px;background:rgba(255,252,246,.6);color:#5a4a3a;font-size:13px}
+#action-list .grp-sys .action-grid{grid-template-columns:repeat(4,1fr)}
+#action-list .grp-sys button{min-height:34px;padding:6px 4px;border-radius:11px;background:transparent;border-color:rgba(0,0,0,.06);color:#8a7a6a;font-size:11.5px}
+#action-list .action-group button:hover{background:rgba(255,244,228,.95)}
 @media (prefers-color-scheme: dark){
-  #action-list .action-grid button{background:rgba(255,255,255,.06);border-color:#3a3733;color:#e8e5de}
+  #action-list .action-group .tool-group-title{color:#8a857c}
+  #action-list .grp-main button{background:rgba(255,255,255,.10);color:#f2efe9}
+  #action-list .grp-play button{background:rgba(255,255,255,.06);color:#d6d2c9}
+  #action-list .grp-sys button{background:transparent;border-color:rgba(255,255,255,.10);color:#a09a8f}
+  #action-list .action-group button:hover{background:rgba(255,255,255,.16)}
+}
+/* 侧栏：分组留白 + 「更多」区弱化 */
+#session-rail .rail-label{margin:16px 8px 6px}
+#session-rail .rail-tools .rail-item{font-size:12.5px;color:#6c6a64;height:30px}
+#session-rail .rail-tools .rail-item:hover{color:#141413}
+@media (prefers-color-scheme: dark){
+  #session-rail .rail-tools .rail-item{color:#a09a8f}
+  #session-rail .rail-tools .rail-item:hover{color:#f2efe9}
 }
 
 /* v1.0.18：暗色下设置灰块 & 侧栏抽屉实底 */

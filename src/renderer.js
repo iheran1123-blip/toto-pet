@@ -2394,10 +2394,16 @@ function ensureActionList() {
   if (actionListBuilt) return;
   actionListBuilt = true;
   const box = document.createElement('div'); box.id = 'action-list'; box.hidden = true;
-  const grid = document.createElement('div'); grid.className = 'action-grid';
-  ACTION_MENU_GROUPS.forEach(([group, from, to]) => {
-    const h = document.createElement('div'); h.className = 'tool-group-title'; h.textContent = group;
-    grid.appendChild(h);
+  const GROUPS = [
+    ['常用动作', 0, 15, 'grp-main'],
+    ['互动', 15, 18, 'grp-play'],
+    ['模式与系统', 18, 25, 'grp-sys']
+  ];
+  GROUPS.forEach(([title, from, to, cls]) => {
+    const sec = document.createElement('div'); sec.className = 'action-group ' + cls;
+    const h = document.createElement('div'); h.className = 'tool-group-title'; h.textContent = title;
+    sec.appendChild(h);
+    const grid = document.createElement('div'); grid.className = 'action-grid';
     ACTION_MENU.slice(from, to).forEach(([label, fn]) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
       b.addEventListener('click', () => {
@@ -2406,8 +2412,8 @@ function ensureActionList() {
       });
       grid.appendChild(b);
     });
+    sec.appendChild(grid); box.appendChild(sec);
   });
-  box.appendChild(grid);
   document.getElementById('panel-scroll').appendChild(box);
 }
 function showActionMenu() {
