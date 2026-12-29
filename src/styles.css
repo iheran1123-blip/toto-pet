@@ -1014,3 +1014,11 @@ input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1
 
 /* 设置开关：与左侧标题的第一行垂直居中（原来 top 对齐，开关中线下沉 5px 像飘着） */
 .switch-row > input.switch{align-self:flex-start;margin-top:-4.5px}
+
+/* 输入框聚焦：不要金圈 / 描边高亮（用户 2026-12-30）。只留光标，边框保持常态 */
+#composer #chat-input:focus,
+#composer #chat-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border-color: var(--toto-border);
+}
