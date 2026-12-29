@@ -829,10 +829,10 @@ body.work-wide #action-menu{right:auto;left:50%;transform:translateX(-50%)}
 #panel-main{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto}
 #panel-scroll{grid-column:1;grid-row:1}
 #composer{grid-column:1;grid-row:2}
-#tool-rail{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:6px;align-items:stretch;padding:10px 8px;border-left:1px solid #e6dfd8;background:transparent;width:66px}
-.tool-rail-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;padding:4px 2px;border:1px solid #e6dfd8;border-radius:12px;background:rgba(255,255,255,.62);color:#141413;font-size:11px;line-height:1.15;cursor:pointer;text-align:center}
+#tool-rail{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:8px;align-items:center;padding:10px 6px;border-left:1px solid #e6dfd8;background:transparent;width:56px}
+.tool-rail-btn{display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;padding:0;border:1px solid #e6dfd8;border-radius:14px;background:rgba(255,255,255,.62);color:#141413;font-size:18px;line-height:1;cursor:pointer}
 .tool-rail-btn:hover{background:var(--toto-primary-soft,#f7ebe4);border-color:var(--toto-primary-border,#e9c9ba)}
-.tr-ico{font-size:16px;line-height:1}
+.tr-ico{font-size:19px;line-height:1}
 
 /* ===== v1.0.17：黑夜模式（跟随系统 prefers-color-scheme） ===== */
 @media (prefers-color-scheme: dark){
@@ -907,4 +907,12 @@ body.work-wide #action-menu{right:auto;left:50%;transform:translateX(-50%)}
 #action-list .action-grid button:hover{background:var(--toto-primary-soft,#f7ebe4)}
 @media (prefers-color-scheme: dark){
   #action-list .action-grid button{background:rgba(255,255,255,.06);border-color:#3a3733;color:#e8e5de}
+}
+
+/* v1.0.18：暗色下设置灰块 & 侧栏抽屉实底 */
+#session-rail.open{background:#f5f0e8;box-shadow:8px 0 24px rgba(60,40,30,.18)}
+#panel button:focus-visible{outline-offset:-2px}
+@media (prefers-color-scheme: dark){
+  #feature-toggles,#earnings-settings{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
+  #session-rail.open{background:#1e1d1b}
 }

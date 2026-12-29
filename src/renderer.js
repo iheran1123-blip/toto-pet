@@ -263,7 +263,7 @@ function applyFeatureVisibility() {
   if (!featureOn('actionMenu') && typeof hideActionMenu === 'function') hideActionMenu();
   if (!featureOn('wasd') && typeof exitWasd === 'function') exitWasd(true);
   document.body.classList.toggle('quiet-watch', featureOn('quietWatch'));
-  const ql = document.getElementById('quiet-btn-label'); if (ql) ql.textContent = featureOn('quietWatch') ? '退出安静' : '看剧安静';
+  const qbtn = document.querySelector('#tool-rail [data-tool="quiet"]'); if (qbtn) { const t = featureOn('quietWatch') ? '退出看剧安静' : '看剧安静'; qbtn.title = t; qbtn.setAttribute('aria-label', t); }
   if (!featureOn('officeSync')) { const os = document.getElementById('office-sync'); if (os) os.hidden = true; }
   if (!featureOn('passwordCover') && typeof setPasswordCover === 'function') setPasswordCover(false, true);
   if (!featureOn('edgePeek')) { petEl.classList.remove('edge-peek-left', 'edge-peek-right'); }
