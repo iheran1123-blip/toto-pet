@@ -995,3 +995,13 @@ input.switch:focus-visible{outline-color:#C9A226!important}
   #action-list .action-group .tool-group-title{font-size:13px;font-weight:600;color:#8E959E}
   .persona{font-size:13px;color:#8E959E}
 }
+
+/* ===== v1.0.22 按 apple-design 规范收尾 =====
+   金主色 #C9A226 上的白字对比不足 → 用墨色 #16171B（≈7:1）；
+   大字负 tracking、小标签正 tracking；按下立即缩放反馈。 */
+#composer #btn-send{color:#16171B;font-weight:600}
+#panel .rail-new{color:#16171B}
+#panel button.primary{color:#16171B}
+#panel-head .title{letter-spacing:-.01em}
+.section-label,.tool-group-title,.rail-label{letter-spacing:.08em}
+#panel button:active:not(:disabled){transform:scale(.97)}
