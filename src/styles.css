@@ -1079,3 +1079,13 @@ input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1
 #drawer-body #more-tools .q-text{display:grid;gap:4px}
 #drawer-body #more-tools .q-text b{font-size:14px;font-weight:600;line-height:1.35}
 #drawer-body #more-tools .q-text small{font-size:12px;font-weight:400;line-height:1.5;color:var(--toto-text-muted)}
+
+/* ===== v1.0.27 「互动与工具」摊平 =====
+   能做什么 → 最上方「新手指引」；工作模式、记忆本、反馈直接在外层；多余的「更多工具」菜单去掉。 */
+#quick .q-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:0;padding:14px 0;background:transparent;border:none;border-bottom:1px solid var(--toto-border);border-radius:0;color:var(--toto-text);font-size:14px;font-weight:600;text-align:left}
+#quick .q-row:hover{background:transparent;color:var(--toto-text)}
+#quick .q-row .q-text{display:grid;gap:4px}
+#quick .q-row .q-text b{font-size:14px;font-weight:600;line-height:1.35}
+#quick .q-row .q-text small{font-size:12px;font-weight:400;line-height:1.5;color:var(--toto-text-muted)}
+#quick .q-row .more-arrow{font-size:17px;color:var(--toto-text-muted)}
+#quick .q-row:last-child{border-bottom:none}

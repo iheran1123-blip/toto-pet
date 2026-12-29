@@ -99,6 +99,8 @@
       </div>
       <div id="messages" aria-live="polite"></div>
       <div id="quick" hidden>
+        <div class="section-label">新手指引</div>
+        <button class="q-row" data-quick="help"><span class="q-text"><b>能做什么</b><small>新手指引：直接打字就能让我做的事</small></span><span class="more-arrow" aria-hidden="true">›</span></button>
         <div class="section-label">专注</div>
         <div id="work-card">
           <span class="work-card-text">
@@ -108,13 +110,8 @@
           <button data-quick="work" id="btn-work-mode" aria-pressed="false">开启</button>
         </div>
         <div class="section-label">工具</div>
-        <button id="btn-more-tools" type="button" aria-expanded="false" aria-controls="more-tools"><span class="mt-text"><b>更多工具</b><small>记忆本 · 能做什么 · 反馈给开发者</small></span><span class="more-arrow" aria-hidden="true">›</span></button>
-        <div id="more-tools" hidden>
-          <div class="tool-group-title">记录与帮助</div>
-          <button data-quick="memory"><span class="q-text"><b>记忆本</b><small>它记住的关于你的事，可以查看或忘掉</small></span></button>
-          <button data-quick="help"><span class="q-text"><b>能做什么</b><small>直接打字就能让我做的事，有一份清单</small></span></button>
-          <button data-quick="feedback"><span class="q-text"><b>反馈给开发者</b><small>有 bug 或有想法，写一句话交给我</small></span></button>
-        </div>
+        <button class="q-row" data-quick="memory"><span class="q-text"><b>记忆本</b><small>它记住的关于你的事，可以查看或忘掉</small></span></button>
+        <button class="q-row" data-quick="feedback"><span class="q-text"><b>反馈给开发者</b><small>有 bug 或有想法，写一句话交给我</small></span></button>
       </div>
       <div id="memory-box" hidden>
         <div class="reminders-title">📖 toto的记忆本 <button id="btn-memory-clear" class="link">清空</button></div>

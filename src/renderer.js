@@ -764,8 +764,6 @@ function openDrawer(kind, elId, title) {
   if (scrim) scrim.hidden = false;
   drawer.classList.add('entering');
   requestAnimationFrame(() => requestAnimationFrame(() => drawer.classList.remove('entering')));
-  const moreBtn = document.getElementById('btn-more-tools');
-  if (moreBtn) { moreBtn.setAttribute('aria-expanded', String(kind === 'more-tools')); moreBtn.classList.toggle('open', kind === 'more-tools'); }
 }
 function closeDrawer(instant) {
   const drawer = document.getElementById('drawer');
@@ -782,8 +780,6 @@ function closeDrawer(instant) {
   if (scrim) scrim.hidden = true;
   const drawerCrumb = document.getElementById('drawer-crumb');
   if (drawerCrumb) drawerCrumb.textContent = '主页';
-  const moreBtn = document.getElementById('btn-more-tools');
-  if (moreBtn) { moreBtn.setAttribute('aria-expanded', 'false'); moreBtn.classList.remove('open'); }
   if (typeof renderSticky === 'function') renderSticky();
 }
 function openSettingsDrawer() { openDrawer('settings', 'settings', '设置'); fillSettingsForm(); if (typeof refreshAccessStatus === 'function') refreshAccessStatus(); }
@@ -1790,16 +1786,15 @@ document.querySelectorAll('#quick button').forEach((btn) => {
     else if (kind === 'actions') { if (typeof closeDrawer === 'function') closeDrawer(); if (typeof showActionMenu === 'function') showActionMenu(); }
     else if (kind === 'sticky') startStickyChat();
     else if (kind === 'wasd') toggleWasd();
-    else if (kind === 'memory') handleLocalCommand('你记得什么');
-    else if (kind === 'help') addMsg('toto', HELP_TEXT);
-    else if (kind === 'feedback') { input.value = '反馈 '; input.focus(); addMsg('sys', '在输入框写下你的意见，发给我，我叼去给开发者 💬'); }
+    else if (kind === 'memory') { closeDrawer(); handleLocalCommand('你记得什么'); }
+    else if (kind === 'help') { closeDrawer(); addMsg('toto', HELP_TEXT); }
+    else if (kind === 'feedback') { closeDrawer(); input.value = '反馈 '; input.focus(); addMsg('sys', '在输入框写下你的意见，发给我，我叼去给开发者 💬'); }
     else if (kind === 'quiet') toggleQuietWatch();
     else if (kind === 'password') { closeDrawer(); togglePasswordCover(); }
     else if (kind === 'hide') { closeDrawer(); hidePetNow(); }
     updateSendState();
   });
 });
-$('btn-more-tools').addEventListener('click', () => openDrawer('more-tools', 'more-tools', '更多工具'));
 
 /* ---- 检查更新 ---- */
 if (bridge.appVersion) {

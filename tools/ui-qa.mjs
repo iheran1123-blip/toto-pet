@@ -156,9 +156,8 @@ const PROBE = String.raw`
   add('工作模式按钮文字可见', wcr >= 4.5, getComputedStyle(wb).color + ' on ' + JSON.stringify(bgOf(wb)) + ' = ' + wcr);
   const sc1 = scanContrast();
   add('互动与工具页对比度 AA', sc1.low.length === 0, sc1.n + ' 个文本节点 · ' + (sc1.low.slice(0, 3).join(' / ') || '0 个低于阈值'));
-  document.getElementById('btn-more-tools').click(); await wait(450);
-  const sc2 = scanContrast();
-  add('更多工具页对比度 AA', sc2.low.length === 0, sc2.n + ' 个文本节点 · ' + (sc2.low.slice(0, 3).join(' / ') || '0 个低于阈值'));
+  const qn = [...document.querySelectorAll('#quick [data-quick]')].filter(vis).map((b) => b.dataset.quick);
+  add('互动与工具已摊平：能做什么在最前、无更多工具菜单', qn[0] === 'help' && qn.includes('work') && qn.includes('memory') && qn.includes('feedback') && !document.getElementById('btn-more-tools'), qn.join(' → '));
   try { closeDrawer(true); } catch (e) {}
 
   ds.forEach((d, i) => { d.open = dopen[i]; });
