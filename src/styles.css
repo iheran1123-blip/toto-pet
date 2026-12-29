@@ -281,17 +281,7 @@ button.danger-ghost:hover{background:#fdf0ee;border-color:#e5b3ab}
 body.no-anim #pet-stage.lifted #pet-react,body.no-anim #pet-food.eating{animation:none!important}
 @media (prefers-reduced-motion:reduce){#pet-stage.lifted #pet-react,#pet-food.eating{animation:none!important}}
 
-/* 工作模式 v1.12.0：CSS 椅子/小桌/耳机入场动画（无 emoji 形状） */
-#work-chair{position:absolute;left:50%;bottom:8px;width:120px;height:150px;margin-left:-86px;z-index:0;opacity:0;transform:translateX(190px);transition:transform .65s var(--ease),opacity .4s;pointer-events:none}
-#pet-wrap.work-scene #work-chair{opacity:1;transform:translateX(0)}
-#pet-wrap.work-seated #work-chair{transform:translateX(16px)}
-#pet-wrap.work-exiting #work-chair{transform:translateX(190px);opacity:0;transition-delay:.75s}
-.chair-back{position:absolute;left:8px;top:0;width:74px;height:86px;border-radius:20px 20px 14px 14px;background:linear-gradient(160deg,#8fbf74,#5d8a4a);box-shadow:inset 0 0 0 5px rgba(255,255,255,.18),0 6px 14px rgba(47,74,56,.25)}
-.chair-seat{position:absolute;left:2px;top:88px;width:92px;height:18px;border-radius:9px;background:linear-gradient(180deg,#7cad62,#4f7a3e);box-shadow:0 4px 8px rgba(47,74,56,.25)}
-.chair-post{position:absolute;left:42px;top:106px;width:10px;height:30px;background:#8a97a3;border-radius:4px}
-.chair-base{position:absolute;left:12px;top:136px;width:72px;height:9px;border-radius:5px;background:#6b7a86}
-.chair-base::before,.chair-base::after{content:"";position:absolute;top:7px;width:13px;height:13px;border-radius:50%;background:#46525c}
-.chair-base::before{left:2px}.chair-base::after{right:2px}
+/* 工作模式 v1.12.0：CSS 小桌/耳机入场动画（无 emoji 形状；椅子已去掉） */
 #work-desk{position:absolute;left:50%;bottom:4px;width:150px;height:104px;margin-left:6px;z-index:3;opacity:0;transform:translateX(200px);transition:transform .65s var(--ease) .12s,opacity .4s .12s;pointer-events:none}
 #pet-wrap.work-scene #work-desk{opacity:1;transform:translateX(0)}
 #pet-wrap.work-exiting #work-desk{transform:translateX(200px);opacity:0;transition-delay:.85s}
@@ -308,9 +298,9 @@ body.no-anim #pet-stage.lifted #pet-react,body.no-anim #pet-food.eating{animatio
 #pet-wrap.work-seated #pet-flip{margin-left:16px}
 #pet-stage.work-hop #pet-react{animation:work-hop .6s var(--ease)}
 @keyframes work-hop{0%{transform:translateY(0)}38%{transform:translateY(-46px) rotate(-4deg)}68%{transform:translateY(-8px) rotate(2deg)}84%{transform:translateY(2px)}100%{transform:translateY(0)}}
-body.no-anim #work-chair,body.no-anim #work-desk,body.no-anim #work-phones{transition:none!important}
+body.no-anim #work-desk,body.no-anim #work-phones{transition:none!important}
 body.no-anim #pet-stage.work-hop #pet-react{animation:none!important}
-@media (prefers-reduced-motion:reduce){#work-chair,#work-desk,#work-phones{transition:none!important}#pet-stage.work-hop #pet-react{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#work-desk,#work-phones{transition:none!important}#pet-stage.work-hop #pet-react{animation:none!important}}
 
 /* v1.13.0 toto 玩法：右键菜单/便签/抛接零食/甩抛 */
 #action-menu{position:absolute;bottom:228px;right:6px;z-index:30;display:flex;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;min-width:138px}
@@ -829,7 +819,6 @@ input.switch:checked::after{transform:translateX(24px)}
 #work-desk,#work-phones,#office-sync{display:none!important}
 #pet-stage[data-pose="working"]::before,#pet-stage[data-pose="working"]::after{content:none!important}
 body.work-wide #pet-wrap{align-items:flex-end;padding-right:5px}
-body.work-wide #work-chair{left:auto;right:196px;margin-left:0}
 body.work-wide #bubble,body.work-wide #sticky-note{left:auto;right:110px;transform:translateX(50%) rotate(0deg)}
 body.work-wide #sticky-note{transform:translateX(50%) rotate(-2deg)}
 body.work-wide #earn-sign{left:14px;bottom:22px}

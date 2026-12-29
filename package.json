@@ -67,7 +67,7 @@
     "release:win": "electron-builder --win nsis --publish always",
     "check": "node tools/check.js"
   },
-  "version": "1.0.11",
+  "version": "1.0.12",
   "optionalDependencies": {
     "uiohook-napi": "^1.5.4"
   },
