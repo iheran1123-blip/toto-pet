@@ -562,11 +562,19 @@ input.switch:focus-visible{outline-color:var(--glass-brown)}
 #sticky-note.overdue{background:rgba(255,230,224,.96);color:#8a3325}
 
 /* 办公同步：小猫键盘（BongoCat 式：按哪个键，哪个键帽亮一下） */
-#office-sync{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;gap:2px;align-items:center;padding:4px 5px;border-radius:9px;background:rgba(43,33,24,.88);box-shadow:0 6px 14px rgba(43,33,24,.28);pointer-events:none}
+/* 办公同步键盘（v1.0.20）：Toto 递过来的小输入板 —— 和「今日已赚」提示牌同款轻玻璃 + 奶米色键帽 */
+#office-sync{position:absolute;left:50%;bottom:10px;transform:translateX(-50%) scale(.95);transform-origin:50% 100%;z-index:4;display:flex;flex-direction:column;gap:3px;align-items:center;padding:6px 8px;border-radius:18px;
+  background:linear-gradient(165deg,rgba(255,246,232,.88),rgba(255,250,242,.74));
+  backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);
+  border:1px solid rgba(255,255,255,.85);
+  box-shadow:0 10px 26px rgba(90,60,30,.16),inset 0 1px 0 rgba(255,255,255,.9);
+  pointer-events:none}
 #office-sync[hidden]{display:none}
-.kb-row{display:flex;gap:2px}
-.kb-row kbd{display:flex;align-items:center;justify-content:center;min-width:14px;height:12px;padding:0 2px;border-radius:3px;background:var(--glass-cream);color:#2b2118;font-size:8px;line-height:1;font-family:inherit;transition:transform .07s,background .07s}
-.kb-row kbd.press{transform:translateY(2px);background:var(--glass-tan,#e8c39a)}
+.kb-row{display:flex;gap:3px}
+.kb-row kbd{display:flex;align-items:center;justify-content:center;min-width:13px;height:15px;padding:0 3px;border-radius:7px;background:rgba(255,251,242,.92);color:#6b5a48;font-size:8.5px;font-weight:400;line-height:1;font-family:inherit;box-shadow:0 1px 1px rgba(90,60,30,.10);transition:transform .14s var(--ease),background .14s var(--ease)}
+.kb-row kbd.press{transform:translateY(1px);background:#f2d9b8}
+.kb-row:last-child kbd{background:rgba(250,238,219,.92)}
+.kb-row:last-child kbd.press{background:#eccfa4}
 #pet-stage.staring{animation:stare-lean .5s var(--ease-out-strong)}
 @keyframes stare-lean{0%,100%{transform:translateY(0)}40%{transform:translateY(-4px) rotate(-1.6deg)}}
 /* 输密码捂眼 */
