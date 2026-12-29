@@ -168,8 +168,51 @@ function startFrameAnim(name){
 }
 window.totoFrameAnim = { profiles: FRAME_ANIMS, ready: frameAnimReady, state: frameAnimState };
 
+/* ============ 透明视频动作（AI 生成片段 → 逐姿势连续播放） ============
+   片段：assets/clips/<姿势名>.webm（带透明通道，由 tools/clip.py 从绿幕视频抠出），
+   清单：src/clips.js 的 window.TOTO_CLIPS.clips。某个姿势有片段就播视频，
+   没有就回退到上面的逐帧图 / 姿势图，不开天窗。
+   额外片段：pick = 被拎起来（拖动时循环）、drop = 放下落地（播一次）。 */
+const petClip = document.getElementById('pet-clip');
+const CLIPS = (window.TOTO_CLIPS && window.TOTO_CLIPS.clips) || {};
+let clipName = null, clipOnceEnd = null;
+function hasClip(name) { return !!CLIPS[name]; }
+function stopClip() {
+  if (!petClip) return;
+  clipName = null; clipOnceEnd = null;
+  petClip.pause();
+  petClip.classList.remove('show');
+  petClip.removeAttribute('src'); petClip.load(); // 释放解码器
+  petLayerFront.classList.add('show');
+  petEl.classList.remove('clip-on');
+}
+function startClip(name, opts = {}) {
+  if (!petClip || !hasClip(name) || !featureOn('animation') || reducedMotion()) return false;
+  if (clipName === name) return true; // 同片段不重播
+  stopFrameAnim(); stopWalkFrames();
+  if (typeof clearBob === 'function') clearBob(); // 视频自带动作，不再叠加走路颠簸
+  clipName = name;
+  petEl.classList.add('clip-on'); // 关掉 CSS 姿势动画，画面全靠视频
+  petLayerFront.classList.remove('show'); petLayerBack.classList.remove('show');
+  petClip.loop = !opts.once;
+  clipOnceEnd = opts.once ? (opts.onEnd || null) : null;
+  petClip.src = CLIPS[name];
+  petClip.classList.add('show');
+  const p = petClip.play();
+  if (p && p.catch) p.catch(() => { /* 自动播放被拦时静默回退 */ stopClip(); });
+  return true;
+}
+if (petClip) petClip.addEventListener('ended', () => { const cb = clipOnceEnd; stopClip(); if (cb) cb(); });
+if (petClip) petClip.addEventListener('error', () => { // 片段损坏或解码不了：本次运行停用该片段，退回图片，不开天窗
+  const bad = clipName; if (!bad) return;
+  CLIPS[bad] = ''; stopClip();
+  if (currentPose === bad && POSES[bad]) setPose(bad);
+});
+window.totoClips = { names: Object.keys(CLIPS), play: startClip, stop: stopClip, current: () => clipName };
+
 const bubbleEl = document.getElementById('bubble');
 let panelOpen = false;
+let actionMenuOpen = false; // 点播菜单开着时暂停走动/自主行为，窗口不动才点得准
 let bubbleTimer = null;
 let reactionUntil = 0;   // 外部反应（聊天/文件/键鼠）期间暂停自主行为
 let sleeping = false;
@@ -180,7 +223,7 @@ let walkingUntil = 0;
 /* ============ 功能开关（v1.7.0） ============
    存 settings.features，默认全开；旧 walkEnabled 自动迁移。
    每个开关真正门控对应行为/UI，关掉不演、不显示、不提取。 */
-const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false, animation:true, walkBob:true, voice:true, voiceReply:true, interact:true, workScene:true, fling:true, actionMenu:true, mutter:true, sticky:true, workStatus:true, wasd:true, earnFx:true, officeSync:true, voiceType:true, passwordCover:true, cloudSticky:true, sleepSequence:true, edgePeek:true, quietWatch:false, obedience:true }; // 赚钱计数、开机自启、看剧安静默认关
+const FEATURE_DEFAULTS = { walk:true, activity:true, bonk:true, bubble:true, flavor:true, memoryAuto:true, tools:true, quick:true, earnings:false, autoStart:false, animation:true, walkBob:true, voice:true, voiceReply:true, interact:true, workScene:true, fling:true, actionMenu:true, mutter:true, sticky:true, workStatus:true, wasd:true, earnFx:true, officeSync:true, voiceType:true, passwordCover:true, cloudSticky:true, sleepSequence:true, edgePeek:true, quietWatch:false, obedience:true, lifeAI:true, chatAction:true }; // 赚钱计数、开机自启、看剧安静默认关
 let featureCache = null;
 function loadFeatures() {
   if (featureCache) return featureCache;
@@ -208,10 +251,14 @@ function applyFeatureVisibility() {
   if (!featureOn('earnings') && typeof pauseEarning === 'function') pauseEarning(true);
   document.body.classList.toggle('no-anim', !featureOn('animation'));
   if (featureOn('animation') && currentPose === 'walk') startWalkFrames();
+  else if (featureOn('animation') && hasClip(currentPose)) startClip(currentPose);
   else if (featureOn('animation') && FRAME_ANIMS[currentPose]) startFrameAnim(currentPose);
-  else if (!featureOn('animation')) { stopWalkFrames(); stopFrameAnim(); }
+  else if (!featureOn('animation')) { stopWalkFrames(); stopFrameAnim(); stopClip(); }
   if (!featureOn('walkBob')) clearBob(); // 关掉走路颠簸立即回正
   const mic = document.getElementById('btn-mic'); if (mic) mic.hidden = !featureOn('voice');
+  const voiceChip = document.querySelector('#tool-chips [data-chip="voice"]'); if (voiceChip) voiceChip.hidden = !featureOn('voice');
+  const railHide = { quick: 'quick', tools: 'tools', earnings: 'earnings', sticky: 'sticky', work: 'workScene' };
+  document.querySelectorAll('[data-rail]').forEach((b) => { const f = railHide[b.dataset.rail]; if (f) b.hidden = !featureOn(f); });
   if (!featureOn('voice') && typeof stopVoiceInput === 'function') stopVoiceInput(true);
   if (!featureOn('voiceReply') && typeof stopSpeaking === 'function') stopSpeaking();
   const wb = document.getElementById('btn-work-mode'); if (wb) wb.hidden = !featureOn('workScene');
@@ -236,6 +283,8 @@ function setPose(name, flip) {
   petEl.dataset.pose = name; // CSS 按姿势播专属关键帧（呼吸/迈步/打字…）
   petEl.classList.toggle('flip', !!flip);
   if (name === 'walk' && changed) { walkStartAt = Date.now(); walkFrameIdx = 0; }
+  if (startClip(name)) return; // 有透明视频片段：优先播视频
+  stopClip();
   if (name === 'walk') { stopFrameAnim(); if (walkFramesReady) { startWalkFrames(); return; } }
   else { stopWalkFrames(); if (startFrameAnim(name)) return; stopFrameAnim(); }
   if (name !== 'walk' && name !== 'working') clearBob(); // 非走路/打字姿势不带颠簸偏移
@@ -401,7 +450,7 @@ setInterval(async () => {
   const now = Date.now();
   const dt = lastWalkTick ? Math.min(now - lastWalkTick, 200) : 50;
   lastWalkTick = now;
-  if (panelOpen || drag || currentPose !== 'walk') return;
+  if (panelOpen || actionMenuOpen || drag || currentPose !== 'walk') return;
   if (now > walkingUntil || !walkEnabled() || now < walkPauseUntil) return;
   if (!window.petBridge || !window.petBridge.walkStep) return;
   walkAcc += WALK_SPEED * dt / 1000;
@@ -453,21 +502,17 @@ function workBehaviorTick(now) {
     setPose(pose);
     nextPoseAt = now + (12 + Math.random() * 13) * 1000;
     maybeSay(['暂停休息，板鸭趴一会儿～', '喝口水，我也歇歇 🥤'], 0.4);
-  } else if (Math.random() < 0.15) {
-    setPose('happy'); // 偶尔抬头看看你
-    nextPoseAt = now + (2 + Math.random() * 1.5) * 1000;
-    maybeSay(['嘿嘿，进度不错 ✨', '抬头看看你 👀'], 0.35);
   } else {
+    // 坐上椅子就安安静静待着打字，不再来回换姿势
     setPose('working');
     nextPoseAt = now + (8 + Math.random() * 7) * 1000;
-    maybeSay(WORK_LINES, 0.3);
   }
   return true;
 }
 
 function behaviorTick() {
   const now = Date.now();
-  if (panelOpen || drag || now < reactionUntil) return;
+  if (panelOpen || actionMenuOpen || drag || now < reactionUntil) return;
   if (featureOn('quietWatch') && !workMode()) {
     if (currentPose !== 'sploot' && currentPose !== 'sleep') setPose('sploot');
     nextPoseAt = now + 30000;
@@ -500,12 +545,10 @@ function behaviorTick() {
     return;
   }
   if (currentPose === 'walk' && state !== 'sleepy' && Math.random() < 0.55) {
-    // 溜达完转个圈再趴下，像小狗找窝
-    petEl.classList.add('spinning'); setTimeout(() => petEl.classList.remove('spinning'), 1700);
-    setPose('roll'); nextPoseAt = now + 2200; walkingUntil = 0;
-    setTimeout(() => { if (!panelOpen && !drag) setPose('sploot'); }, 2200);
-    nextPoseAt = now + 2200 + (8 + Math.random() * 10) * 1000;
-    maybeSay(['转个圈，趴下歇会儿 🐾','溜达完啦，板鸭趴～'], 0.5);
+    // 溜达完围着一块地转几圈、闻闻、再趴下——真狗找窝，不是图片旋转
+    walkingUntil = 0;
+    nextPoseAt = now + 9000 + Math.random() * 8000;
+    if (typeof nestCircleToto === 'function') nestCircleToto(true);
     return;
   }
   let [pose, , minS, maxS] = pickPose(state);
@@ -592,12 +635,13 @@ petEl.addEventListener('pointermove', (e) => {
   const dy = e.screenY - drag.y;
   if (dx || dy) {
     window.petBridge.moveBy(dx, dy); drag.movedWindow = true;
-    // 提起悬空：身体按移动速度倾斜摇晃，像被拎起来四脚垂着
+    // 提起悬空：有「被拎起来」片段就播视频，否则身体按移动速度倾斜摇晃
     if (featureOn('interact')) {
       petEl.classList.add('lifted');
       const tilt = Math.max(-14, Math.min(14, dx * 0.9));
       petEl.style.setProperty('--lift-tilt', tilt.toFixed(1) + 'deg');
-      if (currentPose !== 'surprised') setPose('surprised');
+      if (hasClip('pick')) { if (clipName !== 'pick') { currentPose = 'pick'; petEl.dataset.pose = 'pick'; startClip('pick'); } }
+      else if (currentPose !== 'surprised') setPose('surprised');
       reactionUntil = Date.now() + 1200;
     }
   }
@@ -627,17 +671,22 @@ async function endDrag(e, cancelled) {
     petEl.classList.remove('tapped'); void petEl.offsetWidth; petEl.classList.add('tapped');
     setTimeout(() => petEl.classList.remove('tapped'), 340);
     reactionUntil = Date.now() + 3500;
-    let edge = null;
-    if (featureOn('interact') && window.petBridge.snapEdge) {
-      try { edge = (await window.petBridge.snapEdge()).edge; } catch { /* 忽略 */ }
-    }
-    if (edge) {
-      setPose('sploot'); say(['就坐这儿陪你 🐾', '这个角落归我啦', '坐好啦，板鸭趴～'][Math.floor(Math.random() * 3)], 3000);
-      petEl.classList.remove('edge-peek-left', 'edge-peek-right');
-      if (featureOn('edgePeek') && edge.includes('left')) petEl.classList.add('edge-peek-left');
-      if (featureOn('edgePeek') && edge.includes('right')) petEl.classList.add('edge-peek-right');
-    }
-    else { setPose('happy'); say(['放我下来啦，嘿嘿', '哎哟，落地啦 🐾'][Math.floor(Math.random() * 2)], 2400); }
+    const land = async () => {
+      let edge = null;
+      if (featureOn('interact') && window.petBridge.snapEdge) {
+        try { edge = (await window.petBridge.snapEdge()).edge; } catch { /* 忽略 */ }
+      }
+      if (edge) {
+        setPose('sploot'); say(['就坐这儿陪你 🐾', '这个角落归我啦', '坐好啦，板鸭趴～'][Math.floor(Math.random() * 3)], 3000);
+        petEl.classList.remove('edge-peek-left', 'edge-peek-right');
+        if (featureOn('edgePeek') && edge.includes('left')) petEl.classList.add('edge-peek-left');
+        if (featureOn('edgePeek') && edge.includes('right')) petEl.classList.add('edge-peek-right');
+      }
+      else { setPose('happy'); say(['放我下来啦，嘿嘿', '哎哟，落地啦 🐾'][Math.floor(Math.random() * 2)], 2400); }
+    };
+    // 有「放下落地」片段就先播一次，播完再坐好 / 开心
+    if (hasClip('drop')) { if (!startClip('drop', { once: true, onEnd: land })) land(); }
+    else land();
   }
 }
 petEl.addEventListener('pointerup', (e) => endDrag(e, false));
@@ -686,6 +735,7 @@ async function togglePanel(open) {
   if (typeof hideActionMenu === 'function') hideActionMenu();
   if (open) setPose('happy'); else { setPose('wave'); say(GREETINGS[Math.floor(Math.random() * GREETINGS.length)]); }
   try { await window.petBridge.setPanel(open); } catch { /* 窗口没跟上也不影响面板可用 */ }
+  if (!open && workSceneOn) applyWorkLayout(true); // 收起面板后，工作模式的加宽布局要恢复
   if (open && typeof updateConnStatus === 'function') updateConnStatus();
   if (open && panelOpen) { const i = document.getElementById('chat-input'); if (i) i.focus(); }
 }
@@ -743,7 +793,10 @@ function closeDrawer(instant) {
   if (typeof renderSticky === 'function') renderSticky();
 }
 function openSettingsDrawer() { openDrawer('settings', 'settings', '⚙️ 设置'); fillSettingsForm(); }
-function openStickyDrawer() { renderSticky(); openDrawer('sticky', 'sticky-box', '🐾 狗爪便签'); const b = document.getElementById('sticky-box'); if (b) b.hidden = false; }
+function startStickyChat() { // v1.0.8：便签不再有面板，直接在聊天框里说
+  const input = $('chat-input');
+  if (input) { input.value = '便签 '; input.focus(); try { input.setSelectionRange(3, 3); } catch { /* 忽略 */ } }
+}
 document.getElementById('btn-drawer-close').addEventListener('click', () => closeDrawer());
 document.getElementById('btn-drawer-back').addEventListener('click', () => closeDrawer());
 document.getElementById('drawer-scrim').addEventListener('click', () => closeDrawer());
@@ -810,7 +863,7 @@ function currentSettings() {
     features: loadFeatures(),
     sttUrl: s.sttUrl || '',
     sttModel: s.sttModel || '',
-    obedience: (typeof s.obedience === 'number' ? s.obedience : 80),
+    obedience: ((s.features && s.features.obedience === false) ? 100 : (typeof s.obedience === 'number' ? s.obedience : 80)),
     updateConfigUrl: s.updateConfigUrl || ''
   };
 }
@@ -875,7 +928,7 @@ $('cfg-provider').addEventListener('change', (e) => {
   if (!curUrl || isPreset) { $('cfg-baseurl').value = p.baseUrl; $('cfg-model').value = p.model; }
   else $('settings-error').textContent = '你手填的地址和模型我都留着，没乱动 🐾';
 });
-const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', voice:'语音对话', voiceReply:'朗读回复', interact:'亲密互动', workScene:'工作模式', fling:'拎起小短腿乱蹬', actionMenu:'右键点播', mutter:'柯基碎碎念', sticky:'狗爪便签', workStatus:'工作状态', wasd:'遛狗模式', earnFx:'赚钱牌特效', officeSync:'办公同步打字', voiceType:'语音打字效果', passwordCover:'输密码捂眼', cloudSticky:'头顶云朵便签', sleepSequence:'睡眠序列', edgePeek:'贴边探头', quietWatch:'看剧安静模式', obedience:'听话度' };
+const FEATURE_NAMES = { walk:'自主走动', activity:'键盘鼠标反应', bonk:'敲头彩蛋', bubble:'气泡台词', flavor:'时间小剧场', memoryAuto:'长期记忆自动提取', tools:'文件工具区', quick:'快捷按钮', earnings:'赚钱计数', autoStart:'开机自启', animation:'动画效果', voice:'语音对话', voiceReply:'朗读回复', interact:'亲密互动', workScene:'工作模式', fling:'拎起小短腿乱蹬', actionMenu:'右键点播', mutter:'柯基碎碎念', sticky:'狗爪便签', workStatus:'工作状态', wasd:'遛狗模式', earnFx:'赚钱牌特效', officeSync:'办公同步打字', voiceType:'语音打字效果', passwordCover:'输密码捂眼', cloudSticky:'头顶云朵便签', sleepSequence:'睡眠序列', edgePeek:'贴边探头', quietWatch:'看剧安静模式', obedience:'听话度', lifeAI:'AI 生活感', chatAction:'聊天带动作' };
 document.querySelectorAll('[data-feature]').forEach((el) => {
   el.addEventListener('change', async (e) => {
     const name = e.target.dataset.feature; const on = e.target.checked;
@@ -946,17 +999,32 @@ function addMsg(kind, text) {
   const row = document.createElement('div');
   row.className = 'msg-row ' + kind;
   if (kind === 'toto') {
-    const av = document.createElement('span');
-    av.className = 'msg-avatar'; av.textContent = '🐾'; av.setAttribute('aria-hidden', 'true');
-    row.appendChild(av);
+    const side = document.createElement('div');
+    side.className = 'msg-side';
+    const av = document.createElement('img');
+    av.className = 'msg-avatar'; av.src = '../assets/toto-wave.png'; av.alt = ''; av.setAttribute('aria-hidden', 'true'); av.draggable = false;
+    side.appendChild(av);
+    row.appendChild(side);
+    const col = document.createElement('div');
+    col.className = 'msg-col';
+    const meta = document.createElement('div');
+    meta.className = 'msg-meta'; meta.textContent = 'Toto · ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    col.appendChild(meta);
+    row.appendChild(col);
+    const div = document.createElement('div');
+    div.className = 'msg ' + kind;
+    renderMsgText(div, text);
+    col.appendChild(div);
+    messagesEl.appendChild(row);
+  } else {
+    const div = document.createElement('div');
+    div.className = 'msg ' + kind;
+    div.textContent = text;
+    row.appendChild(div);
+    messagesEl.appendChild(row);
   }
-  const div = document.createElement('div');
-  div.className = 'msg ' + kind;
-  div.textContent = text;
-  row.appendChild(div);
-  messagesEl.appendChild(row);
   const sc=$('panel-scroll'); if(sc) sc.scrollTop=sc.scrollHeight; messagesEl.scrollTop=messagesEl.scrollHeight;
-  return div;
+  return row.querySelector('.msg');
 }
 let contextSummary = ''; // 旧对话压缩成的摘要，存本地 chat-history.json
 let persistTimer = null;
@@ -1058,6 +1126,7 @@ function buildMessages(userText) {
   let sys = BASE_SYSTEM;
   if (contextSummary) sys += '\n\n之前聊过的事（压缩摘要，自然地接上，不要复述）：\n' + contextSummary;
   if (mems.length) sys += '\n\n你长期记住的关于他的事（自然地运用，不要逐条复述）：\n' + mems.map((m) => '- ' + m.text).join('\n');
+  if (featureOn('chatAction')) sys += '\n\n每次回复的最末尾，另起一行写一个动作标记，格式必须是【动作：名称】，让桌面上的身体做动作。名称只能从这些里选一个：wave（招手）、happy（开心）、heart（比心）、sniff（嗅闻）、stretch（伸懒腰）、roll（打滚）、sploot（板鸭趴）、yawn（打哈欠）、scratch（挠耳朵）、surprised（惊讶）、sleep（睡觉）。标记不要解释、不要出现在句子中间，除此之外不要输出任何别的括号标记。';
   return [{ role: 'system', content: sys }, ...history.slice(1)];
 }
 
@@ -1156,7 +1225,7 @@ async function askAIInner(userText, opts) {
   }
   const historyUserText = opts && opts.historyText ? opts.historyText : userText;
   const userEntry = { role: 'user', content: historyUserText };
-  history.push(userEntry);
+  if (!(opts && opts.regen)) { history.push(userEntry); touchSession(historyUserText); } // 重新生成：不重复记用户消息
   persistChat();
   const thinking = addMsg('toto', '汪，我想想…🐾');
   if (typeof setWorkStatus === 'function') setWorkStatus('thinking'); else setPose('surprised');
@@ -1164,8 +1233,11 @@ async function askAIInner(userText, opts) {
     // 请求由主进程发出，Key 不进渲染进程
     const r = await window.petBridge.aiChat({ baseUrl: s.baseUrl, model: s.model, messages: [...buildMessages(userText), ...(historyUserText !== userText ? [{ role: 'user', content: userText }] : [])] });
     if (!r || !r.ok) throw new Error((r && r.error) || '请求失败');
-    const reply = r.reply || '呜，我张了张嘴，什么都没说出来…再问我一次好吗？';
-    thinking.textContent = reply;
+    let reply = r.reply || '呜，我张了张嘴，什么都没说出来…再问我一次好吗？';
+    const act = featureOn('chatAction') ? takeActionTag(reply) : null; // 回复末尾的【动作：xx】只给身体用，不显示
+    if (act) { reply = act.text; if (typeof lifeAct === 'function') lifeAct(act.pose, 6000); }
+    renderMsgText(thinking, reply);
+    if (!opts || !opts.noActions) addMsgActions(thinking, userText);
     if (opts && opts.voice && typeof speakReply === 'function') speakReply(reply);
     history.push({ role: 'assistant', content: opts && opts.historyText ? reply.slice(0, 2000) : reply });
     if (typeof setWorkStatus === 'function') setWorkStatus('done'); else setPose('heart');
@@ -1185,6 +1257,8 @@ async function askAIInner(userText, opts) {
 function submitText(rawText, fromVoice) {
   const text = String(rawText || '').trim();
   if (!text) return;
+  if (viewingPastId) { viewingPastId = null; renderCurrentMessages(); renderSessions(); } // 在看旧对话时发消息：回到当前对话
+  if (typeof bumpAffinity === 'function') bumpAffinity(2); // AI 生活感：你陪它说话，它更亲近
   addMsg('me', text);
   // 先看是不是本地指令（打开/搜索/提醒/剪贴板/时间），是就本地执行，不走 AI
   if (fromVoice) voiceReplyCapture = [];
@@ -1311,6 +1385,7 @@ let hookHintShown = false;
 
 function react(pose, holdMs) {
   reactionUntil = Date.now() + holdMs;
+  if (workMode() === 'working' && (pose === 'walk' || pose === 'happy')) pose = 'working'; // 坐在工作里：不乱动
   setPose(pose);
 }
 
@@ -1324,11 +1399,16 @@ if (window.petBridge && window.petBridge.onActivity) {
       case 'hook-status':
         if (!ev.ok && !hookHintShown && featureOn('activity')) {
           hookHintShown = true;
-          // 钩子没起来（多半是没给权限或可选依赖没装上）：应用照常可用，只少键鼠反应
-          addMsg('sys', (window.petBridge && window.petBridge.platform === 'win32')
-            ? '汪，我现在还感应不到你的键盘鼠标（监听模块没加载成功）。聊天和文件工具不受影响；想让我感应的话，看 README 的 Windows 一节弄好后重启我哦。'
-            : '汪，我现在还感应不到你的键盘鼠标（需要 macOS「输入监控」权限）。聊天和文件工具不受影响；想让我感应的话，看 README 的「开启键盘/鼠标反应」一节，给我权限后重启我哦。');
-          setTimeout(() => say('想让我感应键盘鼠标的话，看 README 给我开权限哦 🐾', 5000), 2500);
+          // 感应不到键盘鼠标：Mac 上是一键引导去开权限；Windows 是监听模块没装上，只能提示
+          if (window.petBridge && window.petBridge.platform === 'darwin' && typeof openPermModal === 'function') {
+            if (!permDismissed()) {
+              const show = () => openPermModal(!!ev.packaged);
+              if (!panelOpen && typeof togglePanel === 'function') togglePanel(true).then(show, show); else show(); // 引导窗口在面板里，先把面板展开才看得见
+            }
+            permPackaged = !!ev.packaged;
+          } else {
+            addMsg('sys', '汪，我现在还感应不到你的键盘和鼠标。聊天、提醒、文件工具都不受影响，只是少了「打字时陪你」「鼠标靠近时招手」这几样小反应。');
+          }
         }
         break;
       case 'typing-fast':
@@ -1393,6 +1473,7 @@ if (window.petBridge && window.petBridge.onActivity) {
         break;
       case 'wake': {
         const wasSleeping = sleeping || idleSec >= 30;
+        if (typeof onUserBack === 'function') onUserBack(idleSec); // AI 生活感：按离开时长和时间打招呼
         idleSec = 0;
         activeUntil = Date.now() + 30000;
         sleeping = false;
@@ -1420,7 +1501,7 @@ function fireReminder(text) {
   setPose('surprised');
   say('汪汪！⏰ ' + text, 8000, true); // 提醒是功能性气泡，台词开关关了也显示
   if (bridge.notify) bridge.notify('汪，toto 来提醒你啦 ⏰', text);
-  addMsg('sys', '⏰ 汪，到时间啦：' + text);
+  addMsg('toto', '汪汪！⏰ 到时间啦：' + text);
 }
 
 /* ---- 提醒存储（localStorage）----
@@ -1438,27 +1519,7 @@ function describeReminder(r) {
   if (r.kind === 'every') return '每 ' + r.hours + ' 小时提醒我' + r.text;
   return new Date(r.at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' 提醒我' + r.text;
 }
-function renderReminders() {
-  const list = loadReminders();
-  const box = $('reminders');
-  const ul = $('reminder-list');
-  box.hidden = list.length === 0;
-  ul.innerHTML = '';
-  list.forEach((r) => {
-    const li = document.createElement('li');
-    const span = document.createElement('span');
-    span.textContent = describeReminder(r);
-    const btn = document.createElement('button');
-    btn.textContent = '取消';
-    btn.addEventListener('click', () => {
-      saveReminders(loadReminders().filter((x) => x.id !== r.id));
-      addMsg('sys', '好，这个提醒我撕掉啦：' + describeReminder(r));
-    });
-    li.appendChild(span);
-    li.appendChild(btn);
-    ul.appendChild(li);
-  });
-}
+function renderReminders() { /* v1.0.8：提醒不再有面板，用「我的提醒」在聊天里查看 */ }
 function addReminder(r) {
   r.id = Date.now() + '-' + Math.random().toString(36).slice(2, 7);
   r.lastFiredDay = '';
@@ -1587,7 +1648,9 @@ const HELP_TEXT = [
   '· 每2小时提醒我站起来活动 —— 循环提醒',
   '· 剪贴板总结 / 剪贴板翻译 / 剪贴板改写',
   '· 现在几点 / 今天几号',
-  '· 我的提醒 —— 查看和取消提醒',
+  '· 我的提醒 —— 查看提醒；取消提醒 1 / 取消提醒 喝水 / 取消全部提醒',
+  '· 便签 明天18:00 交报告 —— 贴一张便签（记在本机）',
+  '· 我的便签 —— 查看便签；完成便签 交报告 / 撕掉便签 交报告',
   '· 记住我喜欢喝美式 —— 手动存进记忆本',
   '· 你记得什么 / 忘掉美式 —— 查看/删除记忆',
   '· 反馈走路太快了 —— 把意见发给开发者（GitHub）',
@@ -1662,13 +1725,30 @@ function handleLocalCommand(raw) {
   if (/^(退出工作模式|休息啦|不工作了)[。!！]*$/.test(text)) { if (manualWork) toggleWorkMode(); else exitWorkScene(false); return true; }
   if (/^(开始上班|上班啦|开始赚钱)[。!！]*$/.test(text)) { startEarning(); return true; }
   if (/^(下班啦|下班了|结束上班)[。!！]*$/.test(text)) { endEarning(); return true; }
-  // 我的提醒
+  // 我的提醒：在聊天里列出，带编号；用「取消提醒 编号/关键词」或「取消全部提醒」来取消
   if (/^(我的提醒|提醒列表|查看提醒)[。!！]*$/.test(text)) {
-    renderReminders();
     const list = loadReminders();
     addMsg('toto', list.length
-      ? '汪，你交代了我 ' + list.length + ' 个提醒，都在下面「我的提醒」里，不想要的可以取消 ⏰'
+      ? '汪，你交代了我 ' + list.length + ' 个提醒 ⏰\n' + list.map((r, i) => (i + 1) + '. ' + describeReminder(r)).join('\n') + '\n不想要的就说「取消提醒 1」或「取消提醒 喝水」'
       : '还没有提醒呢。要不要试试跟我说：每天9:00提醒我吃早餐，我准时汪你 🐾');
+    return true;
+  }
+  if (/^(取消全部提醒|清空提醒|删除全部提醒)[。!！]*$/.test(text)) {
+    const n = loadReminders().length;
+    saveReminders([]);
+    addMsg('toto', n ? '好，' + n + ' 个提醒我都忘掉啦，到时候不汪你了 ⏰' : '本来就没有提醒呀 🐾');
+    return true;
+  }
+  m = text.match(/^(?:取消|删除|去掉)\s*(?:提醒)?\s*(.+)$/);
+  if (m && loadReminders().length) {
+    const key = m[1].trim().replace(/[。！!]+$/, '');
+    const list = loadReminders();
+    const idx = /^\d+$/.test(key) ? Number(key) - 1 : -1;
+    const hit = idx >= 0 ? (list[idx] ? [list[idx]] : []) : list.filter((r) => r.text.includes(key));
+    if (!hit.length) { addMsg('toto', '呜，我没找到这个提醒：「' + key + '」。说「我的提醒」看看编号 🐾'); return true; }
+    const gone = hit.map(describeReminder).join('；');
+    saveReminders(list.filter((r) => !hit.includes(r)));
+    addMsg('toto', '好，这个提醒我划掉啦 ⏰ ' + gone);
     return true;
   }
   // 每天 HH:MM 提醒我…
@@ -1741,10 +1821,14 @@ function handleLocalCommand(raw) {
     }
     return true;
   }
-  // 狗爪便签：便签 明天18:00 交报告 / 便签 12月25日 交报告 / 我的便签
+  // 狗爪便签：只在聊天里用——便签 明天18:00 交报告 / 我的便签 / 完成便签 交报告 / 撕掉便签 交报告
   m = text.match(/^(?:狗爪便签|便签|DDL|ddl)[：:]?\s*(.+)$/);
   if (m && typeof addStickyFromText === 'function') { addStickyFromText(m[1].trim()); return true; }
   if (/^(我的便签|便签列表|查看便签)[？?。!！]*$/.test(text)) { if (typeof showSticky === 'function') showSticky(); return true; }
+  m = text.match(/^(?:完成|做完|搞定)\s*(?:便签)?\s*(.+)$/);
+  if (m && typeof finishSticky === 'function' && finishSticky(m[1].trim(), true)) return true;
+  m = text.match(/^(?:撕掉|撕了|删掉|删除|去掉)\s*便签\s*(.*)$/);
+  if (m && typeof finishSticky === 'function') { finishSticky(m[1].trim(), false); return true; }
   if (/^(遛狗模式|控制模式|WASD|wasd)[。!！]*$/.test(text)) { if (typeof toggleWasd === 'function') toggleWasd(); return true; }
   if (/^(抛接零食|扔零食|丢零食)[。!！]*$/.test(text)) { if (typeof throwFood === 'function') throwFood(); return true; }
   return false;
@@ -1759,7 +1843,7 @@ document.querySelectorAll('#quick button').forEach((btn) => {
     else if (kind === 'feed') feedToto();
     else if (kind === 'throw-food') throwFood();
     else if (kind === 'actions') { if (typeof showActionMenu === 'function') showActionMenu(); }
-    else if (kind === 'sticky') { input.value = '便签 明天18:00 '; openStickyDrawer(); showSticky(); }
+    else if (kind === 'sticky') startStickyChat();
     else if (kind === 'wasd') toggleWasd();
     else if (kind === 'search') { input.value = '搜索 '; input.focus(); }
     else if (kind === 'clip-summary') clipboardToAI('总结');
@@ -1813,14 +1897,16 @@ function earnTodayKey(d = new Date()) {
 function loadEarningsConfig() {
   const e = (loadSettings().earnings) || {};
   return {
-    salary: Math.max(0, Number(e.salary) || 0),
+    period: e.period === 'day' ? 'day' : 'month',   // 按月算（默认）或按天算
+    salary: Math.max(0, Number(e.salary) || 0),      // 按月：每月收入；按天：每天收入
     days: Math.min(31, Math.max(1, Number(e.days) || 22)),
     hours: Math.min(24, Math.max(0.5, Number(e.hours) || 8))
   };
 }
 function earnRatePerSecond(cfg = loadEarningsConfig()) {
   if (!cfg.salary) return 0;
-  return cfg.salary / cfg.days / cfg.hours / 3600;
+  const perDay = cfg.period === 'day' ? cfg.salary : cfg.salary / cfg.days; // 每天挣多少
+  return perDay / cfg.hours / 3600;                                            // 再摊到每一秒
 }
 function loadEarnings() {
   let d = {};
@@ -1852,26 +1938,29 @@ function fillEarningsForm() {
   if ($('earn-salary')) $('earn-salary').value = cfg.salary || '';
   if ($('earn-days')) $('earn-days').value = cfg.days;
   if ($('earn-hours')) $('earn-hours').value = cfg.hours;
+  if ($('earn-period')) $('earn-period').value = cfg.period;
+  if ($('earn-days')) $('earn-days').disabled = cfg.period === 'day'; // 按天算时用不到「每月工作天数」
   renderEarnRate();
 }
 function renderEarnRate() {
   const el = $('earn-rate'); if (!el) return;
   const cfg = loadEarningsConfig(); const perSec = earnRatePerSecond(cfg);
   el.textContent = perSec
-    ? '时薪约 ' + fmtMoney(perSec * 3600) + '，每秒 +' + fmtMoney(perSec) + '，上班后小木牌会一分一分往上跳 🪙'
-    : '填好月薪，我就帮你算每秒赚多少钱钱 🪙';
+    ? '时薪约 ' + fmtMoney(perSec * 3600) + '，每秒 +' + fmtMoney(perSec) + '。进入工作模式后，椅子旁边的数字就会一分一分往上跳 🪙'
+    : '填一下你大概的收入，我就帮你算出每秒赚多少 🪙';
 }
 function saveEarningsConfigFromForm() {
   const cfg = {
+    period: $('earn-period') && $('earn-period').value === 'day' ? 'day' : 'month',
     salary: Math.max(0, Number($('earn-salary').value) || 0),
     days: Math.min(31, Math.max(1, Number($('earn-days').value) || 22)),
     hours: Math.min(24, Math.max(0.5, Number($('earn-hours').value) || 8))
   };
   const s = loadSettings(); s.earnings = cfg;
   localStorage.setItem('toto-pet-settings', JSON.stringify(s));
-  renderEarnRate(); renderEarnings();
+  fillEarningsForm(); renderEarnings();
 }
-['earn-salary', 'earn-days', 'earn-hours'].forEach((id) => {
+['earn-salary', 'earn-days', 'earn-hours', 'earn-period'].forEach((id) => {
   const el = $(id); if (el) el.addEventListener('input', saveEarningsConfigFromForm);
 });
 function popCoin() {
@@ -1950,11 +2039,12 @@ function renderEarnings() {
   if (pau) { pau.hidden = !sess; pau.textContent = running ? '⏸ 暂停' : '▶ 继续'; }
   const sign = $('earn-sign');
   if (sign) {
-    // 赚钱牌常驻脚边：赚钱计数开着就立着，点牌子开始/暂停/继续
-    sign.hidden = !featureOn('earnings');
+    // 赚钱数字牌只在工作模式里出现，放在椅子旁边；点它开始 / 暂停 / 继续
+    const inWork = !!(document.getElementById('pet-wrap') || {}).classList && document.getElementById('pet-wrap').classList.contains('work-scene');
+    sign.hidden = !(inWork && featureOn('earnings'));
     sign.classList.toggle('paused', paused || !sess);
     renderSlotAmount(today.amount);
-    if ($('earn-sign-time')) $('earn-sign-time').textContent = sess ? ((paused ? '⏸ ' : '') + fmtDuration(today.seconds)) : '未开工 · 点我开始';
+    if ($('earn-sign-time')) $('earn-sign-time').textContent = sess ? ((paused ? '⏸ ' : '') + fmtDuration(today.seconds)) : (earnRatePerSecond() ? '点我开始数钱' : '还没填收入 · 点我');
     const stamps = $('earn-sign-stamps');
     if (stamps) {
       const hours = Math.floor(today.seconds / 3600);
@@ -1984,8 +2074,8 @@ function startEarning() {
   }
   if (!earnRatePerSecond()) {
     openSettingsDrawer();
-    addMsg('toto', '先在设置里告诉我月薪，我才能帮你数钱钱哦 💰');
-    say('先填月薪哦');
+    addMsg('toto', '先告诉我你大概挣多少，我就能帮你数钱啦 💰 我已经把要填的地方打开了：填「每月」或「每天」的收入，再填每天工作几小时。');
+    say('先填一下收入哦', 3000);
     const inp = $('earn-salary'); if (inp) inp.focus();
     return;
   }
@@ -2100,7 +2190,7 @@ async function startVoiceInput() {
   if (window.petBridge && window.petBridge.requestMic) {
     try {
       const r = await window.petBridge.requestMic();
-      if (r && !r.ok) { addMsg('toto', micPermissionHint()); say('听不见…🎤'); return; }
+      if (r && !r.ok) { const el = addMsg('toto', micPermissionHint()); if (typeof addMsgButton === 'function') addMsgButton(el, '打开麦克风设置', openMicSettings); say('听不见…🎤'); return; }
     } catch { /* 拿不到状态就继续试，getUserMedia 会再报 */ }
   }
   voiceSession = { mode: null, rec: null, stream: null, chunks: [], finalText: '', holding: true, fallbackTried: false, startedAt: Date.now() };
@@ -2211,7 +2301,11 @@ function finishVoiceSession(text, errorMsg) {
   voiceStatus('');
   if (session && session.stream) session.stream.getTracks().forEach((tr) => tr.stop());
   const input = $('chat-input');
-  if (errorMsg) { addMsg('toto', errorMsg); setPose('sleep'); return; }
+  if (errorMsg) {
+    const el = addMsg('toto', errorMsg);
+    if (errorMsg.includes('麦克风') && typeof addMsgButton === 'function') addMsgButton(el, '打开麦克风设置', openMicSettings);
+    setPose('sleep'); return;
+  }
   const clean = String(text || '').trim();
   if (!clean) {
     if (input) input.value = '';
@@ -2395,15 +2489,18 @@ function enterWorkScene() {
   clearWorkTimers();
   workSceneOn = true;
   sleeping = false; walkingUntil = 0;
-  reactionUntil = Math.max(reactionUntil, Date.now() + 2600);
+  reactionUntil = Math.max(reactionUntil, Date.now() + 2200);
+  applyWorkLayout(true); // 窗口向左加宽，赚钱数字放在椅子旁边
   const wrap = document.getElementById('pet-wrap');
   wrap.classList.remove('work-exiting');
   wrap.classList.add('work-scene', 'work-entering');
   setPose('happy'); say('椅子来啦，我跳上去！🐾', 2400);
   workTimers.push(setTimeout(() => { petEl.classList.add('work-hop'); }, 650));            // 跳上椅子
-  workTimers.push(setTimeout(() => { petEl.classList.remove('work-hop'); wrap.classList.add('work-seated'); setPose('working'); }, 1250)); // 坐好滑到桌前
-  workTimers.push(setTimeout(() => { wrap.classList.add('work-phones-on'); say('耳机戴好，开工！🎧', 2600); }, 1750));
-  workTimers.push(setTimeout(() => { wrap.classList.remove('work-entering'); nextPoseAt = 0; }, 2400));
+  workTimers.push(setTimeout(() => { petEl.classList.remove('work-hop'); wrap.classList.add('work-seated'); setPose('working'); say('坐好啦，开工！💻', 2400); }, 1250)); // 坐好
+  workTimers.push(setTimeout(() => { wrap.classList.remove('work-entering'); nextPoseAt = 0; }, 1900));
+  // 工作模式就是上班：填过收入就自动开始数钱；没填过的话，椅子旁边的数字牌点一下就能去填
+  if (!earnData.session && earnRatePerSecond() > 0) startEarning();
+  renderEarnings();
 }
 function exitWorkScene(silent) {
   updateWorkButton();
@@ -2414,11 +2511,15 @@ function exitWorkScene(silent) {
   reactionUntil = Math.max(reactionUntil, Date.now() + 2200);
   wrap.classList.remove('work-entering');
   wrap.classList.add('work-exiting');
-  wrap.classList.remove('work-phones-on');                       // 先摘耳机
-  if (!silent) say('耳机摘啦，下班休息～🌙', 2600);
-  workTimers.push(setTimeout(() => { wrap.classList.remove('work-seated'); petEl.classList.add('work-hop'); setPose('happy'); }, 550)); // 滑开+跳下来
+  applyWorkLayout(false);
+  if (!silent) say('下班啦，休息一下～🌙', 2600);
+  workTimers.push(setTimeout(() => { wrap.classList.remove('work-seated'); petEl.classList.add('work-hop'); setPose('happy'); }, 550)); // 跳下来
   workTimers.push(setTimeout(() => { petEl.classList.remove('work-hop'); }, 1150));
-  workTimers.push(setTimeout(() => { wrap.classList.remove('work-scene', 'work-exiting'); nextPoseAt = 0; }, 1900)); // 椅子桌子滑走
+  workTimers.push(setTimeout(() => { wrap.classList.remove('work-scene', 'work-exiting'); nextPoseAt = 0; renderEarnings(); }, 1900)); // 椅子滑走
+}
+function applyWorkLayout(on) {
+  document.body.classList.toggle('work-wide', !!on); // toto 靠右停稳，左边留给赚钱数字
+  if (window.petBridge && window.petBridge.setWorkLayout) window.petBridge.setWorkLayout(!!on).catch(() => {});
 }
 function toggleWorkMode() {
   if (!featureOn('workScene')) { addMsg('sys', '「工作模式」关着呢，设置里打开我就能陪你开工啦 💻'); return; }
@@ -2495,11 +2596,71 @@ function endFling() {
 }
 
 /* ---- 右键点播动作菜单 ---- */
+let nestCircleToken = 0;
+// 转圈找窝（真实小狗行为）：围着一小块地方走椭圆圈，圈越走越小，
+// 朝向随行进方向翻转，中途低头闻地，最后在圈中心附近板鸭趴。
+// 绝不旋转图片——窗口本身在桌面上绕圈移动。
+async function nestCircleToto(auto) {
+  const token = ++nestCircleToken;
+  sleeping = false; walkingUntil = 0;
+  const totalMs = 5200, stepMs = 40, turns = 2.5;
+  reactionUntil = Date.now() + totalMs + 3600;
+  nextPoseAt = reactionUntil + 6000;
+  say(auto ? '转几圈，找个舒服地儿趴下 🐾' : '围着这块儿转转，闻闻舒不舒服 🐾', 3200);
+  let px = 0, py = 0;
+  const t0 = performance.now();
+  while (true) {
+    if (token !== nestCircleToken || panelOpen || drag) return;
+    const t = (performance.now() - t0) / totalMs;
+    if (t >= 1) break;
+    const ang = t * turns * Math.PI * 2;
+    const r = 64 - 30 * t;              // 圈半径 64→34，越转越收
+    const tx = Math.cos(ang) * r - 64;  // 以起点为圈边，绕回附近
+    const ty = Math.sin(ang) * r * 0.36; // 椭圆：桌面透视，纵深压扁
+    const dx = tx - px, dy = ty - py;
+    px = tx; py = ty;
+    if (Math.abs(dx) > 0.4) { walkDir = dx > 0 ? 1 : -1; }
+    if (currentPose !== 'walk') setPose('walk', walkDir > 0);
+    else petEl.classList.toggle('flip', walkDir > 0);
+    if (window.petBridge && window.petBridge.physicsStep) {
+      try { await window.petBridge.physicsStep(dx, dy); } catch { /* 忽略 */ }
+    }
+    await new Promise((r2) => setTimeout(r2, stepMs));
+  }
+  if (token !== nestCircleToken || panelOpen || drag) return;
+  setPose('sniff'); say('闻闻…就这儿了 👃', 1600);
+  await new Promise((r2) => setTimeout(r2, 1500));
+  if (token !== nestCircleToken || panelOpen || drag) return;
+  setPose('sploot'); say('趴下啦，舒服～🐾', 3000);
+  nextPoseAt = Date.now() + 9000 + Math.random() * 6000;
+}
+function spinToto() { nestCircleToto(false); }
+function jumpToto() {
+  if (!playAction('happy', '跳起来啦！🐾')) return;
+  petEl.classList.remove('jumping'); void petEl.offsetWidth; petEl.classList.add('jumping');
+  setTimeout(() => petEl.classList.remove('jumping'), 950);
+}
+function walkToto() {
+  if (!playAction('walk', '溜达溜达 🐾')) return;
+  walkingUntil = Date.now() + 6000; nextPoseAt = walkingUntil; reactionUntil = walkingUntil;
+  setPose('walk', walkDir > 0);
+}
+async function dashToto() {
+  if (!playAction('walk', '冲刺！💨')) return;
+  const dir = walkDir; setPose('walk', dir > 0);
+  for (let i = 0; i < 28; i++) {
+    try { const r = await window.petBridge.physicsStep(dir * 14, 0); if (r && r.hitX) { walkDir *= -1; break; } } catch { break; }
+    await new Promise((r) => setTimeout(r, 33));
+  }
+  if (!panelOpen && !drag) setPose('happy');
+}
+function tossToto() {
+  flingPet(Math.random() < 0.5 ? -520 : 520, -1450);
+}
 const ACTION_MENU = [
   ['👋 招手', () => playAction('wave', '汪！在这儿呢 🐾')],
   ['😄 开心蹦', () => playAction('happy', '嘿嘿嘿，开心！')],
   ['💗 比心', () => playAction('heart', '嘤嘤，喜欢你 💗')],
-  ['😲 惊讶', () => playAction('surprised', '哇！吓我一跳')],
   ['🐾 板鸭趴', () => playAction('sploot', '板鸭趴，舒服～')],
   ['🌀 打滚', () => playAction('roll', '滚来滚去，嘿嘿')],
   ['👃 嗅闻', () => playAction('sniff', '闻闻…有好吃的吗 👀')],
@@ -2508,19 +2669,21 @@ const ACTION_MENU = [
   ['🥱 打哈欠', () => playAction('yawn', '哈——欠…困困')],
   ['😴 睡觉', () => playAction('sleep', '呼…呼…💤')],
   ['🔨 敲头', () => playAction('bonk', '哎哟，嘿嘿嘿')],
-  ['💻 打字工作', () => playAction('working', '认真打字中 💻')],
-  ['🚶 走两步', () => playAction('walk', '溜达溜达 🐾')],
-  ['🍖 喂零食', () => feedToto()],
+  ['🚶 走两步', () => walkToto()],
+  ['💨 奔跑冲刺', () => dashToto()],
+  ['🦘 跳起来', () => jumpToto()],
+  ['🌀 转圈找窝', () => spinToto()],
+  ['🪽 拎起乱蹬', () => tossToto()],
   ['🦴 抛接零食', () => throwFood()],
   ['💻 工作模式', () => toggleWorkMode()],
-  ['🐾 狗爪便签', () => { if (!panelOpen) togglePanel(true); openStickyDrawer(); showSticky(); }],
+  ['🐾 狗爪便签', () => { if (!panelOpen) togglePanel(true); startStickyChat(); }],
   ['🙈 我要输密码', () => togglePasswordCover()],
   ['🫥 一键隐藏', () => hidePetNow()],
   ['🦮 遛狗模式', () => toggleWasd()],
+  ['🎬 看剧安静', () => toggleQuietWatch()],
   ['⚙️ 设置', () => { if (!panelOpen) togglePanel(true); openSettingsDrawer(); }]
 ];
 function obedienceRate() {
-  if (!featureOn('obedience')) return 100;
   const s = loadSettings();
   const v = typeof s.obedience === 'number' ? s.obedience : 80;
   return Math.max(0, Math.min(100, v));
@@ -2533,18 +2696,19 @@ function pretendNotHearing() {
   setTimeout(() => petEl.classList.remove('pretend-ignore'), 2600);
 }
 function playAction(pose, line, force) {
-  if (!force && Math.random() * 100 >= obedienceRate()) { pretendNotHearing(); return false; }
+  // 右键点播是明确指令，必执行；听话度只作用于语音/聊天请求，避免点播像没动作
   sleeping = false; reactionUntil = Date.now() + 3600; nextPoseAt = Date.now() + 3600;
   setPose(pose); if (line) say(line, 3000);
   return true;
 }
 const ACTION_MENU_GROUPS = [
-  ['动作', 0, 14],
-  ['互动', 14, 16],
-  ['模式与系统', 16, 22]
+  ['动作', 0, 15],
+  ['互动', 15, 17],
+  ['模式与系统', 17, 24]
 ];
 function showActionMenu() {
   if (!featureOn('actionMenu')) return;
+  actionMenuOpen = true; walkingUntil = 0; nestCircleToken++;
   const menu = $('action-menu');
   menu.innerHTML = '';
   ACTION_MENU_GROUPS.forEach(([group, from, to]) => {
@@ -2555,13 +2719,17 @@ function showActionMenu() {
     ACTION_MENU.slice(from, to).forEach(([label, fn]) => {
       const b = document.createElement('button');
       b.textContent = label; b.setAttribute('role', 'menuitem');
-      b.addEventListener('click', () => { hideActionMenu(); fn(); });
+      b.addEventListener('click', () => {
+        hideActionMenu();
+        // 面板开着时点播：先收面板再演，否则转圈被 panelOpen 中止、比心被面板挡住像点不了
+        if (panelOpen) { togglePanel(false); setTimeout(fn, 380); } else fn();
+      });
       menu.appendChild(b);
     });
   });
   menu.hidden = false;
 }
-function hideActionMenu() { const m = $('action-menu'); if (m) m.hidden = true; }
+function hideActionMenu() { actionMenuOpen = false; const m = $('action-menu'); if (m) m.hidden = true; }
 petEl.addEventListener('contextmenu', (e) => { e.preventDefault(); showActionMenu(); });
 document.addEventListener('pointerdown', (e) => {
   const menu = $('action-menu');
@@ -2624,38 +2792,30 @@ function addStickyFromText(text) {
   say('贴好啦 📌', 2400); setPose('happy');
 }
 function showSticky() {
-  renderSticky();
-  const list = loadSticky().filter((x) => !x.done);
-  addMsg('toto', list.length ? '汪，你有 ' + list.length + ' 张便签，都在下面「🐾 狗爪便签」里，我帮你盯着' : '还没有便签呢。跟我说「便签 明天18:00 交报告」，我就贴上 📌');
+  const list = loadSticky().filter((x) => !x.done).sort((a, b) => (a.due || 9e15) - (b.due || 9e15));
+  addMsg('toto', list.length
+    ? '汪，你还有 ' + list.length + ' 张便签 📌\n' + list.map((x) => '· ' + x.title + '（' + fmtDue(x.due) + '）').join('\n') + '\n做完了说「完成便签 ' + list[0].title.slice(0, 8) + '」，不想要了说「撕掉便签 ' + list[0].title.slice(0, 8) + '」'
+    : '便签都做完啦，空空的 🐾。想记一件事就跟我说「便签 明天18:00 交报告」');
+}
+// 完成（done=true）或撕掉（done=false）便签：按编号或标题里的关键词找；没有关键词时取最近到期的那张
+function finishSticky(key, done) {
+  const list = loadSticky().filter((x) => !x.done).sort((a, b) => (a.due || 9e15) - (b.due || 9e15));
+  if (!list.length) { addMsg('toto', done ? '没有没做完的便签呀，你都做完啦 🎉' : '没有能撕的便签呀 🐾'); return true; }
+  const k = String(key || '').replace(/[。！!]+$/, '');
+  let hit;
+  if (!k) hit = list[0];
+  else if (/^\d+$/.test(k)) hit = list[Number(k) - 1];
+  else hit = list.find((x) => x.title.includes(k)) || null;
+  if (!hit) { addMsg('toto', '呜，我没找到这张便签：「' + k + '」。说「我的便签」看看都有啥 🐾'); return true; }
+  const all = loadSticky(); const it = all.find((x) => x.id === hit.id);
+  if (done && it) { it.done = true; saveSticky(all); say('完成啦 🎉', 2600); setPose('heart'); addMsg('toto', '汪！「' + it.title + '」完成，真棒 🎉'); }
+  else { saveSticky(all.filter((x) => x.id !== hit.id)); addMsg('toto', '好，「' + hit.title + '」这张便签我撕掉啦 📌'); }
+  return true;
 }
 function renderSticky() {
-  const box = $('sticky-box'), ul = $('sticky-list'), note = $('sticky-note');
-  if (!box || !ul) return;
-  const list = loadSticky();
-  const open = list.filter((x) => !x.done).sort((a, b) => (a.due || 9e15) - (b.due || 9e15));
-  box.hidden = drawerKind === 'sticky' ? false : (!featureOn('sticky') || list.length === 0);
-  ul.innerHTML = '';
-  list.forEach((item) => {
-    const li = document.createElement('li');
-    if (item.done) li.className = 'sticky-done';
-    if (!item.done && item.due && item.due < Date.now()) li.className = 'sticky-overdue';
-    const span = document.createElement('span');
-    span.textContent = '📌 ' + item.title + '（' + fmtDue(item.due) + '）';
-    const label = document.createElement('label');
-    const doneBtn = document.createElement('input');
-    doneBtn.type = 'checkbox'; doneBtn.checked = !!item.done; doneBtn.title = item.done ? '恢复' : '勾选完成';
-    doneBtn.setAttribute('aria-label', '完成便签：' + item.title);
-    doneBtn.addEventListener('change', () => {
-      const l = loadSticky(); const it = l.find((x) => x.id === item.id);
-      if (it) { it.done = doneBtn.checked; saveSticky(l); if (it.done) { say('完成啦，撕掉便签 🎉', 2800); setPose('heart'); } }
-    });
-    label.appendChild(doneBtn); label.appendChild(span);
-    const delBtn = document.createElement('button');
-    delBtn.textContent = '✕'; delBtn.title = '撕掉';
-    delBtn.addEventListener('click', () => saveSticky(loadSticky().filter((x) => x.id !== item.id)));
-    li.appendChild(label); li.appendChild(delBtn);
-    ul.appendChild(li);
-  });
+  const note = $('sticky-note');
+  if (!note) return;
+  const open = loadSticky().filter((x) => !x.done).sort((a, b) => (a.due || 9e15) - (b.due || 9e15));
   // 头顶小便签：最近一张未完成
   if (note) {
     if (featureOn('sticky') && featureOn('cloudSticky') && open.length && !panelOpen) {
@@ -2932,7 +3092,7 @@ function typeVoiceThenSubmit(text) {
 
 /* ============ v1.0.4-private：热更新/强更底座 ============ */
 const obSlider = document.getElementById('cfg-obedience');
-if (obSlider) obSlider.addEventListener('input', () => { $('obedience-val').textContent = obSlider.value + '%'; });
+if (obSlider) obSlider.addEventListener('input', () => { $('obedience-val').textContent = obSlider.value + '%'; const s = loadSettings(); s.obedience = Number(obSlider.value); if (s.features) delete s.features.obedience; localStorage.setItem('toto-pet-settings', JSON.stringify(s)); });
 
 function compareVersions(a, b) {
   const pa = String(a).replace(/[^0-9.].*$/, '').split('.').map(Number);
@@ -2980,3 +3140,386 @@ if (btnDl) btnDl.addEventListener('click', async () => {
 });
 setTimeout(() => { checkRemoteUpdateConfig(false); }, 8000);
 window.totoV104 = { obedienceRate, playAction, showActionMenu, compareVersions, checkRemoteUpdateConfig, ACTION_MENU, ACTION_MENU_GROUPS, openDrawer, closeDrawer };
+
+/* ============ 面板改版（v1.0.8）============
+   骨架（Claude）：左侧对话/功能导航 + 消息流 + 固定在底部的输入框，长文本好读；
+   角色感（Character.AI）：头像 + 名字 + 人设，私聊式消息，回复可「重新生成」；
+   快捷入口（Gemini）：输入框上方一排胶囊按钮——语音 / 图片 / 日记 / 提醒；
+   参考资料（Perplexity）：问狗狗养护、健康时，回复下方列出网上的相关资料。 */
+
+/* —— 消息排版：轻量 Markdown（标题 / 列表 / 代码 / 加粗），纯文本原样显示 —— */
+function escHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function mdInline(s) {
+  return escHtml(s).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+}
+function renderMsgText(el, text) {
+  const src = String(text == null ? '' : text);
+  if (!/```|^#{1,4}\s|^\s*[-*+]\s|^\s*\d+[.)]\s|\*\*|`/m.test(src)) { el.classList.remove('md'); el.textContent = src; return; }
+  const out = []; let list = null, code = false, para = [];
+  const flushPara = () => { if (para.length) { out.push('<p>' + mdInline(para.join('<br>')) + '</p>'); para = []; } };
+  const closeList = () => { if (list) { out.push('</' + list + '>'); list = null; } };
+  const flushAll = () => { flushPara(); closeList(); };
+  for (const raw of src.split('\n')) {
+    if (/^\s*```/.test(raw)) { flushAll(); out.push(code ? '</code></pre>' : '<pre><code>'); code = !code; continue; }
+    if (code) { out.push(escHtml(raw) + '\n'); continue; }
+    const h = raw.match(/^(#{1,4})\s+(.*)$/);
+    if (h) { flushAll(); const n = Math.min(5, h[1].length + 2); out.push('<h' + n + '>' + mdInline(h[2]) + '</h' + n + '>'); continue; }
+    const li = raw.match(/^\s*[-*+]\s+(.*)$/), oli = raw.match(/^\s*(\d+)[.)]\s+(.*)$/);
+    if (li || oli) { flushPara(); const kind = li ? 'ul' : 'ol'; if (list !== kind) { closeList(); out.push('<' + kind + '>'); list = kind; } out.push('<li>' + mdInline(li ? li[1] : oli[2]) + '</li>'); continue; }
+    if (!raw.trim()) { flushAll(); continue; }
+    closeList(); para.push(raw);
+  }
+  if (code) out.push('</code></pre>');
+  flushAll();
+  el.classList.add('md');
+  el.innerHTML = out.join('');
+}
+
+/* —— 对话列表：「新对话」把当前对话归档；旧对话只读回看。记忆摘要跨对话保留 —— */
+const SESSIONS_KEY = 'toto-pet-sessions';
+let sessions = [];                 // 归档的旧对话 [{ id, title, at, count, msgs }]
+let curSession = { id: Date.now(), title: '', at: Date.now() }; // 当前对话
+let viewingPastId = null;          // 正在回看的旧对话 id
+function loadSessions() { try { sessions = JSON.parse(localStorage.getItem(SESSIONS_KEY) || '[]') || []; } catch { sessions = []; } }
+function saveSessions() { try { localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions.slice(-30))); } catch { /* 存不下就只留内存 */ } }
+function touchSession(userText) { if (!curSession.title) curSession.title = String(userText).slice(0, 24); renderSessions(); }
+function fmtSessionTime(at) {
+  const d = new Date(at);
+  return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : (d.getMonth() + 1) + '-' + String(d.getDate()).padStart(2, '0');
+}
+function renderSessions() {
+  const ul = $('session-list'); if (!ul) return;
+  ul.innerHTML = '';
+  const items = [...sessions.map((s) => ({ ...s, past: true })), { ...curSession, past: false }];
+  [...items].reverse().forEach((s) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'rail-item session' + (s.past ? '' : ' active');
+    b.title = s.title || '新对话';
+    const name = document.createElement('span'); name.className = 'session-name'; name.textContent = s.title || (s.past ? '新对话' : '当前对话');
+    const time = document.createElement('span'); time.className = 'session-time'; time.textContent = fmtSessionTime(s.at);
+    b.append(name, time);
+    b.addEventListener('click', () => { if (s.past) viewSession(s.id); else { viewingPastId = null; renderCurrentMessages(); renderSessions(); } });
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+function renderCurrentMessages() {
+  messagesEl.innerHTML = '';
+  history.slice(1).slice(-20).forEach((m) => addMsg(m.role === 'user' ? 'me' : 'toto', m.content));
+}
+function viewSession(id) {
+  const s = sessions.find((x) => x.id === id); if (!s) return;
+  viewingPastId = id;
+  messagesEl.innerHTML = '';
+  const banner = document.createElement('div'); banner.className = 'msg sys'; banner.textContent = '这是之前的对话（只读）· 发一条消息就回到当前对话';
+  const wrap = document.createElement('div'); wrap.className = 'msg-row sys'; wrap.appendChild(banner); messagesEl.appendChild(wrap);
+  (s.msgs || []).forEach((m) => addMsg(m.role === 'user' ? 'me' : 'toto', m.content));
+  renderSessions();
+}
+function startNewChat() {
+  if (history.length > 1) {
+    sessions.push({ id: curSession.id, title: curSession.title, at: curSession.at,
+      msgs: history.slice(1).map((m) => ({ role: m.role, content: String(m.content).slice(0, 2000) })) });
+    saveSessions();
+    history = [history[0]]; persistChat();
+  }
+  curSession = { id: Date.now(), title: '', at: Date.now() };
+  viewingPastId = null;
+  messagesEl.innerHTML = '';
+  addMsg('toto', '汪，我们重新开始聊 🐾\n之前记住的事我都还记得，想聊点什么？');
+  renderSessions();
+  const i = $('chat-input'); if (i) i.focus();
+}
+$('btn-new-chat').addEventListener('click', startNewChat);
+const railBtn = $('btn-rail'), railEl = $('session-rail');
+if (railBtn && railEl) railBtn.addEventListener('click', () => { const open = railEl.classList.toggle('open'); railBtn.setAttribute('aria-expanded', String(open)); });
+
+/* —— 左侧「更多」：各项打开原来的抽屉，功能不变 —— */
+document.querySelectorAll('[data-rail]').forEach((b) => b.addEventListener('click', () => {
+  const k = b.dataset.rail;
+  if (k === 'settings') openSettingsDrawer();
+  else if (k === 'work') { const w = $('btn-work-mode'); if (w) w.click(); }
+  else if (k === 'quick') openDrawer('quick', 'quick', '🐾 互动与工具');
+  else if (k === 'tools') openDrawer('tools', 'tools', '📂 文件工具');
+  else if (k === 'memory') openDrawer('memory', 'memory-box', '📖 记忆本');
+  else if (k === 'earnings') openDrawer('earnings', 'earnings-box', '💰 赚钱计数');
+}));
+
+/* —— 输入框上方的快捷入口 —— */
+document.querySelectorAll('#tool-chips .chip').forEach((chip) => {
+  const k = chip.dataset.chip;
+  if (k === 'voice') { // 和 🎤 按钮一样：按住说话，松开发送
+    chip.addEventListener('pointerdown', (e) => { e.preventDefault(); try { chip.setPointerCapture(e.pointerId); } catch { /* 无捕获也能靠 window 兜底 */ } startVoiceInput(); });
+    chip.addEventListener('pointerup', (e) => { e.preventDefault(); stopVoiceInput(false); });
+    chip.addEventListener('pointercancel', () => stopVoiceInput(true));
+    chip.addEventListener('contextmenu', (e) => e.preventDefault());
+    return;
+  }
+  chip.addEventListener('click', () => {
+    if (k === 'image') { const f = $('file-input'); if (f) { f.value = ''; f.click(); } }
+    else if (k === 'diary') openDrawer('memory', 'memory-box', '📓 日记 · 记忆本');
+    else if (k === 'remind') { const i = $('chat-input'); if (i) { i.value = '提醒我'; i.focus(); try { i.setSelectionRange(3, 3); } catch { /* 忽略 */ } updateSendState(); } }
+    else if (k === 'more') openDrawer('quick', 'quick', '🐾 互动与工具');
+  });
+});
+
+/* —— 回复下方：「重新生成」+ 养护/健康问题的参考资料 —— */
+const PET_RE = /狗|犬|柯基|宠物|狗粮|猫咪|猫粮/;
+let lastActions = null;
+function addMsgActions(el, userText) {
+  if (lastActions) { lastActions.remove(); lastActions = null; } // 只留在最新一条回复下面
+  const row = document.createElement('div');
+  row.className = 'msg-actions';
+  const regen = document.createElement('button');
+  regen.type = 'button'; regen.className = 'msg-act'; regen.textContent = '↻ 重新生成'; regen.title = '换个说法再答一次';
+  regen.addEventListener('click', regenerateLast);
+  row.appendChild(regen);
+  if (el.parentNode) el.parentNode.appendChild(row);
+  lastActions = row;
+  if (PET_RE.test(String(userText || ''))) addSources(row, userText);
+}
+function regenerateLast() {
+  if (aiBusy) return;
+  const last = history[history.length - 1];
+  if (!last || last.role !== 'assistant') return;
+  const q = history[history.length - 2];
+  if (!q || q.role !== 'user') return;
+  history.pop(); persistChat(); // 去掉上一条回复，问题保留
+  if (lastActions) { lastActions.remove(); lastActions = null; }
+  const rows = messagesEl.querySelectorAll('.msg-row.toto');
+  if (rows.length) rows[rows.length - 1].remove();
+  askAI(q.content, { regen: true });
+}
+async function addSources(row, question) {
+  if (!(window.petBridge && window.petBridge.webSearch)) return;
+  const box = document.createElement('div');
+  box.className = 'msg-sources';
+  const label = document.createElement('span'); label.className = 'sources-label'; label.textContent = '参考资料';
+  const list = document.createElement('div'); list.className = 'sources-list'; list.textContent = '正在找…';
+  box.append(label, list); row.appendChild(box);
+  let results = [];
+  try { const r = await window.petBridge.webSearch(question); if (r && r.ok) results = r.results || []; } catch { /* 联网失败就提示找不到 */ }
+  if (!row.parentNode) return; // 回复已被替换
+  list.textContent = '';
+  if (!results.length) { list.textContent = '没找到可用的资料'; return; }
+  results.slice(0, 4).forEach((s) => {
+    const a = document.createElement('button'); a.type = 'button'; a.className = 'source'; a.title = s.title; a.textContent = s.name;
+    a.addEventListener('click', () => { if (window.petBridge.openExternal) window.petBridge.openExternal(s.url); });
+    list.appendChild(a);
+  });
+}
+loadSessions();
+renderSessions();
+
+/* ============ 键鼠感应一键引导（v1.0.9）============
+   macOS 不允许程序自己打开权限，所以流程做成三步，不用看任何说明：
+   点「打开系统设置」→ 自动跳到「输入监控」页，把 toto 的开关打开 → 回来点「我开好了」，toto 自动重启生效。 */
+const PERM_KEY = 'toto-perm-dismissed';
+// 在某条聊天消息下面加一个按钮（比如「打开麦克风设置」），给不需要看说明书的用户一键跳转
+function addMsgButton(el, label, fn) {
+  const col = el && el.parentNode; if (!col) return;
+  const row = document.createElement('div'); row.className = 'msg-actions';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'msg-act'; b.textContent = label;
+  b.addEventListener('click', fn);
+  row.appendChild(b); col.appendChild(row);
+}
+function openMicSettings() {
+  const b = window.petBridge;
+  if (b && b.openPermission) b.openPermission('mic').then((r) => {
+    if (r && !r.ok) addMsg('sys', '没能打开系统设置。你可以自己打开：Mac 在「系统设置 → 隐私与安全性 → 麦克风」，Windows 在「设置 → 隐私和安全性 → 麦克风」。');
+  });
+}
+let permPackaged = true; // 打包版；开发模式下要给终端开权限，由主进程的 hook-status 告知
+function permDismissed() { try { return localStorage.getItem(PERM_KEY) === '1'; } catch { return false; } }
+function openPermModal(packaged) {
+  const modal = $('perm-modal'); if (!modal) return;
+  permPackaged = !!packaged;
+  const name = packaged ? 'Toto桌宠' : 'Electron（它就是现在运行 toto 的程序）';
+  $('perm-text').textContent = '开启以后，你打字快时 toto 会开心地陪你，鼠标靠近时它会朝你招手。只需要做一次，一分钟就好。';
+  $('perm-steps').innerHTML = '';
+  [
+    '点下面的「打开系统设置」，电脑会自动跳到「输入监控」那一页，先别关它。',
+    '在那一页的列表里找「' + name + '」。找到了：把它右边的开关打开，再做第 3 步。',
+    '列表里没有它：点下面的「在访达里显示 toto」，屏幕上会弹出一个窗口，里面已经选中了 toto。用鼠标把它拖进「输入监控」的列表里松手，再把它右边的开关打开。（拖不过去的话：点列表下方的「+」，在弹出的窗口里同时按 ⌘、Shift 和 G 这三个键，把下面「toto 在这里」后面的那串字粘贴进去，按回车，再点「打开」。）',
+    '回到这里点「我开好了，重启 toto」，toto 会自己重启，之后就能感应到你了。'
+  ].forEach((t) => { const li = document.createElement('li'); li.textContent = t; $('perm-steps').appendChild(li); });
+  // 显示 toto 的位置，方便在「+」的窗口里粘贴
+  const b = window.petBridge;
+  if (b && b.revealApp) b.revealApp(false).then((r) => {
+    const row = $('perm-path'), txt = $('perm-path-text');
+    if (row && txt && r && r.path) { txt.textContent = r.path; row.hidden = false; }
+  }).catch(() => {});
+  modal.hidden = false;
+}
+function closePermModal() { const m = $('perm-modal'); if (m) m.hidden = true; }
+if ($('btn-perm-open')) {
+  $('btn-perm-open').addEventListener('click', () => {
+    const b = window.petBridge;
+    if (b && b.openPermission) b.openPermission('input').then((r) => {
+      if (!r || r.ok) { $('btn-perm-open').textContent = '再打开一次系统设置'; return; }
+      addMsg('sys', '没能打开系统设置，你可以自己打开「系统设置 → 隐私与安全性 → 输入监控」：' + ((r && r.error) || ''));
+    });
+  });
+  $('btn-perm-done').addEventListener('click', () => {
+    const b = window.petBridge;
+    if (b && b.relaunch) b.relaunch().then((r) => { if (r && !r.ok) addMsg('sys', '重启没成功，关掉 toto 再打开一次就可以啦：' + r.error); });
+  });
+  $('btn-perm-reveal').addEventListener('click', () => {
+    const b = window.petBridge;
+    if (b && b.revealApp) b.revealApp(true).then((r) => {
+      if (r && !r.ok) addMsg('sys', '没能打开访达。你可以自己打开「系统设置 → 隐私与安全性 → 输入监控」，点「+」后把窗口里显示的 toto 位置粘贴进去。');
+    });
+  });
+  $('btn-perm-copy').addEventListener('click', () => {
+    const t = $('perm-path-text') ? $('perm-path-text').textContent : '';
+    const done = () => { $('btn-perm-copy').textContent = '已复制'; setTimeout(() => { $('btn-perm-copy').textContent = '复制'; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => {});
+    else { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch { /* 忽略 */ } ta.remove(); }
+  });
+  $('btn-perm-later').addEventListener('click', () => {
+    try { localStorage.setItem(PERM_KEY, '1'); } catch { /* 忽略 */ }
+    closePermModal();
+    addMsg('sys', '好，以后想开的话，到设置里点「让 toto 感应键盘鼠标」就行。');
+  });
+}
+if (window.petBridge && window.petBridge.platform === 'darwin') {
+  const row = $('hook-perm-row'); if (row) row.hidden = false;
+  const btn = $('btn-hook-perm');
+  if (btn) btn.addEventListener('click', () => { if (typeof closeDrawer === 'function') closeDrawer(); openPermModal(permPackaged); });
+}
+
+/* ============ AI 生活感（v1.0.9）：让 toto 像一直住在电脑里陪着你 ============
+   接上 AI（DeepSeek 等）后：
+   ① 心跳：每隔几分钟看一眼情境（时间、你在打字/刚离开/在发呆、它的精力和亲密度、待办便签），
+      自己决定做什么动作、要不要轻轻说一句；多数时候只是待着。
+   ② 场景：你离开一阵回来、连续用电脑很久、熬到深夜时，说一句贴合当下的话。
+   ③ 状态：精力会消耗、会恢复；你陪它说话亲密度会涨，一整天不理它会淡一点。显示在面板顶部。
+   ④ 聊天带动作：回复末尾的动作标记只给身体用，不显示在聊天里。
+   省额度：全部走同一个预算，每小时最多 12 次请求，两次之间至少隔 20 秒；没有 Key 时全部静默。 */
+const LIFE_KEY = 'toto-life';
+const LIFE_POSES = ['wave', 'happy', 'heart', 'sniff', 'stretch', 'roll', 'sploot', 'sleep', 'yawn', 'scratch', 'surprised'];
+const LIFE_BASE = '你是 toto，一只三色柯基桌面宠物，住在用户的电脑桌面上陪着他。你说话像一只真实的小狗：短句、温暖、亲近，偶尔汪一声、带个 🐾，会撒娇嘤嘤两声但不每句都嘤、不堆表情。用简体中文，称呼用户为「你」，知道名字就自然地用名字。';
+const LIFE_SYSTEM = LIFE_BASE + '\n此刻用户没有在跟你说话，你在桌面上自己过日子。请根据情境决定这一刻做什么，只输出一个 JSON 对象，不要输出任何别的文字：\n{"action":"动作","say":"想说的话或空字符串","to_chat":false}\naction 从 wave、happy、heart、sniff、stretch、roll、sploot、sleep、yawn、scratch 里选一个，或者填 null 表示什么都不做；say 是你此刻想说的话，不超过 30 个字，像小狗自言自语或对用户轻轻说，大多数时候应该是空字符串；to_chat 为 true 时这句话会出现在聊天记录里，只在确实值得让用户看到时才用。原则：安静、克制、自然，像真狗一样大多数时间只是待着；不要打断用户工作；不要重复最近说过的话。';
+let life = { affinity: 30, day: '', energy: 85, activeMin: 0, typingCount: 0, lastChatAt: 0, backAt: 0, nightDay: '', prevIdle: 0 };
+try { const s = JSON.parse(localStorage.getItem(LIFE_KEY) || 'null'); if (s && typeof s.affinity === 'number') { life.affinity = s.affinity; life.day = s.day || ''; } } catch { /* 读不到就用默认 */ }
+function saveLife() { try { localStorage.setItem(LIFE_KEY, JSON.stringify({ affinity: life.affinity, day: life.day })); } catch { /* 存不下就只留内存 */ } }
+function bumpAffinity(n) {
+  const day = new Date().toDateString();
+  if (life.day && life.day !== day) life.affinity = Math.max(0, life.affinity - 3); // 隔了一天没理它，会淡一点
+  life.day = day; life.lastChatAt = Date.now();
+  life.affinity = Math.min(100, Math.max(0, life.affinity + n));
+  saveLife(); renderLifeStatus();
+}
+function lifeMood() {
+  if (idleSec >= 600) return '趴着等你回来';
+  if (life.energy < 30) return '有点困了';
+  if (idleSec >= 120 && life.affinity >= 50) return '想找你玩';
+  if (life.energy >= 75) return '精神满满';
+  return '安稳陪着你';
+}
+function renderLifeStatus() { const el = $('persona-line'); if (el) el.textContent = '三色柯基 · ' + lifeMood(); }
+
+/* —— 请求预算：所有生活感请求共用 —— */
+let lifeCalls = []; // 最近一小时的请求时间
+function lifeBudgetOk() {
+  const now = Date.now();
+  lifeCalls = lifeCalls.filter((t) => now - t < 3600000);
+  return lifeCalls.length < 12 && !(lifeCalls.length && now - lifeCalls[lifeCalls.length - 1] < 20000);
+}
+async function lifeAI(system, user) {
+  const b = window.petBridge;
+  if (!featureOn('lifeAI') || !b || !b.aiChat || !b.hasApiKey || !lifeBudgetOk()) return null;
+  let hasKey = false; try { hasKey = await b.hasApiKey(); } catch { hasKey = false; }
+  if (!hasKey) return null;
+  lifeCalls.push(Date.now());
+  try {
+    const s = currentSettings();
+    const r = await b.aiChat({ baseUrl: s.baseUrl, model: s.model, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] });
+    return r && r.ok && r.reply ? String(r.reply).trim() : null;
+  } catch { return null; }
+}
+function lifeContext(extra) {
+  const d = new Date();
+  let user;
+  if (idleSec >= 60) user = '已经离开 ' + Math.round(idleSec / 60) + ' 分钟，没在碰电脑';
+  else user = '就在电脑前' + (idleSec < 5 ? '，刚才还有操作' : '，' + Math.round(idleSec) + ' 秒没动了');
+  return JSON.stringify(Object.assign({ 时间: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), 星期: '周' + '日一二三四五六'[d.getDay()],
+    用户: user, toto精力: Math.round(life.energy), 亲密度: Math.round(life.affinity),
+    未完成便签: loadSticky().filter((x) => !x.done).map((x) => x.title).slice(0, 3),
+    长期记忆: memoryCache.slice(-5).map((m) => m.text), 最近聊过: (contextSummary || '').slice(0, 200) }, extra || {}));
+}
+let recentLifeLines = [];
+function rememberLifeLine(line) { recentLifeLines.push(line); if (recentLifeLines.length > 8) recentLifeLines.shift(); }
+function lifeAct(pose, holdMs) { try { react(pose, holdMs); } catch { setPose(pose); } }
+function lifeSpeak(line, toChat) {
+  rememberLifeLine(line);
+  say(line, 5500);
+  if (toChat && !panelOpen) addMsg('toto', line); // 面板开着说明你正在看，走气泡就够，不往聊天里插话
+}
+
+/* ① 心跳 */
+async function lifeHeartbeat() {
+  if (!featureOn('lifeAI') || panelOpen || actionMenuOpen || drag) return;
+  if (workMode() === 'working' || featureOn('quietWatch')) return; // 专注、看剧时不出声
+  if (Date.now() - life.lastChatAt < 90000) return;                              // 刚聊完，不插话
+  const r = await lifeAI(LIFE_SYSTEM, '情境：' + lifeContext({ 你最近说过的话: recentLifeLines.slice(-6) }) + '\n现在决定你这一刻做什么。');
+  if (!r) return;
+  let o; try { o = JSON.parse((r.match(/\{[\s\S]*\}/) || ['{}'])[0]); } catch { return; }
+  if (panelOpen || drag) return; // 等回复的这几秒里你打开了面板，就别动了
+  if (LIFE_POSES.includes(o.action)) lifeAct(o.action, 6000);
+  const line = typeof o.say === 'string' ? o.say.replace(/[【】]/g, '').trim().slice(0, 60) : '';
+  if (line && line !== 'null') lifeSpeak(line, o.to_chat === true);
+}
+
+/* ② 场景 */
+async function onUserBack(awaySec) {
+  if (!featureOn('lifeAI') || awaySec < 180 || panelOpen) return; // 离开不到 3 分钟不算
+  const now = Date.now();
+  if (now - life.backAt < 600000) return;                           // 10 分钟内只招呼一次
+  life.backAt = now;
+  const r = await lifeAI(LIFE_BASE + '\n用户刚离开一段时间后回到了电脑前。请说一句简短的问候，不超过 30 个字：可以结合离开的时长、现在的时间、你记得的关于他的事，或者只是一句开心他回来的话。不要每次都提离开多久，不要问一堆问题。只输出这句话本身。',
+    '情境：' + lifeContext({ 离开了多久分钟: Math.round(awaySec / 60), 你最近说过的话: recentLifeLines.slice(-6) }));
+  if (!r || panelOpen) return;
+  lifeAct('stretch', 5000);
+  lifeSpeak(r.replace(/^["「]|["」]$/g, '').trim().slice(0, 80), true);
+}
+async function lifeScene(kind) {
+  const ask = kind === 'night'
+    ? '现在已经很晚了，用户还在用电脑。像一只担心主人的小狗，劝他早点休息，不超过 30 个字，温柔不啰嗦，可以撒个娇。只输出这句话本身。'
+    : '用户已经连续用电脑很久了。像一只贴心的小狗，提醒他起来活动一下、看看远处、喝口水，不超过 30 个字，轻松不说教。只输出这句话本身。';
+  const r = await lifeAI(LIFE_BASE + '\n' + ask, '情境：' + lifeContext({ 你最近说过的话: recentLifeLines.slice(-6) }));
+  if (!r || panelOpen) return;
+  lifeAct(kind === 'night' ? 'yawn' : 'stretch', 6000);
+  lifeSpeak(r.replace(/^["「]|["」]$/g, '').trim().slice(0, 80), true);
+}
+
+/* 每分钟：更新精力和心情；连续用电脑 25 分钟提醒休息（之后每 90 分钟一次）；23:30 后每天劝睡一次 */
+setInterval(() => {
+  const typed = typingCount - life.typingCount; life.typingCount = typingCount;
+  const active = idleSec < 90;
+  life.activeMin = active ? life.activeMin + 1 : 0;
+  life.energy = active ? Math.max(15, life.energy - (typed > 40 ? 1.2 : 0.5)) : Math.min(100, life.energy + 2);
+  renderLifeStatus();
+  if (!featureOn('lifeAI') || panelOpen) { life.prevIdle = idleSec; return; }
+  if (life.prevIdle >= 300 && idleSec < 60) onUserBack(life.prevIdle); // 没有键鼠权限时，靠闲置时间也能发现你回来
+  life.prevIdle = idleSec;
+  if (!active) return;
+  const d = new Date();
+  if (life.activeMin === 25 || (life.activeMin > 25 && life.activeMin % 90 === 0)) lifeScene('rest');
+  const late = d.getHours() > 23 || (d.getHours() === 23 && d.getMinutes() >= 30);
+  if (late && life.nightDay !== d.toDateString()) { life.nightDay = d.toDateString(); lifeScene('night'); }
+}, 60000);
+renderLifeStatus();
+setTimeout(() => { lifeHeartbeat(); }, 70000);          // 启动一分多钟后先看一眼
+setInterval(() => { lifeHeartbeat(); }, 240000);        // 之后每 4 分钟一次
+
+/* ④ 聊天带动作：取掉回复末尾的【动作：xx】 */
+const ACTION_NAMES = { wave: 'wave', happy: 'happy', heart: 'heart', sniff: 'sniff', stretch: 'stretch', roll: 'roll', sploot: 'sploot', yawn: 'yawn', scratch: 'scratch', surprised: 'surprised', sleep: 'sleep',
+  招手: 'wave', 开心: 'happy', 比心: 'heart', 嗅闻: 'sniff', 伸懒腰: 'stretch', 打滚: 'roll', 板鸭趴: 'sploot', 打哈欠: 'yawn', 挠耳朵: 'scratch', 惊讶: 'surprised', 睡觉: 'sleep' };
+function takeActionTag(text) {
+  const src = String(text || '');
+  const m = src.match(/【\s*动作\s*[：:]\s*([a-zA-Z\u4e00-\u9fa5]+)\s*】/);
+  if (!m) return null;
+  const pose = ACTION_NAMES[m[1].toLowerCase()] || ACTION_NAMES[m[1]] || null;
+  return { text: src.replace(/【\s*动作\s*[：:]\s*[a-zA-Z\u4e00-\u9fa5]+\s*】/g, '').trim(), pose };
+}

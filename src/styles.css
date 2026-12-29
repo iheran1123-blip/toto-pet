@@ -33,6 +33,10 @@ body.no-anim #pet-bob{transition:none!important;transform:none!important}
 @keyframes turn-squash{0%,100%{transform:translateY(0)}45%{transform:translateY(1px)}}
 .pet-layer{position:absolute;left:50%;bottom:6px;max-width:200px;max-height:210px;object-fit:contain;transform:translate(calc(-50% + var(--gaze-x,0px)),var(--gaze-y,0px)) rotate(var(--gaze-r,0deg));opacity:0;transition:opacity .38s var(--ease),transform .22s ease-out;filter:drop-shadow(0 8px 12px rgba(47,74,56,.20));pointer-events:none;-webkit-user-drag:none}
 .pet-layer.show{opacity:1}
+/* 透明视频动作（assets/clips/*.webm）：有片段的动作不播 CSS 姿势动画，画面全靠视频 */
+.pet-clip{transition:none}
+#pet-stage.clip-on{animation:none!important}
+#pet-stage.clip-on .pet-layer{transition:none!important}
 
 /* —— 每姿势专属关键帧 —— */
 /* 招手：身体左右摇 + 轻微斜切，像爪子在挥；末尾耳朵抖一下 */
@@ -701,11 +705,152 @@ details.fold{border-top:1px solid rgba(185,122,62,.18);padding-top:6px}
 details.fold summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--formal-muted,#8a7358);padding:4px 2px;list-style:none}
 details.fold summary::after{content:" ▸"}
 details.fold[open] summary::after{content:" ▾"}
-#pet-stage.spinning #pet-react{animation:toto-spin 1.6s var(--ease)}
-@keyframes toto-spin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
-/* v1.0.7 开关颜色区分：开=鲜明绿，关=鲜明红，无文字 */
-input.switch{width:52px;height:28px;background:#d32f2f;border:2px solid #8e1414;box-shadow:inset 0 1px 4px rgba(0,0,0,.35)}
+/* 转圈找窝=窗口绕圈走动（renderer nestCircleToto），禁止图片360旋转 */
+/* 莫兰迪开关（画风库青花莫兰迪+去AI味哑光平涂）：开=灰绿，关=灰粉，旋钮米白 */
+input.switch{width:52px;height:28px;background:#bb8a8d;border:2px solid #9c7376;box-shadow:none}
 input.switch::before{content:none}
-input.switch::after{top:2px;left:2px;width:20px;height:20px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
-input.switch:checked{background:#00c853;border-color:#007a33}
+input.switch::after{top:2px;left:2px;width:20px;height:20px;background:#f3ede0;box-shadow:0 1px 2px rgba(90,70,60,.35)}
+input.switch:checked{background:#8fa398;border-color:#74867a}
 input.switch:checked::after{transform:translateX(24px)}
+#settings input.switch,input.switch{background:#bb8a8d!important;border:2px solid #9c7376!important;padding:0!important}
+#settings input.switch:checked,input.switch:checked{background:#8fa398!important;border-color:#74867a!important}
+
+/* 设置控件按状态分型：开关=开/关，滑杆=度数，数字=填数，下拉=选择 */
+.switch-row{align-items:flex-start!important}
+.switch-row span b{font-size:12.5px}
+.switch-row small{display:block;font-size:10.5px;line-height:1.35;color:var(--formal-muted,#8a7358);margin-top:1px}
+.ctl-desc{display:block;font-size:10.5px;font-weight:400;color:var(--formal-muted,#8a7358);margin:1px 0 3px}
+.degree-row{padding:8px 2px 4px;border-top:1px solid rgba(185,122,62,.18)}
+.degree-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.degree-head b{font-size:12.5px}.degree-head small{display:block;font-size:10.5px;line-height:1.35;color:var(--formal-muted,#8a7358)}
+.degree-head strong{font-size:15px;color:#74867a;min-width:44px;text-align:right}
+.degree-row input[type=range]{width:100%;accent-color:#8fa398;height:28px;cursor:pointer}
+.degree-scale{display:flex;justify-content:space-between;font-size:10px;color:var(--formal-muted,#8a7358)}
+#pet-stage.jumping #pet-react{animation:toto-jump .9s var(--ease)}
+@keyframes toto-jump{0%,100%{transform:translateY(0)}30%{transform:translateY(4px)}55%{transform:translateY(-52px) rotate(-3deg)}75%{transform:translateY(-8px) rotate(2deg)}}
+
+/* 点播菜单修裁切：旧 bottom:228px 在 220x260 小窗里大半伸出窗口外点不到。
+   改为贴满窗口内滚动，右键/面板点播都完整可点。 */
+#action-menu{position:fixed;inset:6px;bottom:6px;right:6px;z-index:60;max-height:none;overflow-y:auto}
+#action-menu button{min-height:36px;flex:none}
+
+/* ===== v1.0.8 面板改版 =====
+   配色取 Claude：暖米白画布 #faf9f5、墨色文字 #141413、陶土红主色 #cc785c、发丝线 #e6dfd8；
+   导航与快捷按钮取 Gemini 的胶囊形；参考资料标签取 Perplexity 的小圆角 + 青色文字。
+   只覆盖面板，不动画宠和设置里的开关样式。 */
+#panel{--p-canvas:#faf9f5;--p-soft:#f5f0e8;--p-card:#efe9de;--p-ink:#141413;--p-body:#3d3d3a;--p-muted:#6c6a64;--p-quiet:#8e8b82;--p-line:#e6dfd8;--p-primary:#cc785c;--p-primary-deep:#a9583e;
+  --toto-text:#141413;--toto-text-2:#3d3d3a;--toto-text-muted:#6c6a64;--toto-border:#e6dfd8;--toto-primary:#cc785c;--toto-primary-hover:#d4886d;--toto-primary-active:#a9583e;--toto-primary-soft:#f7ebe4;--toto-primary-border:#e9c9ba;--toto-panel-bg:#faf9f5;--toto-page-bg:#f5f0e8;
+  --glass-ink:#141413;--glass-muted:#6c6a64;--glass-cream:#fff6e8;
+  background:#faf9f5;border:1px solid #e6dfd8;border-radius:16px;box-shadow:0 16px 40px rgba(60,40,30,.16),0 2px 8px rgba(60,40,30,.08);backdrop-filter:none;-webkit-backdrop-filter:none;color:#141413}
+
+/* 头部：头像 + 名字 + 人设 */
+#panel-head{padding:12px 12px 10px 16px;min-height:60px;border-bottom:1px solid #e6dfd8;background:transparent}
+#panel-head .title-wrap{display:flex;align-items:center;gap:10px;min-width:0}
+.head-avatar{flex:none;width:42px;height:42px;object-fit:contain}
+#panel-head .title-text{display:flex;flex-direction:column;min-width:0}
+#panel-head .title{font-size:17px;font-weight:600;letter-spacing:-.01em;color:#141413}
+.persona{font-size:12px;color:#6c6a64}
+#panel .panel-crumb{margin-left:6px;font-size:11px;color:#8e8b82}
+#panel .head-btns button{border-radius:999px;color:#6c6a64}
+#panel .head-btns button:hover{background:#efe9de;color:#141413}
+
+/* 主体：左侧导航 + 右侧消息流和输入框 */
+#panel-body{position:relative;flex:1;min-height:0;display:flex}
+#session-rail{flex:none;width:176px;display:flex;flex-direction:column;gap:2px;padding:10px 8px 12px;background:#f5f0e8;border-right:1px solid #e6dfd8;overflow-y:auto;scrollbar-width:none}
+#session-rail::-webkit-scrollbar{display:none}
+#panel .rail-new{flex:none;height:36px;padding:0 14px;border-radius:999px;border:1px solid #cc785c;background:#cc785c;color:#fff;font-size:13px;font-weight:500;cursor:pointer}
+#panel .rail-new:hover{background:#a9583e;border-color:#a9583e}
+.rail-label{margin:12px 8px 4px;font-size:11px;font-weight:500;letter-spacing:.08em;color:#8e8b82}
+.rail-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+#panel .rail-item{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 10px 0 8px;border:none;border-radius:999px;background:transparent;color:#141413;font-size:13px;font-weight:400;text-align:left;cursor:pointer}
+#panel .rail-item:hover{background:#ebe6df}
+#panel .rail-item.active{background:#fff;font-weight:600}
+.rail-ico{flex:none;width:18px;text-align:center}
+#session-list .rail-item{height:38px}
+.session-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.session-time{flex:none;font-size:11px;color:#8e8b82}
+#panel-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+#panel-scroll > #quick,#panel-scroll > #tools{display:none} /* 互动与文件工具改从左侧导航用抽屉打开 */
+@media (max-width:560px){
+  #session-rail{display:none}
+  #session-rail.open{display:flex;position:absolute;left:0;top:0;bottom:0;z-index:30;width:208px;box-shadow:8px 0 24px rgba(60,40,30,.14)}
+}
+
+/* 消息流：toto 的回复不加气泡框，方便读长文；你的消息是右侧的浅色气泡 */
+#messages{padding:18px 20px 22px;gap:18px;background:#faf9f5}
+#panel .msg-row{gap:12px;align-items:flex-start}
+#panel .msg-row.me{justify-content:flex-end}
+#panel .msg-row.sys{justify-content:center}
+.msg-side{flex:none}
+#panel .msg-avatar{width:32px;height:32px;border-radius:50%;object-fit:contain;object-position:center 18%;background:#efe9de;border:1px solid #e6dfd8}
+.msg-col{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:calc(100% - 44px)}
+.msg-meta{padding-left:2px;font-size:11px;color:#8e8b82}
+#panel .msg{max-width:min(100%,540px);padding:0;border:none;border-radius:0;background:transparent;box-shadow:none;color:#3d3d3a;font-size:14.5px;line-height:1.65;white-space:pre-wrap}
+#panel .msg.toto{background:transparent;border:none;border-radius:0;color:#3d3d3a;max-width:100%}
+#panel .msg.me{padding:10px 14px;border-radius:16px 16px 4px 16px;background:#efe9de;color:#141413;max-width:80%}
+#panel .msg.sys{padding:2px 8px;font-size:12px;color:#8e8b82}
+.msg.md{white-space:normal}
+.msg.md p{margin:0 0 10px}
+.msg.md p:last-child{margin-bottom:0}
+.msg.md h3,.msg.md h4{margin:14px 0 6px;font-family:ui-serif,"Songti SC","STSong","Noto Serif CJK SC",Georgia,serif;font-weight:600;line-height:1.35;color:#141413}
+.msg.md h3{font-size:18px}
+.msg.md h4,.msg.md h5{margin:14px 0 6px;font-size:15px;font-weight:600;line-height:1.4;color:#141413}
+.msg.md ul,.msg.md ol{margin:0 0 10px;padding-left:22px}
+.msg.md li{margin:3px 0}
+.msg.md code{padding:1px 5px;border:1px solid #e6dfd8;border-radius:5px;background:#f5f0e8;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.msg.md pre{margin:0 0 10px;padding:12px 14px;border-radius:10px;background:#181715;color:#faf9f5;overflow-x:auto}
+.msg.md pre code{padding:0;border:none;background:none;color:inherit}
+
+/* 回复下方：重新生成 + 参考资料 */
+.msg-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px}
+#panel .msg-act{height:26px;padding:0 11px;border:1px solid #e6dfd8;border-radius:999px;background:transparent;color:#6c6a64;font-size:12px;cursor:pointer}
+#panel .msg-act:hover{border-color:#cc785c;color:#cc785c}
+.msg-sources{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}
+.sources-label{color:#8e8b82}
+.sources-list{display:flex;flex-wrap:wrap;gap:6px;color:#8e8b82}
+#panel .source{max-width:150px;height:24px;padding:0 9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid #d7dbdd;border-radius:6px;background:#fff;color:#016a71;font-size:11.5px;cursor:pointer}
+#panel .source:hover{background:#dbeaea}
+
+/* 输入区：上方一排胶囊快捷按钮，输入框固定在底部 */
+#composer{flex:none;padding:8px 14px 12px;border-top:1px solid #e6dfd8;background:#faf9f5}
+#tool-chips{display:flex;gap:6px;padding:2px 2px 8px;overflow-x:auto;scrollbar-width:none}
+#tool-chips::-webkit-scrollbar{display:none}
+#panel .chip{flex:none;height:32px;padding:0 12px;border:1px solid #e6dfd8;border-radius:999px;background:#fff;color:#141413;font-size:12.5px;cursor:pointer}
+#panel .chip:hover{background:#f5f0e8}
+#panel .chip-more{padding:0 10px;color:#6c6a64}
+#composer #chat-form{padding:0;border-top:none;background:transparent}
+#composer #chat-input{height:42px;padding:10px 14px;border:1px solid #e6dfd8;border-radius:12px;background:#fff}
+#composer #chat-input:focus{border-color:#cc785c;box-shadow:0 0 0 3px rgba(204,120,92,.18)}
+#composer #btn-send{height:42px;padding:10px 20px;border:1px solid #cc785c;border-radius:10px;background:#cc785c;color:#fff;font-weight:500}
+#composer #btn-send:hover:not(:disabled){background:#a9583e;border-color:#a9583e}
+#composer #btn-mic{width:42px;height:42px;border:1px solid #e6dfd8;border-radius:999px;background:#fff}
+
+/* 键鼠感应引导弹窗（v1.0.9） */
+#perm-modal{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(43,33,24,.28);padding:22px}
+#perm-modal[hidden]{display:none}
+#panel .perm-card{max-width:400px;background:#faf9f5;border:1px solid #e6dfd8;border-radius:16px;box-shadow:0 16px 40px rgba(60,40,30,.2)}
+.perm-card #perm-title{font-size:16px;font-weight:600;color:#141413}
+.perm-card p{margin-top:8px;font-size:13px;line-height:1.6;color:#3d3d3a}
+.perm-steps{margin:10px 0 0;padding-left:20px;font-size:13px;line-height:1.6;color:#3d3d3a;display:flex;flex-direction:column;gap:6px}
+.perm-btns{flex-wrap:wrap;justify-content:flex-start;gap:8px}
+.perm-row{align-items:center;flex-wrap:wrap;gap:8px}
+.perm-row .hint{flex:1 1 200px}
+.perm-path{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px;padding:8px 10px;border:1px solid #e6dfd8;border-radius:10px;background:#f5f0e8;font-size:12px}
+.perm-path[hidden]{display:none}
+.perm-path-label{color:#6c6a64}
+.perm-path code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#141413;word-break:break-all}
+#panel .perm-path .link{height:auto;padding:0 6px;border:none;background:transparent;color:#cc785c;cursor:pointer;font-size:12px}
+
+/* ===== v1.0.9 工作模式简化 + 赚钱数字 =====
+   工作模式里只留椅子和坐着打字的 toto：去掉桌子、耳机、同步打字的爪印这些叠在一起的图案；
+   窗口向左加宽（body.work-wide），toto 停在右边原来的位置，左边放「今日已赚」的滚动数字。 */
+#work-desk,#work-phones,#office-sync{display:none!important}
+#pet-stage[data-pose="working"]::before,#pet-stage[data-pose="working"]::after{content:none!important}
+body.work-wide #pet-wrap{align-items:flex-end;padding-right:5px}
+body.work-wide #work-chair{left:auto;right:196px;margin-left:0}
+body.work-wide #bubble,body.work-wide #sticky-note{left:auto;right:110px;transform:translateX(50%) rotate(0deg)}
+body.work-wide #sticky-note{transform:translateX(50%) rotate(-2deg)}
+body.work-wide #earn-sign{left:14px;bottom:22px}
+body.work-wide #earn-coins{left:14px;width:150px}
+body.work-wide #action-menu{right:auto;left:50%;transform:translateX(-50%)}
+#earn-sign:not([hidden]) .earn-sign-board{min-width:150px}

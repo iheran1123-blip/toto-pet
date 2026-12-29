@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('petBridge', {
   platform: process.platform, // 'darwin' | 'win32' | 'linux'
   setPanel: (open) => ipcRenderer.invoke('pet:set-panel', open),
+  setWorkLayout: (on) => ipcRenderer.invoke('pet:set-work', !!on),
   moveBy: (dx, dy) => ipcRenderer.send('pet:move-by', dx, dy),
   walkStep: (dx) => ipcRenderer.invoke('pet:walk-step', dx),
   snapEdge: () => ipcRenderer.invoke('pet:snap-edge'),
@@ -16,6 +17,11 @@ contextBridge.exposeInMainWorld('petBridge', {
   onActivity: (cb) => ipcRenderer.on('pet:activity', (_event, payload) => cb(payload)),
   // 小工具「手」：白名单能力，只有用户指令/按钮触发
   openExternal: (url) => ipcRenderer.invoke('tool:open-external', url),
+  webSearch: (query) => ipcRenderer.invoke('tool:web-search', query),
+  // 键鼠感应引导：打开系统设置的权限页 / 重启 toto 让权限生效
+  openPermission: (pane) => ipcRenderer.invoke('tool:open-permission', pane),
+  revealApp: (reveal) => ipcRenderer.invoke('tool:reveal-app', !!reveal),
+  relaunch: () => ipcRenderer.invoke('tool:relaunch'),
   openApp: (name) => ipcRenderer.invoke('tool:open-app', name),
   readClipboard: () => ipcRenderer.invoke('tool:read-clipboard'),
   notify: (title, body) => ipcRenderer.invoke('tool:notify', title, body),

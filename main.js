@@ -8,8 +8,8 @@ const os = require('os');
 let win = null;
 const PET_W = 220;
 const PET_H = 260;
-const PANEL_W = 400;
-const PANEL_H = 600;
+const PANEL_W = 700;  // v1.0.8：面板加宽，左边放对话/功能导航（小屏幕自动收窄）
+const PANEL_H = 640;
 
 /* ============ 数据目录（v1.8.4）：优先程序旁 data/ ============
    Windows 把程序放 D 盘时，记忆/聊天记录/设置就跟着在 D 盘，
@@ -120,7 +120,7 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
   win.webContents.once('did-finish-load', () => {
     startActivityMonitor();
-    sendActivity({ type: 'hook-status', ok: hookOk });
+    sendActivity({ type: 'hook-status', ok: hookOk, packaged: app.isPackaged });
   });
 
   // 外部链接用系统浏览器打开，不在桌宠窗口里跳转（只允许 http/https）
@@ -181,6 +181,21 @@ ipcMain.handle('pet:set-panel', (_event, open) => {
   const x = Math.max(workArea.x, Math.min(workArea.x + workArea.width - w, b.x + b.width - w));
   const y = Math.max(workArea.y, Math.min(workArea.y + workArea.height - h, b.y + b.height - h));
   win.setBounds({ x, y, width: w, height: h });
+});
+
+// 工作模式加宽窗口（v1.0.9）：左边多出一块放「今日已赚」的滚动数字，toto 在屏幕上的位置不变
+const WORK_EXTRA = 240;
+ipcMain.handle('pet:set-work', (_event, on) => {
+  if (!win) return;
+  const b = win.getBounds();
+  const { workArea } = screen.getDisplayMatching(b);
+  if (on) {
+    if (b.width > PET_W + 10) return; // 聊天面板开着时不加宽，免得挤乱
+    const extra = Math.min(WORK_EXTRA, Math.max(0, b.x - workArea.x)); // 贴着屏幕左边缘时，左边有多少空间就加多少
+    win.setBounds({ x: b.x - extra, y: b.y, width: PET_W + extra, height: PET_H });
+  } else if (b.width !== PET_W && b.width < 300) {
+    win.setBounds({ x: b.x + b.width - PET_W, y: b.y, width: PET_W, height: PET_H });
+  }
 });
 
 // 拖动桌宠：渲染进程把鼠标位移发过来
@@ -285,6 +300,63 @@ ipcMain.handle('tool:open-external', async (_e, url) => {
   }
   try { await shell.openExternal(parsed.href); return { ok: true }; }
   catch (err) { return { ok: false, error: err.message }; }
+});
+
+// 键鼠感应引导（v1.0.9）：给没有代码经验的用户——一键跳到系统设置的「输入监控」页，开好后一键重启生效
+ipcMain.handle('tool:open-permission', async (_e, pane) => {
+  // pane: 'input' 输入监控（仅 Mac）/ 'access' 辅助功能（仅 Mac）/ 'mic' 麦克风（Mac 和 Windows 各跳各的设置页）
+  let url;
+  if (pane === 'mic') url = process.platform === 'win32' ? 'ms-settings:privacy-microphone' : 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone';
+  else if (pane === 'access') url = 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility';
+  else url = 'x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent';
+  try { await shell.openExternal(url); return { ok: true }; }
+  catch (err) { return { ok: false, error: err.message }; }
+});
+// 在访达里显示需要开权限的那个程序（打包版是 toto 本体，开发模式是运行它的 Electron），
+// 用户可以直接把它拖进「输入监控」列表；reveal 为 false 时只返回位置，不打开访达
+ipcMain.handle('tool:reveal-app', (_e, reveal) => {
+  const target = path.resolve(process.execPath, '..', '..', '..'); // …/XXX.app/Contents/MacOS/XXX -> XXX.app
+  if (!reveal) return { ok: true, path: target, packaged: app.isPackaged };
+  try { shell.showItemInFolder(target); return { ok: true, path: target, packaged: app.isPackaged }; }
+  catch (err) { return { ok: false, error: err.message, path: target, packaged: app.isPackaged }; }
+});
+ipcMain.handle('tool:relaunch', () => {
+  try {
+    const flags = process.argv.filter((a) => a.startsWith('--')); // 保留启动参数（如 --no-sandbox）
+    if (app.isPackaged) app.relaunch({ args: flags });
+    else app.relaunch({ execPath: process.execPath, args: [...flags, app.getAppPath()] });
+    setTimeout(() => app.exit(0), 200);
+    return { ok: true };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
+
+// 网页搜索（v1.0.8 参考资料）：免 key 的 DuckDuckGo 精简页，只取标题/链接，最多 5 条；联网失败返回空
+ipcMain.handle('tool:web-search', async (_e, query) => {
+  const q = String(query || '').trim().slice(0, 200);
+  if (!q) return { ok: false, error: '空的' };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const res = await fetch('https://lite.duckduckgo.com/lite/', {
+      method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: 'q=' + encodeURIComponent(q), signal: ctrl.signal
+    });
+    const html = await res.text();
+    const results = []; const seen = new Set();
+    const re = /<a([^>]*result-link[^>]*)>([\s\S]*?)<\/a>/g;
+    let m;
+    while ((m = re.exec(html)) && results.length < 5) {
+      const href = (m[1].match(/href=['"]([^'"]+)['"]/) || [])[1] || '';
+      if (!/^https?:\/\//.test(href) || seen.has(href)) continue;
+      seen.add(href);
+      const title = m[2].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#x27;/g, "'").trim();
+      let name = href; try { name = new URL(href).hostname.replace(/^www\./, ''); } catch { /* 保留原样 */ }
+      results.push({ title: title || name, url: href, name });
+    }
+    return { ok: true, results };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  } finally { clearTimeout(timer); }
 });
 
 // Windows 常见中文应用名 -> 可执行文件名（start 命令靠 PATH / 注册表 App Paths 查找）
@@ -588,6 +660,7 @@ ipcMain.handle('tool:uninstall', async () => {
    只是少了打字/点击/鼠标靠近反应；「闲置睡觉」靠 Electron 自带
    powerMonitor.getSystemIdleTime() 兜底，不需要任何权限。 */
 let hookOk = false;
+let hookEventCount = 0; // 收到的键鼠事件总数，只用来判断监听是否真的在工作
 let uIOhook = null;
 let lastActivityAt = Date.now();
 let isIdle = false;
@@ -625,11 +698,18 @@ function startActivityMonitor() {
   startActivityMonitor.started = true;
 
   // --- 闲置检测（兜底，免权限）：系统空闲 >=60s -> 睡觉 ---
+  const hookStartedAt = Date.now(); let hookNoEventReported = false;
   setInterval(() => {
     let idleSec = null;
     try { idleSec = powerMonitor.getSystemIdleTime(); } catch { /* 忽略 */ }
     const idleMs = idleSec != null ? idleSec * 1000 : Date.now() - lastActivityAt;
     sendActivity({ type: 'idle-tick', idleSec: Math.round(idleMs / 1000) });
+    // macOS 没给「输入监控」时，键盘鼠标监听可能“启动了但收不到任何事件”：
+    // 你明明在操作电脑（空闲不到 3 秒）却 30 秒内一个事件都没收到，就当作没有权限，提醒你去开
+    if (hookOk && !hookNoEventReported && hookEventCount === 0 && idleMs < 3000 && Date.now() - hookStartedAt > 30000) {
+      hookNoEventReported = true;
+      sendActivity({ type: 'hook-status', ok: false, packaged: app.isPackaged });
+    }
     if (idleMs >= 60000 && !isIdle) {
       isIdle = true;
       sendActivity({ type: 'idle' });
@@ -650,7 +730,7 @@ function startActivityMonitor() {
   try {
     // 打字：只计数。3 秒内 >=14 次按键算「打字很快」
     uIOhook.on('keydown', () => {
-      markActive();
+      markActive(); hookEventCount++;
       keyTimes.push(Date.now());
       // 办公同步：逐下节奏信号（只发类型，不含按了哪个键），90ms 节流
       if (!throttled('key-tap', 90)) sendActivity({ type: 'key-tap' });
@@ -661,7 +741,7 @@ function startActivityMonitor() {
 
     // 连点：2 秒内 >=5 次点击算「狂点」
     uIOhook.on('mousedown', (e) => {
-      markActive();
+      markActive(); hookEventCount++;
       // 点在 toto 本体上由渲染进程处理连点 bonk，全局狂点不重复抢反应
       if (win && !win.isDestroyed() && e && Number.isFinite(e.x)) {
         const b = win.getBounds();
