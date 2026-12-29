@@ -1048,3 +1048,34 @@ input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1
 @media (prefers-color-scheme: light){
   #btn-drawer-back,#btn-drawer-close{color:#6F5710}
 }
+
+/* ===== v1.0.26 「互动与工具」统一到设置页的列表语言 =====
+   去 emoji 大卡 → 同样的行式列表：14/600 标题 + 12 灰色说明，冒号分隔的发丝线，右对齐控件。 */
+#drawer-body #quick{padding:12px 14px;gap:0}
+#drawer-body #more-tools[hidden]{display:none}
+#quick #work-card{display:flex;align-items:flex-start;gap:16px;background:transparent;border:none;border-bottom:1px solid var(--toto-border);border-radius:0;padding:14px 0;box-shadow:none}
+#quick #work-card.on{background:transparent;border-color:var(--toto-border)}
+#quick .work-card-icon{display:none}
+#quick .work-card-text{gap:4px}
+#quick #work-card-title{font-size:14px;line-height:1.35;font-weight:600;color:var(--toto-text)}
+#quick #work-card.on #work-card-title{color:var(--toto-primary-active)}
+#quick #work-card-desc{font-size:12px;line-height:1.5;color:var(--toto-text-muted)}
+#quick #btn-work-mode{flex:none;height:28px;padding:0 12px;margin-top:-4.55px;border-radius:999px;background:var(--toto-primary);border:1px solid var(--toto-primary);color:#16171B;font-size:12px;font-weight:600;line-height:1}
+#quick #btn-work-mode:hover{background:var(--toto-primary-hover);border-color:var(--toto-primary-hover)}
+#quick #work-card.on #btn-work-mode{background:var(--toto-primary-soft);color:var(--toto-primary-active);border-color:var(--toto-primary-border)}
+#quick #work-card.on #btn-work-mode:hover{background:var(--toto-primary-soft);border-color:var(--toto-primary)}
+
+#quick #btn-more-tools{align-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:0;padding:14px 0;background:transparent;border:none;border-bottom:1px solid var(--toto-border);border-radius:0;color:var(--toto-text);font-size:14px;font-weight:600;text-align:left}
+#quick #btn-more-tools:hover{background:transparent;color:var(--toto-text)}
+#quick #btn-more-tools .mt-text{display:grid;gap:4px}
+#quick #btn-more-tools .mt-text b{font-size:14px;font-weight:600;line-height:1.35}
+#quick #btn-more-tools .mt-text small{font-size:12px;font-weight:400;line-height:1.5;color:var(--toto-text-muted)}
+#quick #btn-more-tools .more-arrow{font-size:17px;color:var(--toto-text-muted)}
+
+#drawer-body #more-tools{display:flex;flex-direction:column;gap:0;padding:0}
+#drawer-body #more-tools button{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:0;padding:14px 0;background:transparent;border:none;border-bottom:1px solid var(--toto-border);border-radius:0;color:var(--toto-text);font-size:14px;font-weight:600;text-align:left}
+#drawer-body #more-tools button:last-child{border-bottom:none}
+#drawer-body #more-tools button:hover{background:transparent;color:var(--toto-text)}
+#drawer-body #more-tools .q-text{display:grid;gap:4px}
+#drawer-body #more-tools .q-text b{font-size:14px;font-weight:600;line-height:1.35}
+#drawer-body #more-tools .q-text small{font-size:12px;font-weight:400;line-height:1.5;color:var(--toto-text-muted)}

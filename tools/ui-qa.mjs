@@ -94,19 +94,23 @@ const PROBE = String.raw`
   const bgOf = (el) => { const L = []; for (let e = el; e; e = e.parentElement) { const p = parse(getComputedStyle(e).backgroundColor); if (p.a > 0) L.push(p); } let acc = { r: 255, g: 255, b: 255, a: 1 }; for (let i = L.length - 1; i >= 0; i--) acc = comp(L[i], acc); return acc; };
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
   const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return +(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2)); };
-  const low = []; let checkedText = 0;
-  for (const el of document.querySelectorAll('#panel *')) {
-    if (!vis(el)) continue;
-    const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0) continue;
-    const direct = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim();
-    if (!direct) continue;
-    const fg = parse(cs.color); const bg = bgOf(el); const blended = fg.a < 1 ? comp(fg, bg) : fg;
-    const cr = ratio(blended, bg); const px = parseFloat(cs.fontSize); const bold = +cs.fontWeight >= 700;
-    const min = (px >= 24 || (px >= 18.66 && bold)) ? 3 : 4.5;
-    checkedText++;
-    if (cr < min) low.push(direct.slice(0, 18) + ' ' + cr + ':' + min);
-  }
-  add('可见文本对比度 AA', low.length === 0, checkedText + ' 个文本节点 · ' + (low.slice(0, 4).join(' / ') || '0 个低于阈值'));
+  const scanContrast = () => {
+    const low = []; let n = 0;
+    for (const el of document.querySelectorAll('#panel *')) {
+      if (!vis(el)) continue;
+      const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+      const direct = [...el.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent.trim()).join(' ').trim();
+      if (!direct) continue;
+      const fg = parse(cs.color); const bg = bgOf(el); const blended = fg.a < 1 ? comp(fg, bg) : fg;
+      const cr = ratio(blended, bg); const px = parseFloat(cs.fontSize); const bold = +cs.fontWeight >= 700;
+      const min = (px >= 24 || (px >= 18.66 && bold)) ? 3 : 4.5;
+      n++;
+      if (cr < min) low.push(direct.slice(0, 18) + ' ' + cr + ':' + min);
+    }
+    return { low, n };
+  };
+  const sc0 = scanContrast();
+  add('可见文本对比度 AA', sc0.low.length === 0, sc0.n + ' 个文本节点 · ' + (sc0.low.slice(0, 4).join(' / ') || '0 个低于阈值'));
 
   // 5) 玻璃残留（结论：toto 不用 Liquid Glass）
   const bf = [...document.querySelectorAll('body *')].filter((e) => { const s = getComputedStyle(e); const v = s.backdropFilter || s.webkitBackdropFilter; return v && v !== 'none'; });
@@ -143,6 +147,19 @@ const PROBE = String.raw`
   }
   note('面板里仍偏绿的旧色', [...new Set(green)].slice(0, 6).join(' / ') || '无');
   note('可见控件数', btn.length + ' 个（头部 ' + [...document.querySelectorAll('.head-btns button')].filter(vis).length + ' / chips ' + [...document.querySelectorAll('#tool-chips .chip')].filter(vis).length + ' / 右栏 ' + [...document.querySelectorAll('#tool-rail .tool-rail-btn')].filter(vis).length + '）');
+
+  // 8) 互动与工具页：工作模式按钮真的看得见（曾白字白底）+ 两页对比度
+  try { closeDrawer(true); } catch (e) {}
+  openDrawer('quick', 'quick', '互动与工具'); await wait(450);
+  const wb = document.getElementById('btn-work-mode');
+  const wcr = ratio(parse(getComputedStyle(wb).color), bgOf(wb));
+  add('工作模式按钮文字可见', wcr >= 4.5, getComputedStyle(wb).color + ' on ' + JSON.stringify(bgOf(wb)) + ' = ' + wcr);
+  const sc1 = scanContrast();
+  add('互动与工具页对比度 AA', sc1.low.length === 0, sc1.n + ' 个文本节点 · ' + (sc1.low.slice(0, 3).join(' / ') || '0 个低于阈值'));
+  document.getElementById('btn-more-tools').click(); await wait(450);
+  const sc2 = scanContrast();
+  add('更多工具页对比度 AA', sc2.low.length === 0, sc2.n + ' 个文本节点 · ' + (sc2.low.slice(0, 3).join(' / ') || '0 个低于阈值'));
+  try { closeDrawer(true); } catch (e) {}
 
   ds.forEach((d, i) => { d.open = dopen[i]; });
   try { closeDrawer(true); } catch (e) {}
