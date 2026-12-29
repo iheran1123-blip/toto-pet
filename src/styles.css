@@ -1022,3 +1022,29 @@ input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1
   box-shadow: none;
   border-color: var(--toto-border);
 }
+
+/* ===== v1.0.25 设置开关列表：按 2026-12-30「详细版」重排 =====
+   单列：左标题+说明吃主要宽度，开关右对齐成一条竖线；
+   标题 14px/600，说明 12px/400 浅一档；开关缩到 44×24、金色降饱和；每项上下 14px。 */
+#panel{--sw-on:#C6A64A;--sw-off:#E4E1D8}
+@media (prefers-color-scheme: dark){ #panel{--sw-on:#B99A3F;--sw-off:#3C3F47} }
+#settings{padding:12px 14px}
+#settings #feature-toggles,#settings #earnings-settings{padding:12px 16px 16px}
+#settings .switch-grid{grid-template-columns:1fr;gap:0}
+#settings .switch-row{padding:14px 0!important;gap:16px;border-bottom:1px solid var(--toto-border)}
+#settings .switch-row:last-child{border-bottom:none}
+#settings .switch-row span{gap:4px}
+#settings .switch-row span b{font-size:14px;line-height:1.35;font-weight:600}
+#settings .switch-row small{font-size:12px;line-height:1.5;font-weight:400;color:var(--toto-text-muted);margin-top:0}
+#settings .switch-row > input.switch{align-self:flex-start;margin-top:-2.55px}
+#panel input.switch{width:44px;height:24px;background:var(--sw-off)!important}
+#panel input.switch:checked{background:var(--sw-on)!important}
+#panel input.switch::after{top:3px;left:3px;width:18px;height:18px}
+#panel input.switch:checked::after{transform:translateX(20px)}
+#panel input.switch:active::after{width:22px}
+#panel input.switch:checked:active::after{transform:translateX(16px);width:22px}
+
+/* 亮色下抽屉头「‹ 返回 / 收起」金 #A9871E 只有 2.76:1 → 深金（对纸底 5.09:1） */
+@media (prefers-color-scheme: light){
+  #btn-drawer-back,#btn-drawer-close{color:#6F5710}
+}

@@ -74,6 +74,20 @@ const PROBE = String.raw`
   }
   add('圆钮（开态）右缝 = 关态左缝 2px', hbad.length === 0, hbad.slice(0, 4).join(' / ') || '左 = 右 = 2px');
 
+  // 3b) 设置列表的层级 / 栅格（2026-12-30 详细版）
+  const sms = rows.map((r) => r.querySelector('small')).filter(Boolean);
+  let maxLines = 0;
+  for (const sm of sms) maxLines = Math.max(maxLines, Math.round(sm.getBoundingClientRect().height / (parseFloat(getComputedStyle(sm).lineHeight) || 1)));
+  add('说明文字 ≤ 2 行', maxLines <= 2, sms.length + ' 条 · 最多 ' + maxLines + ' 行');
+  const redges = new Set(sws.map((x) => Math.round(x.getBoundingClientRect().right)));
+  add('开关右对齐同一条竖线', redges.size === 1, [...redges].slice(0, 3).join(',') + 'px');
+  const b0 = rows[0] && rows[0].querySelector('b'), s0 = sms[0];
+  if (b0 && s0) add('层级：标题更大更重、说明更小更轻',
+    parseFloat(getComputedStyle(b0).fontSize) > parseFloat(getComputedStyle(s0).fontSize) && +getComputedStyle(b0).fontWeight >= 600 && +getComputedStyle(s0).fontWeight <= 400,
+    getComputedStyle(b0).fontSize + '/' + getComputedStyle(b0).fontWeight + ' vs ' + getComputedStyle(s0).fontSize + '/' + getComputedStyle(s0).fontWeight);
+  add('开关已缩到 ≤ 44×24', parseFloat(getComputedStyle(sws[0]).width) <= 44 && parseFloat(getComputedStyle(sws[0]).height) <= 24,
+    getComputedStyle(sws[0]).width + ' × ' + getComputedStyle(sws[0]).height);
+
   // 4) 对比度：只算可见的「直接文本」节点，背景按 alpha 合成（qa-probe 不合成会误报）
   const parse = (c) => { const m = c.match(/[\d.]+/g) || []; return { r: +m[0] || 0, g: +m[1] || 0, b: +m[2] || 0, a: m[3] === undefined ? 1 : +m[3] }; };
   const comp = (t, b) => ({ r: t.r * t.a + b.r * (1 - t.a), g: t.g * t.a + b.g * (1 - t.a), b: t.b * t.a + b.b * (1 - t.a), a: 1 });
