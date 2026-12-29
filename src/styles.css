@@ -1089,3 +1089,12 @@ input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1
 #quick .q-row .q-text small{font-size:12px;font-weight:400;line-height:1.5;color:var(--toto-text-muted)}
 #quick .q-row .more-arrow{font-size:17px;color:var(--toto-text-muted)}
 #quick .q-row:last-child{border-bottom:none}
+
+/* 消息不做渐显（2026-12-30）：窗口失焦/节流时 msg-in 的 opacity:0 开头会卡在淡灰 → 「看不清」。
+   直接不透明；消息出现只靠布局，不靠动画。 */
+.msg{animation:none}
+
+/* 暗色下 toto 的回复气泡：原来背景还是 #fff（没翻），字却是 #E4E7EC → 对比 1.24:1 「看不清」 */
+@media (prefers-color-scheme: dark){
+  #panel .msg.toto{background:#23262C;border-color:#2B2E35;color:#E4E7EC}
+}

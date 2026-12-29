@@ -111,6 +111,8 @@ const PROBE = String.raw`
   };
   const sc0 = scanContrast();
   add('可见文本对比度 AA', sc0.low.length === 0, sc0.n + ' 个文本节点 · ' + (sc0.low.slice(0, 4).join(' / ') || '0 个低于阈值'));
+  const anyMsg = document.querySelector('#messages .msg');
+  add('消息不做 opacity 渐显（动画卡住会看不清）', !!anyMsg && getComputedStyle(anyMsg).animationName === 'none', anyMsg ? getComputedStyle(anyMsg).animationName : 'no message');
 
   // 5) 玻璃残留（结论：toto 不用 Liquid Glass）
   const bf = [...document.querySelectorAll('body *')].filter((e) => { const s = getComputedStyle(e); const v = s.backdropFilter || s.webkitBackdropFilter; return v && v !== 'none'; });
