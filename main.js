@@ -377,6 +377,9 @@ ipcMain.handle('tool:web-search', async (_e, query) => {
   } finally { clearTimeout(timer); }
 });
 
+// macOS 上中文叫法 -> 实际 .app 名（微信.app 的 CFBundleName 是 WeChat，open -a 微信 找不到）
+const MAC_APP_ALIASES = { '微信': 'WeChat' };
+
 // Windows 常见中文应用名 -> 可执行文件名（start 命令靠 PATH / 注册表 App Paths 查找）
 const WIN_APP_ALIASES = {
   '微信': 'WeChat', '企业微信': 'WXWork', '钉钉': 'DingTalk', '飞书': 'Feishu',
@@ -394,7 +397,7 @@ ipcMain.handle('tool:open-app', (_e, name) => new Promise((resolve) => {
   }
   const fail = () => resolve({ ok: false, error: '到处闻了，没找到「' + clean + '」' });
   if (process.platform === 'darwin') {
-    execFile('open', ['-a', clean], (err) => (err ? fail() : resolve({ ok: true })));
+    execFile('open', ['-a', MAC_APP_ALIASES[clean] || clean], (err) => (err ? fail() : resolve({ ok: true })));
   } else if (process.platform === 'win32') {
     // cmd /c start "" <name>：空标题参数避免把应用名当窗口标题。
     // clean 已去掉 & | ^ % " 等元字符，execFile 也不走 shell 字符串拼接。

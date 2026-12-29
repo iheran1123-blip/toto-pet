@@ -1582,8 +1582,6 @@ async function sendFeedback(content) {
 
 const HELP_TEXT = [
   '汪，我会这些本领（直接打字跟我说就行）：',
-  '· 打开微信 / 打开 bilibili.com —— 打开应用或网址',
-  '· 搜索 柯基板鸭趴 —— 用浏览器搜索',
   '· 提醒我10分钟后喝水 —— 一次性提醒',
   '· 每天9:00提醒我吃早餐 —— 每天提醒',
   '· 每2小时提醒我站起来活动 —— 循环提醒',
@@ -1602,8 +1600,10 @@ const HELP_TEXT = [
 
 /* ---- 本地指令解析：命中返回 true ---- */
 function handleLocalCommand(raw) {
-  const text = raw.trim();
+  let text = raw.trim();
   let m;
+  // 客气话头先摘掉：「帮我打开微信」「请搜索…」「你可以打开 bilibili 吗」
+  text = text.replace(/^(?:请|麻烦你?|帮我|帮忙|你可以|你能|能不能|可以|给我)\s*/, '').trim();
 
   // 长期记忆：记住… / 你记得什么 / 忘掉关键词
   m = text.match(/^记住[：:]?\s*(.+)$/);
@@ -1727,10 +1727,25 @@ function handleLocalCommand(raw) {
   // 剪贴板总结/翻译/改写
   m = text.match(/^剪贴板(总结|翻译|改写)[。!！]*$/);
   if (m) { clipboardToAI(m[1]); return true; }
-  // 搜索 xxx
-  m = text.match(/^搜索\s*(.+)$/);
+  // 直接贴网址（整条消息是个链接，或分享文案里带一个链接）：不用写「打开」，直接开浏览器
+  const pastedUrl = (text.match(/https?:\/\/[^\s<>"'）)》]+/i) || [])[0];
+  if (pastedUrl) {
+    const url = pastedUrl.replace(/[.,;!?，。；！？]+$/, '');
+    if (bridge.openExternal) bridge.openExternal(url);
+    addMsg('toto', '汪，带你去 ' + url + ' 🌐');
+    return true;
+  }
+  // 光一个域名（bilibili.com）也当网址打开
+  if (/^(?:www\.)?[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}(\/\S*)?$/.test(text)) {
+    const url = 'https://' + text;
+    if (bridge.openExternal) bridge.openExternal(url);
+    addMsg('toto', '汪，带你去 ' + url + ' 🌐');
+    return true;
+  }
+  // 搜索 xxx / 搜一下 xxx
+  m = text.match(/^(?:搜索|搜一下|搜下)\s*(?:一下\s*)?(.+)$/);
   if (m) {
-    const q = m[1].trim();
+    const q = m[1].trim().replace(/[。！!？?]+$/, '');
     if (bridge.openExternal) {
       bridge.openExternal('https://www.bing.com/search?q=' + encodeURIComponent(q));
       addMsg('toto', '汪，我去帮你闻闻「' + q + '」🔍');
@@ -1739,9 +1754,9 @@ function handleLocalCommand(raw) {
     return true;
   }
   // 打开 xxx（网址或应用）
-  m = text.match(/^打开\s*(.+)$/);
+  m = text.match(/^打开\s*(?:一下\s*)?(.+)$/);
   if (m) {
-    const target = m[1].trim().replace(/[。！!？?，,；;]+$/, '');
+    const target = m[1].trim().replace(/[。！!？?，,；;]+$/, '').replace(/(?:吗|嘛|吧|好不好|可以吗|行吗)$/, '').trim();
     if (target === '设置' || target === 'toto设置') {
       $('settings').hidden = false; fillSettingsForm();
       addMsg('toto', '汪，设置打开啦 ⚙️'); return true;

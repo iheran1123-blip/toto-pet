@@ -186,6 +186,7 @@ const PROBE = String.raw`
   const hrb = document.querySelector('#tool-rail [data-tool="hide"]');
   const hideHint = hrb ? (hrb.dataset.hint || '') : '';
   add('隐藏的悬停简介教人怎么叫回（⌘⌥Q）', /⌘/.test(hideHint) && /(叫回|找回|回来)/.test(hideHint) && /⌘⌥Q/.test(hrb ? (hrb.title || '') : ''), hideHint + ' · title=' + (hrb ? hrb.title : ''));
+  add('能做什么清单已删掉 打开应用/网址 与 搜索 两条', typeof HELP_TEXT === 'string' && !/打开微信|bilibili\.com|用浏览器搜索|打开应用或网址/.test(HELP_TEXT), typeof HELP_TEXT === 'string' ? '仍含=' + /打开微信|bilibili\.com|用浏览器搜索|打开应用或网址/.test(HELP_TEXT) + ' · 行数=' + HELP_TEXT.split('\n').length : 'no HELP_TEXT');
   const chipKinds = [...document.querySelectorAll('#tool-chips .chip')].map((c) => c.dataset.chip).join(',');
   const chipSvgs = [...document.querySelectorAll('#tool-chips .chip')].every((c) => c.querySelector('svg.ico'));
   add('快捷栏只剩 能做什么 / 记忆本，且都有图标', chipKinds === 'help,memory' && chipSvgs, chipKinds + ' · 每个都有 svg=' + chipSvgs);
