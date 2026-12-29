@@ -1139,3 +1139,9 @@ input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1
 #settings .theme-marks{display:flex;justify-content:space-between;width:100%}
 #settings .theme-marks button{border:none;background:transparent;padding:1px 0;font-size:10px;line-height:1.2;color:var(--toto-text-muted);cursor:pointer;font-weight:400}
 #settings .theme-marks button[aria-checked="true"]{color:var(--toto-text);font-weight:600}
+#settings .theme-track{cursor:pointer}
+
+/* 暗色 + 侧栏打开：当前对话的 active 底是 rgba(255,255,255,.14)（变浅），.session-time #7F858E 只有 ~3:1 → 提亮 */
+@media (prefers-color-scheme: dark){
+  #session-list .session-time{color:#A5ACB6}
+}

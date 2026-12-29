@@ -3164,7 +3164,7 @@ setInterval(() => {
   if (late && life.nightDay !== d.toDateString()) { life.nightDay = d.toDateString(); lifeScene('night'); }
 }, 60000);
 renderLifeStatus();
-setInterval(renderLifeStatus, 1000);   // 左上角状态字实时跟：idleSec 每 5s 由主进程推一次，别停在上一分钟
+setInterval(renderLifeStatus, 250);   // 左上角状态字实时跟（250ms）：idleSec 每 5s 推一次，别停在上一分钟；留出被 tick 冲掉的余量
 setTimeout(() => { lifeHeartbeat(); }, 70000);          // 启动一分多钟后先看一眼
 setInterval(() => { lifeHeartbeat(); }, 240000);        // 之后每 4 分钟一次
 
@@ -3199,6 +3199,8 @@ function takeActionTag(text) {
     btn.addEventListener('click', () => { apply(matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark'); });
   }
   segs.forEach((b) => b.addEventListener('click', () => apply(b.dataset.themeVal)));
+  const track = document.querySelector('#theme-setting .theme-track');
+  if (track) track.addEventListener('click', (e) => { const r = track.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width; apply(x < 1 / 3 ? 'light' : x < 2 / 3 ? 'system' : 'dark'); });
 })();
 
 /* ===== 辅助功能授权状态（真实检测，不再猜） ===== */
