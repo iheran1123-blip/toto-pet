@@ -231,6 +231,7 @@ function loadFeatures() {
   try { s = JSON.parse(localStorage.getItem('toto-pet-settings')) || {}; } catch {}
   const f = { ...FEATURE_DEFAULTS, ...(s.features || {}) };
   if (!s.features && s.walkEnabled === false) f.walk = false; // 旧版迁移
+  f.earnings = true; // 赚钱已并入工作模式，不再单独开关
   featureCache = f;
   return f;
 }
@@ -247,7 +248,6 @@ function applyFeatureVisibility() {
   const q = document.getElementById('quick'); if (q) q.hidden = !featureOn('quick');
   const t = document.getElementById('tools'); if (t) t.hidden = !featureOn('tools');
   if (!featureOn('bubble')) { const b = document.getElementById('bubble'); if (b) b.hidden = true; }
-  const eb = document.getElementById('earnings-box'); if (eb) eb.hidden = !featureOn('earnings');
   if (!featureOn('earnings') && typeof pauseEarning === 'function') pauseEarning(true);
   document.body.classList.toggle('no-anim', !featureOn('animation'));
   if (featureOn('animation') && currentPose === 'walk') startWalkFrames();
@@ -1262,33 +1262,35 @@ $('chat-form').addEventListener('submit', (e) => {
   submitText(text);
 });
 
-/* ============ 文件工具 ============ */
-let currentFile = null;
-const dropzone = $('dropzone');
-
+/* ============ 交给 toto 的文件（只记录交过哪些文件） ============ */
+const FILE_LOG_KEY = 'toto-file-log';
+let fileLog = [];
+try { fileLog = JSON.parse(localStorage.getItem(FILE_LOG_KEY) || '[]') || []; } catch { fileLog = []; }
+function saveFileLog() { try { localStorage.setItem(FILE_LOG_KEY, JSON.stringify(fileLog.slice(-100))); } catch { /* 忽略 */ } renderFileLog(); }
+function renderFileLog() {
+  const ul = $('file-log'); if (!ul) return;
+  ul.innerHTML = '';
+  const empty = $('file-log-empty'); if (empty) empty.hidden = fileLog.length > 0;
+  [...fileLog].reverse().forEach((f) => {
+    const li = document.createElement('li');
+    const name = document.createElement('span'); name.textContent = '📄 ' + f.name;
+    const meta = document.createElement('small');
+    const d = new Date(f.at);
+    meta.textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    li.appendChild(name); li.appendChild(meta); ul.appendChild(li);
+  });
+}
 function handleFile(file) {
   if (!file) return;
-  const isImg = file.type.startsWith('image/');
-  const limitMB = isImg ? 20 : 5;
-  if (file.size > limitMB * 1024 * 1024) {
-    addMsg('sys', '呜，这个文件 ' + Math.round(file.size / 1048576) + ' MB 太重啦，我最多抱 ' + limitMB + ' MB，换个小一点的吧。');
-    say('太重啦，抱不动 😖');
-    return;
-  }
-  currentFile = file;
-  $('file-actions').hidden = false;
-  $('file-name').textContent = '📄 ' + file.name + '（' + Math.max(1, Math.round(file.size / 1024)) + ' KB）';
-  const isImage = file.type.startsWith('image/');
-  $('btn-convert-img').disabled = !isImage;
-  $('img-format').disabled = !isImage;
-  $('btn-to-txt').disabled = isImage;
-  $('btn-summarize').disabled = isImage;
-  say('叼到啦！');
-  setPose('happy');
+  fileLog.push({ name: file.name, at: Date.now() });
+  if (fileLog.length > 100) fileLog.shift();
+  saveFileLog();
+  say('叼到啦！'); setPose('happy');
+  addMsg('sys', '汪，记住「' + file.name + '」啦 ✅');
 }
-
 $('btn-pick').addEventListener('click', () => { $('file-input').value = ''; $('file-input').click(); });
 $('file-input').addEventListener('change', (e) => { handleFile(e.target.files[0]); e.target.value = ''; });
+const dropzone = $('dropzone');
 ['dragenter', 'dragover'].forEach(ev => dropzone.addEventListener(ev, (e) => {
   e.preventDefault(); dropzone.classList.add('over');
 }));
@@ -1298,61 +1300,7 @@ $('file-input').addEventListener('change', (e) => { handleFile(e.target.files[0]
 dropzone.addEventListener('drop', (e) => handleFile(e.dataTransfer.files[0]));
 // 防止拖到窗口其他地方时页面跳转
 ['dragover', 'drop'].forEach(ev => window.addEventListener(ev, (e) => e.preventDefault()));
-
-function download(blob, filename) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-}
-function baseName(name) { return name.replace(/\.[^.]+$/, ''); }
-
-// (1) 图片格式转换 png/jpg/webp（canvas）
-$('btn-convert-img').addEventListener('click', async () => {
-  if (!currentFile) return;
-  const format = $('img-format').value;
-  const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[format];
-  try {
-    const bmp = await createImageBitmap(currentFile);
-    const canvas = document.createElement('canvas');
-    canvas.width = bmp.width;
-    canvas.height = bmp.height;
-    const ctx = canvas.getContext('2d');
-    if (format === 'image/jpeg') { // JPG 没有透明通道，垫白底
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-    ctx.drawImage(bmp, 0, 0);
-    canvas.toBlob((blob) => {
-      if (!blob) { addMsg('sys', '呜，没转成，换个格式再试试？'); return; }
-      download(blob, baseName(currentFile.name) + '.' + ext);
-      addMsg('sys', '汪，图片变成 ' + ext.toUpperCase() + ' 啦，已经下载好 ✅');
-      say('转好啦！');
-    }, format, 0.92);
-  } catch (err) {
-    addMsg('sys', '呜，图片没转成：' + err.message);
-  }
-});
-
-// (2) 文本 / Markdown 转 .txt
-$('btn-to-txt').addEventListener('click', async () => {
-  if (!currentFile) return;
-  const text = await currentFile.text();
-  download(new Blob([text], { type: 'text/plain;charset=utf-8' }), baseName(currentFile.name) + '.txt');
-  addMsg('sys', '汪，变成 .txt 啦，已经下载好 ✅');
-  say('转好啦！');
-});
-
-// (3) AI 总结文本文件
-$('btn-summarize').addEventListener('click', async () => {
-  if (!currentFile) return;
-  let text = await currentFile.text();
-  const MAX = 12000;
-  if (text.length > MAX) text = text.slice(0, MAX) + '\n…（内容过长，已截取前 ' + MAX + ' 字）';
-  addMsg('me', '帮我总结文件：' + currentFile.name);
-  await askAI('请用简体中文总结下面这个文件的内容，先一句话概括，再列要点：\n\n' + text, { extract: false, historyText: '（已发送文件《' + currentFile.name + '》内容请 AI 总结，原文未存入聊天历史）' });
-});
+renderFileLog();
 
 /* ============ 键盘/鼠标活动反应 ============
    主进程只发活动类型（打字快/鼠标靠近/狂点/闲置/醒来），
@@ -1380,7 +1328,8 @@ if (window.petBridge && window.petBridge.onActivity) {
           hookHintShown = true;
           // 感应不到键盘鼠标：Mac 上是一键引导去开权限；Windows 是监听模块没装上，只能提示
           if (window.petBridge && window.petBridge.platform === 'darwin' && typeof openPermModal === 'function') {
-            if (!permDismissed()) {
+            if (!permDismissed() && !permHinted()) {
+              try { localStorage.setItem('toto-perm-hinted', '1'); } catch { /* 忽略 */ }
               const show = () => openPermModal(!!ev.packaged);
               if (!panelOpen && typeof togglePanel === 'function') togglePanel(true).then(show, show); else show(); // 引导窗口在面板里，先把面板展开才看得见
             }
@@ -2000,18 +1949,10 @@ function earnCelebration(before, after) {
 }
 
 function renderEarnings() {
-  const box = $('earnings-box'); if (!box) return;
-  box.hidden = !featureOn('earnings');
   const today = earnDay(earnData);
   const sess = earnData.session;
   const running = !!(sess && sess.running);
   const paused = !!(sess && !sess.running);
-  if ($('earn-today-amount')) $('earn-today-amount').textContent = fmtMoney(today.amount);
-  if ($('earn-today-time')) $('earn-today-time').textContent = today.seconds ? ' · 已工作 ' + fmtDuration(today.seconds) : '';
-  if ($('earn-state')) $('earn-state').textContent = running ? '· 上班中 🟢' : (paused ? '· 已暂停 ⏸' : '');
-  const tog = $('btn-earn-toggle'), pau = $('btn-earn-pause');
-  if (tog) tog.textContent = sess ? '🏁 下班啦' : '▶ 开始上班';
-  if (pau) { pau.hidden = !sess; pau.textContent = running ? '⏸ 暂停' : '▶ 继续'; }
   const sign = $('earn-sign');
   if (sign) {
     // 赚钱数字牌只在工作模式里出现，放在椅子旁边；点它开始 / 暂停 / 继续
@@ -2025,20 +1966,6 @@ function renderEarnings() {
       const hours = Math.floor(today.seconds / 3600);
       stamps.textContent = featureOn('earnFx') && hours > 0 ? '🐾'.repeat(Math.min(hours, 8)) + (hours > 8 ? ' ×' + hours : '') : '';
       stamps.title = hours > 0 ? '已工作满 ' + hours + ' 小时' : '';
-    }
-  }
-  const ul = $('earn-history');
-  if (ul) {
-    ul.innerHTML = '';
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(); d.setDate(d.getDate() - i);
-      const key = earnTodayKey(d); const rec = earnData.days[key];
-      const li = document.createElement('li');
-      const a = document.createElement('span');
-      a.textContent = (i === 0 ? '今天' : key.slice(5)) + (rec && rec.seconds ? ' · ' + fmtDuration(rec.seconds) : '');
-      const b = document.createElement('strong');
-      b.textContent = rec ? fmtMoney(rec.amount) : '¥0.00';
-      li.appendChild(a); li.appendChild(b); ul.appendChild(li);
     }
   }
 }
@@ -2084,12 +2011,6 @@ function endEarning() {
   typingWorkUntil = 0; nextPoseAt = 0; manualWork = false; exitWorkScene(false); setTimeout(() => setPose('heart'), 900);
   addMsg('toto', '汪，下班啦 🎉 今天你工作了 ' + fmtDuration(today.seconds) + '，赚了 ' + fmtMoney(today.amount) + '，辛苦啦，摸摸头！');
 }
-if ($('btn-earn-toggle')) $('btn-earn-toggle').addEventListener('click', () => {
-  if (earnData.session) endEarning(); else startEarning();
-});
-if ($('btn-earn-pause')) $('btn-earn-pause').addEventListener('click', () => {
-  if (earnData.session && earnData.session.running) pauseEarning(false); else resumeEarning();
-});
 (function bindEarnSign() {
   const sign = $('earn-sign'); if (!sign) return;
   const toggle = () => {
@@ -2456,6 +2377,8 @@ const ACTION_MENU_GROUPS = [
 ];
 function showActionMenu() {
   if (!featureOn('actionMenu')) return;
+  // 菜单放在桌宠上方，需要面板腾出空间；否则 220x260 的小窗里只能盖住 toto
+  if (!panelOpen) togglePanel(true);
   actionMenuOpen = true; walkingUntil = 0; nestCircleToken++;
   const menu = $('action-menu');
   menu.innerHTML = '';
@@ -2909,7 +2832,6 @@ document.querySelectorAll('[data-rail]').forEach((b) => b.addEventListener('clic
   else if (k === 'quick') openDrawer('quick', 'quick', '🐾 互动与工具');
   else if (k === 'tools') openDrawer('tools', 'tools', '📂 文件工具');
   else if (k === 'memory') openDrawer('memory', 'memory-box', '📖 记忆本');
-  else if (k === 'earnings') openDrawer('earnings', 'earnings-box', '💰 赚钱计数');
 }));
 
 /* —— 输入框上方的快捷入口 —— */
@@ -2973,10 +2895,11 @@ renderSessions();
 
 /* ============ 键鼠感应一键引导（v1.0.9）============
    macOS 不允许程序自己打开权限，所以流程做成三步，不用看任何说明：
-   点「打开系统设置」→ 自动跳到「输入监控」页，把 toto 的开关打开 → 回来点「我开好了」，toto 自动重启生效。 */
+   点「打开系统设置」→ 自动跳到「辅助功能」页，把 toto 的开关打开 → 回来点「我开好了」，toto 自动重启生效。 */
 const PERM_KEY = 'toto-perm-dismissed';
 let permPackaged = true; // 打包版；开发模式下要给终端开权限，由主进程的 hook-status 告知
 function permDismissed() { try { return localStorage.getItem(PERM_KEY) === '1'; } catch { return false; } }
+function permHinted() { try { return localStorage.getItem('toto-perm-hinted') === '1'; } catch { return false; } }
 function openPermModal(packaged) {
   const modal = $('perm-modal'); if (!modal) return;
   permPackaged = !!packaged;
@@ -2984,9 +2907,9 @@ function openPermModal(packaged) {
   $('perm-text').textContent = '开启以后，你打字快时 toto 会开心地陪你，鼠标靠近时它会朝你招手。只需要做一次，一分钟就好。';
   $('perm-steps').innerHTML = '';
   [
-    '点下面的「打开系统设置」，电脑会自动跳到「输入监控」那一页，先别关它。',
+    '点下面的「打开系统设置」，电脑会自动跳到「辅助功能」那一页，先别关它。',
     '在那一页的列表里找「' + name + '」。找到了：把它右边的开关打开，再做第 3 步。',
-    '列表里没有它：点下面的「在访达里显示 toto」，屏幕上会弹出一个窗口，里面已经选中了 toto。用鼠标把它拖进「输入监控」的列表里松手，再把它右边的开关打开。（拖不过去的话：点列表下方的「+」，在弹出的窗口里同时按 ⌘、Shift 和 G 这三个键，把下面「toto 在这里」后面的那串字粘贴进去，按回车，再点「打开」。）',
+    '列表里没有它：点下面的「在访达里显示 toto」，屏幕上会弹出一个窗口，里面已经选中了 toto。用鼠标把它拖进「辅助功能」的列表里松手，再把它右边的开关打开。（拖不过去的话：点列表下方的「+」，在弹出的窗口里同时按 ⌘、Shift 和 G 这三个键，把下面「toto 在这里」后面的那串字粘贴进去，按回车，再点「打开」。）',
     '回到这里点「我开好了，重启 toto」，toto 会自己重启，之后就能感应到你了。'
   ].forEach((t) => { const li = document.createElement('li'); li.textContent = t; $('perm-steps').appendChild(li); });
   // 显示 toto 的位置，方便在「+」的窗口里粘贴
@@ -3001,9 +2924,9 @@ function closePermModal() { const m = $('perm-modal'); if (m) m.hidden = true; }
 if ($('btn-perm-open')) {
   $('btn-perm-open').addEventListener('click', () => {
     const b = window.petBridge;
-    if (b && b.openPermission) b.openPermission('input').then((r) => {
+    if (b && b.openPermission) b.openPermission('access').then((r) => {
       if (!r || r.ok) { $('btn-perm-open').textContent = '再打开一次系统设置'; return; }
-      addMsg('sys', '没能打开系统设置，你可以自己打开「系统设置 → 隐私与安全性 → 输入监控」：' + ((r && r.error) || ''));
+      addMsg('sys', '没能打开系统设置，你可以自己打开「系统设置 → 隐私与安全性 → 辅助功能」：' + ((r && r.error) || ''));
     });
   });
   $('btn-perm-done').addEventListener('click', () => {
@@ -3013,7 +2936,7 @@ if ($('btn-perm-open')) {
   $('btn-perm-reveal').addEventListener('click', () => {
     const b = window.petBridge;
     if (b && b.revealApp) b.revealApp(true).then((r) => {
-      if (r && !r.ok) addMsg('sys', '没能打开访达。你可以自己打开「系统设置 → 隐私与安全性 → 输入监控」，点「+」后把窗口里显示的 toto 位置粘贴进去。');
+      if (r && !r.ok) addMsg('sys', '没能打开访达。你可以自己打开「系统设置 → 隐私与安全性 → 辅助功能」，点「+」后把窗口里显示的 toto 位置粘贴进去。');
     });
   });
   $('btn-perm-copy').addEventListener('click', () => {

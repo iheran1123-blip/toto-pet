@@ -1,4 +1,4 @@
-// toto桌宠 v1.0.10
+// toto桌宠 v1.0.11
 const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor, clipboard, Notification, dialog, safeStorage, session, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -300,9 +300,9 @@ ipcMain.handle('tool:open-external', async (_e, url) => {
   catch (err) { return { ok: false, error: err.message }; }
 });
 
-// 键鼠感应引导（v1.0.9）：给没有代码经验的用户——一键跳到系统设置的「输入监控」页，开好后一键重启生效
+// 键鼠感应引导（v1.0.9）：给没有代码经验的用户——一键跳到系统设置的「辅助功能」页，开好后一键重启生效
 ipcMain.handle('tool:open-permission', async (_e, pane) => {
-  // pane: 'input' 输入监控（仅 Mac）/ 'access' 辅助功能（仅 Mac）
+  // pane: 'input' 输入监控 / 'access' 辅助功能（仅 Mac）
   let url;
   if (pane === 'access') url = 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility';
   else url = 'x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent';
@@ -310,7 +310,7 @@ ipcMain.handle('tool:open-permission', async (_e, pane) => {
   catch (err) { return { ok: false, error: err.message }; }
 });
 // 在访达里显示需要开权限的那个程序（打包版是 toto 本体，开发模式是运行它的 Electron），
-// 用户可以直接把它拖进「输入监控」列表；reveal 为 false 时只返回位置，不打开访达
+// 用户可以直接把它拖进「辅助功能」列表；reveal 为 false 时只返回位置，不打开访达
 ipcMain.handle('tool:reveal-app', (_e, reveal) => {
   const target = path.resolve(process.execPath, '..', '..', '..'); // …/XXX.app/Contents/MacOS/XXX -> XXX.app
   if (!reveal) return { ok: true, path: target, packaged: app.isPackaged };
@@ -656,7 +656,7 @@ function startActivityMonitor() {
     try { idleSec = powerMonitor.getSystemIdleTime(); } catch { /* 忽略 */ }
     const idleMs = idleSec != null ? idleSec * 1000 : Date.now() - lastActivityAt;
     sendActivity({ type: 'idle-tick', idleSec: Math.round(idleMs / 1000) });
-    // macOS 没给「输入监控」时，键盘鼠标监听可能“启动了但收不到任何事件”：
+    // macOS 没给「辅助功能」时，键盘鼠标监听可能“启动了但收不到任何事件”：
     // 你明明在操作电脑（空闲不到 3 秒）却 30 秒内一个事件都没收到，就当作没有权限，提醒你去开
     if (hookOk && !hookNoEventReported && hookEventCount === 0 && idleMs < 3000 && Date.now() - hookStartedAt > 30000) {
       hookNoEventReported = true;
@@ -734,7 +734,7 @@ function startActivityMonitor() {
     uIOhook.start();
     hookOk = true;
   } catch (err) {
-    // macOS 没给「输入监控/辅助功能」权限、或 Windows 上原生模块加载失败时可能走到这里（优雅降级）
+    // macOS 没给「辅助功能」权限、或 Windows 上原生模块加载失败时可能走到这里（优雅降级）
     hookOk = false;
     try { uIOhook.stop(); } catch { /* 忽略 */ }
   }
