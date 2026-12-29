@@ -1145,3 +1145,13 @@ input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1
 @media (prefers-color-scheme: dark){
   #session-list .session-time{color:#A5ACB6}
 }
+
+/* ===== v1.0.32 亮暗条缩到 44（和别的开关一样长）：三挡=左白天/中跟随系统/右黑夜 ===== */
+#settings .theme-switch{position:relative;width:44px;display:grid;justify-items:center;gap:4px}
+#settings .theme-track{width:44px;height:24px}
+#settings .theme-switch[data-mode="light"] .theme-thumb{transform:translateX(0)}
+#settings .theme-switch[data-mode="system"] .theme-thumb{transform:translateX(10px)}
+#settings .theme-switch[data-mode="dark"] .theme-thumb{transform:translateX(20px)}
+#settings .theme-hitz{position:absolute;top:0;left:0;width:44px;height:24px;display:flex;z-index:1}
+#settings .theme-hitz button{flex:1;min-width:0;padding:0;margin:0;border:0;background:transparent;opacity:0;cursor:pointer}
+#settings .theme-state{font-size:10px;line-height:1.2;color:var(--toto-text-muted);white-space:nowrap}

@@ -156,20 +156,15 @@ const PROBE = String.raw`
   note('面板里仍偏绿的旧色', [...new Set(green)].slice(0, 6).join(' / ') || '无');
   note('可见控件数', btn.length + ' 个（头部 ' + [...document.querySelectorAll('.head-btns button')].filter(vis).length + ' / chips ' + [...document.querySelectorAll('#tool-chips .chip')].filter(vis).length + ' / 右栏 ' + [...document.querySelectorAll('#tool-rail .tool-rail-btn')].filter(vis).length + '）');
 
-  // 8) 互动与工具页：工作模式按钮真的看得见（曾白字白底）+ 两页对比度
+  // 8) 工作模式只在右栏；快捷栏两个 chip
   try { closeDrawer(true); } catch (e) {}
-  openDrawer('quick', 'quick', '互动与工具'); await wait(450);
-  const wb = document.getElementById('btn-work-mode');
-  const wcr = ratio(parse(getComputedStyle(wb).color), bgOf(wb));
-  add('工作模式按钮文字可见', wcr >= 4.5, getComputedStyle(wb).color + ' on ' + JSON.stringify(bgOf(wb)) + ' = ' + wcr);
-  const sc1 = scanContrast();
-  add('互动与工具页对比度 AA', sc1.low.length === 0, sc1.n + ' 个文本节点 · ' + (sc1.low.slice(0, 3).join(' / ') || '0 个低于阈值'));
-  const qn = [...document.querySelectorAll('#quick [data-quick]')].filter(vis).map((b) => b.dataset.quick);
-  add('互动与工具已摊平：能做什么在最前、无更多工具菜单', qn[0] === 'help' && qn.includes('work') && qn.includes('memory') && qn.includes('feedback') && !document.getElementById('btn-more-tools'), qn.join(' → '));
+  const railWork = document.querySelector('#tool-rail [data-tool="work"]');
+  const wcr = railWork ? ratio(parse(getComputedStyle(railWork).color), bgOf(railWork)) : 0;
+  add('右栏工作模式按钮文字可见', wcr >= 4.5, railWork ? getComputedStyle(railWork).color + ' on ' + JSON.stringify(bgOf(railWork)) + ' = ' + wcr : 'no work btn');
+  add('工作模式只留右栏（无设置开关/无 quick 抽屉/侧栏无重复入口）', !!railWork && !document.querySelector('#settings [data-feature="workScene"]') && !document.getElementById('quick') && !document.getElementById('btn-work-mode') && !document.querySelector('[data-rail="quick"]') && !document.querySelector('[data-rail="work"]'), 'rail=' + !!railWork + ' setting=' + !!document.querySelector('#settings [data-feature="workScene"]') + ' quick=' + !!document.getElementById('quick') + ' railQuick=' + !!document.querySelector('[data-rail="quick"]') + ' railWork=' + !!document.querySelector('[data-rail="work"]'));
   const chipKinds = [...document.querySelectorAll('#tool-chips .chip')].map((c) => c.dataset.chip).join(',');
   const chipSvgs = [...document.querySelectorAll('#tool-chips .chip')].every((c) => c.querySelector('svg.ico'));
   add('快捷栏只剩 能做什么 / 记忆本，且都有图标', chipKinds === 'help,memory' && chipSvgs, chipKinds + ' · 每个都有 svg=' + chipSvgs);
-  const railWork = document.querySelector('#tool-rail [data-tool="work"]');
   add('工作模式在右栏 · 反馈在右下角', !!railWork && !!document.getElementById('btn-feedback-link'), 'work=' + !!railWork + ' feedback=' + !!document.getElementById('btn-feedback-link') + ' rail=' + [...document.querySelectorAll('#tool-rail .tool-rail-btn')].map((b) => b.dataset.tool).join('/'));
   const qsw = document.querySelector('#settings [data-feature="quietWatch"]');
   const qrb = document.querySelector('#tool-rail [data-tool="quiet"]');

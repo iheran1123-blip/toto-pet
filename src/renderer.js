@@ -234,6 +234,7 @@ function loadFeatures() {
   if (!s.walkV2) f.walk = false; // v1.0.19 新默认：固定角落，手动开「在屏幕上走动」才溜达
   f.earnings = true; // 赚钱已并入工作模式，不再单独开关
   f.officeSync = true; // 办公同步打字并进办公模式，常开
+  f.workScene = true; // 工作模式只剩右栏一个入口，不再可关
   featureCache = f;
   return f;
 }
@@ -247,7 +248,6 @@ function setFeature(name, on) {
   applyFeatureVisibility();
 }
 function applyFeatureVisibility() {
-  const q = document.getElementById('quick'); if (q) q.hidden = !featureOn('quick');
   const t = document.getElementById('tools'); if (t) t.hidden = !featureOn('tools');
   if (!featureOn('bubble')) { const b = document.getElementById('bubble'); if (b) b.hidden = true; }
   if (!featureOn('earnings') && typeof pauseEarning === 'function') pauseEarning(true);
@@ -259,9 +259,6 @@ function applyFeatureVisibility() {
   if (!featureOn('walkBob')) clearBob(); // 关掉走路颠簸立即回正
   const railHide = { quick: 'quick', tools: 'tools', earnings: 'earnings', sticky: 'sticky', work: 'workScene' };
   document.querySelectorAll('[data-rail]').forEach((b) => { const f = railHide[b.dataset.rail]; if (f) b.hidden = !featureOn(f); });
-  const wb = document.getElementById('btn-work-mode'); if (wb) wb.hidden = !featureOn('workScene');
-  const wc = document.getElementById('work-card'); if (wc) wc.hidden = !featureOn('workScene');
-  if (!featureOn('workScene')) { try { exitWorkScene(true); } catch { /* 尚未初始化 */ } }
   if (!featureOn('actionMenu') && typeof hideActionMenu === 'function') hideActionMenu();
   if (!featureOn('wasd') && typeof exitWasd === 'function') exitWasd(true);
   document.body.classList.toggle('quiet-watch', featureOn('quietWatch'));
@@ -2150,18 +2147,10 @@ function salaryRunning() {
 function clearWorkTimers() { workTimers.forEach(clearTimeout); workTimers = []; }
 function updateWorkButton() {
   const on = manualWork || salaryRunning();
-  const b = document.getElementById('btn-work-mode');
-  if (b) { b.textContent = on ? '退出' : '开启'; b.setAttribute('aria-pressed', String(on)); }
-  const card = document.getElementById('work-card');
-  if (card) card.classList.toggle('on', on);
-  const title = document.getElementById('work-card-title');
-  if (title) title.textContent = on ? '● 工作模式已开启' : '工作模式';
-  const desc = document.getElementById('work-card-desc');
-  if (desc) desc.textContent = on ? 'Toto 会保持安静，减少主动提示' : '专注陪伴 · 减少打扰';
   const tag = document.getElementById('work-tag');
   if (tag) tag.hidden = !on;
   const rb = document.querySelector('#tool-rail [data-tool="work"]');
-  if (rb) rb.setAttribute('aria-pressed', String(on));
+  if (rb) { rb.setAttribute('aria-pressed', String(on)); rb.title = on ? '退出工作模式' : '工作模式'; }
 }
 function enterWorkScene() {
   updateWorkButton();
@@ -2897,8 +2886,6 @@ if (railBtn && railEl) railBtn.addEventListener('click', () => { const open = ra
 document.querySelectorAll('[data-rail]').forEach((b) => b.addEventListener('click', () => {
   const k = b.dataset.rail;
   if (k === 'settings') openSettingsDrawer();
-  else if (k === 'work') { const w = $('btn-work-mode'); if (w) w.click(); }
-  else if (k === 'quick') openDrawer('quick', 'quick', '互动与工具');
   else if (k === 'tools') openDrawer('tools', 'tools', '交给 toto 的文件');
   else if (k === 'memory') openDrawer('memory', 'memory-box', '记忆本');
 }));
@@ -3189,7 +3176,9 @@ function takeActionTag(text) {
   const btn = document.getElementById('btn-theme');
   const segs = [...document.querySelectorAll('#theme-setting [data-theme-val]')];
   const tsw = document.querySelector('#theme-setting .theme-switch');
-  const mark = () => { segs.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeVal === mode))); if (tsw) tsw.dataset.mode = mode; };
+  const tstate = document.querySelector('#theme-setting .theme-state');
+  const MODE_NAME = { light: '白天', system: '跟随系统', dark: '黑夜' };
+  const mark = () => { segs.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeVal === mode))); if (tsw) tsw.dataset.mode = mode; if (tstate) tstate.textContent = MODE_NAME[mode]; };
   mark();
   const paint = () => { const dark = matchMedia('(prefers-color-scheme: dark)').matches; btn.title = (mode === 'system' ? '跟随系统 · ' : '') + (dark ? '切到白天模式' : '切到黑夜模式'); btn.setAttribute('aria-label', btn.title); if (window.__totoIcon) btn.innerHTML = window.__totoIcon(dark ? 'sun' : 'moon', 16); };
   const apply = (v) => { mode = norm(v); localStorage.setItem(KEY, mode); if (window.petBridge && window.petBridge.setTheme) window.petBridge.setTheme(mode); mark(); setTimeout(paint, 120); };
