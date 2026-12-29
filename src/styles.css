@@ -1120,3 +1120,8 @@ input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1
 
 /* ===== v1.0.29 快捷栏把 ⋯ 里的东西放出来：7 个 chip 允许换行，全部直接可见 ===== */
 #tool-chips{flex-wrap:wrap;overflow-x:visible}
+
+/* ===== v1.0.30 右栏加「工作」；右下角 反馈；快捷栏去重 ===== */
+#tool-rail .rail-feedback{margin-top:auto;align-self:center;width:44px;padding:8px 0;border:none;border-radius:10px;background:transparent;color:var(--toto-text-muted);font-size:10.5px;line-height:1.2;cursor:pointer}
+#tool-rail .rail-feedback:hover{background:var(--toto-primary-soft);color:var(--toto-text)}
+#panel .tool-rail-btn[aria-pressed="true"]{border-color:var(--toto-primary);background:var(--toto-primary-soft);color:var(--toto-text)}

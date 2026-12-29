@@ -2159,6 +2159,8 @@ function updateWorkButton() {
   if (desc) desc.textContent = on ? 'Toto 会保持安静，减少主动提示' : '专注陪伴 · 减少打扰';
   const tag = document.getElementById('work-tag');
   if (tag) tag.hidden = !on;
+  const rb = document.querySelector('#tool-rail [data-tool="work"]');
+  if (rb) rb.setAttribute('aria-pressed', String(on));
 }
 function enterWorkScene() {
   updateWorkButton();
@@ -2910,15 +2912,16 @@ document.querySelectorAll('#tool-chips .chip').forEach((chip) => {
     else if (k === 'help') addMsg('toto', HELP_TEXT);
     else if (k === 'work') toggleWorkMode();
     else if (k === 'memory') handleLocalCommand('你记得什么');
-    else if (k === 'feedback') { const i = $('chat-input'); if (i) { i.value = '反馈 '; i.focus(); } addMsg('sys', '在输入框写下你的意见，发给我，我叼去给开发者 💬'); updateSendState(); }
   });
 });
+$('btn-feedback-link').addEventListener('click', () => { const i = $('chat-input'); if (i) { i.value = '反馈 '; i.focus(); } addMsg('sys', '在输入框写下你的意见，发给我，我叼去给开发者 💬'); updateSendState(); });
 
 /* —— 右侧竖排：动作与模式 —— */
 document.querySelectorAll('#tool-rail .tool-rail-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const k = btn.dataset.tool;
     if (k === 'actions') { closeDrawer(); if (typeof showActionMenu === 'function') showActionMenu(); }
+    else if (k === 'work') toggleWorkMode();
     else if (k === 'wasd') toggleWasd();
     else if (k === 'quiet') toggleQuietWatch();
     else if (k === 'password') { closeDrawer(); togglePasswordCover(); }
@@ -3160,6 +3163,7 @@ setInterval(() => {
   if (late && life.nightDay !== d.toDateString()) { life.nightDay = d.toDateString(); lifeScene('night'); }
 }, 60000);
 renderLifeStatus();
+setInterval(renderLifeStatus, 1000);   // 左上角状态字实时跟：idleSec 每 5s 由主进程推一次，别停在上一分钟
 setTimeout(() => { lifeHeartbeat(); }, 70000);          // 启动一分多钟后先看一眼
 setInterval(() => { lifeHeartbeat(); }, 240000);        // 之后每 4 分钟一次
 

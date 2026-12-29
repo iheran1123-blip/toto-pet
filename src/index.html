@@ -139,12 +139,9 @@
       <div id="composer">
         <div id="tool-chips" aria-label="快捷工具">
                     <button type="button" class="chip" data-chip="image">🖼️ 图片</button>
-          <button type="button" class="chip" data-chip="diary">📓 日记</button>
           <button type="button" class="chip" data-chip="remind">⏰ 提醒</button>
           <button type="button" class="chip" data-chip="help">能做什么</button>
-          <button type="button" class="chip" data-chip="work">工作模式</button>
           <button type="button" class="chip" data-chip="memory">记忆本</button>
-          <button type="button" class="chip" data-chip="feedback">反馈给开发者</button>
         </div>
                 <form id="chat-form">
                     <input id="chat-input" type="text" placeholder="跟 Toto 说点什么…" aria-label="跟 Toto 说点什么" autocomplete="off">
@@ -153,10 +150,12 @@
       </div>
       <nav id="tool-rail" aria-label="动作与模式">
         <button type="button" class="tool-rail-btn" data-tool="actions" title="点播动作" aria-label="点播动作"><span class="tr-ico">🎭</span><span class="tr-label">动作</span></button>
+        <button type="button" class="tool-rail-btn" data-tool="work" title="工作模式" aria-label="工作模式" aria-pressed="false"><span class="tr-ico">💼</span><span class="tr-label">工作</span></button>
         <button type="button" class="tool-rail-btn" data-tool="wasd" title="遛狗" aria-label="遛狗"><span class="tr-ico">🚶</span><span class="tr-label">遛狗</span></button>
         <button type="button" class="tool-rail-btn" data-tool="quiet" title="看剧安静" aria-label="看剧安静"><span class="tr-ico">🎬</span><span class="tr-label">安静</span></button>
         <button type="button" class="tool-rail-btn" data-tool="password" title="输密码" aria-label="输密码"><span class="tr-ico">🙈</span><span class="tr-label">输密码</span></button>
         <button type="button" class="tool-rail-btn" data-tool="hide" title="隐藏" aria-label="隐藏"><span class="tr-ico">🫥</span><span class="tr-label">隐藏</span></button>
+        <button type="button" class="rail-feedback" id="btn-feedback-link" title="反馈给开发者" aria-label="反馈给开发者">反馈</button>
       </nav>
       </div>
       </div>

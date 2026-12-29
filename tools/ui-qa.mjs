@@ -166,7 +166,13 @@ const PROBE = String.raw`
   const qn = [...document.querySelectorAll('#quick [data-quick]')].filter(vis).map((b) => b.dataset.quick);
   add('互动与工具已摊平：能做什么在最前、无更多工具菜单', qn[0] === 'help' && qn.includes('work') && qn.includes('memory') && qn.includes('feedback') && !document.getElementById('btn-more-tools'), qn.join(' → '));
   const chipKinds = [...document.querySelectorAll('#tool-chips .chip')].map((c) => c.dataset.chip).join(',');
-  add('快捷栏放出来了：无 ⋯、含能做什么/工作模式/记忆本/反馈', chipKinds === 'image,diary,remind,help,work,memory,feedback' && !document.querySelector('#tool-chips .chip-more'), chipKinds);
+  add('快捷栏：图片/提醒/能做什么/记忆本（无 ⋯、无重复日记）', chipKinds === 'image,remind,help,memory' && !document.querySelector('#tool-chips .chip-more') && !document.querySelector('#tool-chips [data-chip="diary"]'), chipKinds);
+  const railWork = document.querySelector('#tool-rail [data-tool="work"]');
+  add('工作模式在右栏 · 反馈在右下角', !!railWork && !!document.getElementById('btn-feedback-link'), 'work=' + !!railWork + ' feedback=' + !!document.getElementById('btn-feedback-link') + ' rail=' + [...document.querySelectorAll('#tool-rail .tool-rail-btn')].map((b) => b.dataset.tool).join('/'));
+  // 9) 左上角状态字实时：idleSec≥600 时 1 秒内应显示「趴着等你回来」
+  const pEl = document.getElementById('persona-line');
+  const oldIdle = idleSec; const beforeMood = pEl ? pEl.textContent : '';
+  if (pEl) { idleSec = 700; let live = false; for (let i = 0; i < 14; i++) { await wait(100); if (pEl.textContent === '趴着等你回来') { live = true; break; } } idleSec = oldIdle; add('左上角状态字是实时的（idleSec 变 → 1s 内变）', live, '之前「' + beforeMood + '」→ 改 idleSec 后 → ' + (live ? '趴着等你回来' : '没变: ' + pEl.textContent)); await wait(300); }
   try { closeDrawer(true); } catch (e) {}
 
   ds.forEach((d, i) => { d.open = dopen[i]; });
