@@ -2381,30 +2381,33 @@ const ACTION_MENU_GROUPS = [
   ['互动', 15, 18],
   ['模式与系统', 18, 25]
 ];
-function showActionMenu() {
-  if (!featureOn('actionMenu')) return;
-  // 菜单放在桌宠上方，需要面板腾出空间；否则 220x260 的小窗里只能盖住 toto
-  if (!panelOpen) togglePanel(true);
-  actionMenuOpen = true; walkingUntil = 0; nestCircleToken++;
-  const menu = $('action-menu');
-  menu.innerHTML = '';
+let actionListBuilt = false;
+function ensureActionList() {
+  if (actionListBuilt) return;
+  actionListBuilt = true;
+  const box = document.createElement('div'); box.id = 'action-list'; box.hidden = true;
+  const grid = document.createElement('div'); grid.className = 'action-grid';
   ACTION_MENU_GROUPS.forEach(([group, from, to]) => {
-    const h = document.createElement('div');
-    h.className = 'menu-group-title';
-    h.textContent = group;
-    menu.appendChild(h);
+    const h = document.createElement('div'); h.className = 'tool-group-title'; h.textContent = group;
+    grid.appendChild(h);
     ACTION_MENU.slice(from, to).forEach(([label, fn]) => {
-      const b = document.createElement('button');
-      b.textContent = label; b.setAttribute('role', 'menuitem');
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
       b.addEventListener('click', () => {
-        hideActionMenu();
-        // 面板开着时点播：先收面板再演，否则转圈被 panelOpen 中止、比心被面板挡住像点不了
+        closeDrawer();
         if (panelOpen) { togglePanel(false); setTimeout(fn, 380); } else fn();
       });
-      menu.appendChild(b);
+      grid.appendChild(b);
     });
   });
-  menu.hidden = false;
+  box.appendChild(grid);
+  document.getElementById('panel-scroll').appendChild(box);
+}
+function showActionMenu() {
+  if (!featureOn('actionMenu')) return;
+  if (!panelOpen) togglePanel(true);
+  walkingUntil = 0; nestCircleToken++;
+  ensureActionList();
+  openDrawer('actions', 'action-list', '🎭 点播动作');
 }
 function hideActionMenu() { actionMenuOpen = false; const m = $('action-menu'); if (m) m.hidden = true; }
 petEl.addEventListener('contextmenu', (e) => { e.preventDefault(); showActionMenu(); });

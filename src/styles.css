@@ -707,7 +707,7 @@ input.switch:checked::after{transform:translateX(24px)}
 #panel{--p-canvas:#faf9f5;--p-soft:#f5f0e8;--p-card:#efe9de;--p-ink:#141413;--p-body:#3d3d3a;--p-muted:#6c6a64;--p-quiet:#6f6b64;--p-line:#e6dfd8;--p-primary:#ad5a40;--p-primary-deep:#a9583e;
   --toto-text:#141413;--toto-text-2:#3d3d3a;--toto-text-muted:#6c6a64;--toto-border:#e6dfd8;--toto-primary:#ad5a40;--toto-primary-hover:#d4886d;--toto-primary-active:#a9583e;--toto-primary-soft:#f7ebe4;--toto-primary-border:#e9c9ba;--toto-panel-bg:#faf9f5;--toto-page-bg:#f5f0e8;
   --glass-ink:#141413;--glass-muted:#6c6a64;--glass-cream:#fff6e8;
-  background:rgba(250,249,245,.92);border:1px solid rgba(255,255,255,.55);border-radius:16px;box-shadow:0 16px 40px rgba(60,40,30,.18),0 2px 8px rgba(60,40,30,.08),inset 0 1px 0 rgba(255,255,255,.6);backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filter:blur(28px) saturate(1.7);color:#141413}
+  background:linear-gradient(180deg,rgba(255,254,250,.90),rgba(250,249,245,.94));border:1px solid rgba(255,255,255,.65);border-radius:24px;box-shadow:0 24px 60px rgba(60,40,30,.26),0 2px 10px rgba(60,40,30,.12),inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.25);backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8);color:#141413}
 
 /* 头部：头像 + 名字 + 人设 */
 #panel-head{padding:12px 12px 10px 16px;min-height:60px;border-bottom:1px solid #e6dfd8;background:transparent}
@@ -841,7 +841,7 @@ body.work-wide #action-menu{right:auto;left:50%;transform:translateX(-50%)}
     --toto-text:#f2efe9;--toto-text-2:#d6d2c9;--toto-text-muted:#a09a8f;--toto-border:#3a3733;--toto-primary:#d99372;--toto-primary-hover:#e6a587;--toto-primary-active:#c97c5c;--toto-primary-soft:#3a2c25;--toto-primary-border:#5a4238;--toto-panel-bg:#1b1a18;--toto-page-bg:#161514;
     --glass-ink:#f2efe9;--glass-muted:#a09a8f;--glass-cream:#2f2c28;
     --ink:#f2efe9;--ink-2:#c9c4ba;--ink-3:#a09a8f;--line:#3a3733;--cream:transparent;--mint-soft:#2a3a25;--mint-pale:#22301e;--surface:#26241f;
-    background:rgba(27,26,24,.92);border-color:rgba(255,255,255,.14);color:#f2efe9}
+    background:linear-gradient(180deg,rgba(52,50,46,.94),rgba(27,26,24,.95));border-color:rgba(255,255,255,.20);box-shadow:0 24px 60px rgba(0,0,0,.5),0 2px 10px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.08);backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8);color:#f2efe9}
   #panel-head{border-bottom-color:#3a3733}
   #panel-head .title{color:#f2efe9}
   .persona{color:#a09a8f}
@@ -898,4 +898,13 @@ body.work-wide #action-menu{right:auto;left:50%;transform:translateX(-50%)}
   #panel .msg.me,#panel .msg-avatar{background:#2f2c28}
   #drawer{background:#1b1a18}
   #action-menu{background:#1b1a18}
+}
+
+/* Liquid Glass 动作抽屉：直接摆动作（不再弹浮框） */
+#action-list .action-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#action-list .action-grid .tool-group-title{grid-column:1/-1}
+#action-list .action-grid button{min-height:40px;padding:8px 6px;border:1px solid var(--toto-border,#e6dfd8);border-radius:12px;background:rgba(255,255,255,.62);color:#141413;font-size:12.5px;cursor:pointer}
+#action-list .action-grid button:hover{background:var(--toto-primary-soft,#f7ebe4)}
+@media (prefers-color-scheme: dark){
+  #action-list .action-grid button{background:rgba(255,255,255,.06);border-color:#3a3733;color:#e8e5de}
 }
