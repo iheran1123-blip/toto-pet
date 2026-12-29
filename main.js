@@ -231,9 +231,10 @@ let tray = null;
 function setupTray() {
   try {
     if (tray) return;
-    let icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'toto-wave.png'));
+    // 托盘 / 菜单栏图标：蓝色卫衣柯基（macOS 用 tray.png 18pt + tray@2x.png 36px 高清；Windows 用多尺寸 tray-win.ico）
+    const trayFile = process.platform === 'win32' ? 'tray-win.ico' : 'tray.png';
+    const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', trayFile));
     if (icon.isEmpty()) return;
-    icon = icon.resize({ width: 16, height: 16 });
     tray = new Tray(icon);
     tray.setToolTip('toto 桌宠');
     tray.setContextMenu(Menu.buildFromTemplate([
