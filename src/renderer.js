@@ -880,7 +880,7 @@ async function fillSettingsForm() {
   if (typeof fillEarningsForm === 'function') fillEarningsForm();
   if (window.petBridge && window.petBridge.dataPath) {
     try { const d = await window.petBridge.dataPath();
-      const el = $('data-path'); if (el && d) el.textContent = '📁 我的小窝（记忆/聊天记录存这里）：' + d.path + (d.besideApp ? '（就在程序旁边，程序放哪个盘数据跟哪个盘）' : '（程序旁边写不进去，先存系统目录）');
+      const el = $('data-path'); if (el && d) el.textContent = '我的小窝（记忆/聊天记录存这里）：' + d.path + (d.besideApp ? '（就在程序旁边，程序放哪个盘数据跟哪个盘）' : '（程序旁边写不进去，先存系统目录）');
     } catch {}
   }
 }
@@ -3198,7 +3198,7 @@ async function refreshAccessStatus() {
   try {
     const r = window.petBridge && window.petBridge.accessStatus ? await window.petBridge.accessStatus() : null;
     if (!r) { el.textContent = ''; return; }
-    el.textContent = r.trusted ? '✅ 已授权，能感应键盘鼠标' : '❌ 还没授权（点左边按钮去开）';
+    el.textContent = r.trusted ? '已授权，能感应键盘鼠标' : '还没授权（点左边按钮去开）';
   } catch { el.textContent = ''; }
 }
 (function () {

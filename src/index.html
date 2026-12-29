@@ -43,7 +43,7 @@
       <div id="panel-main">
       <div id="panel-scroll">
       <div id="settings" hidden>
-        <div class="row perm-row" id="hook-perm-row" hidden><button id="btn-hook-perm">⌨️ 让 toto 感应键盘鼠标</button><span class="hint">开了以后，你打字时它会陪你，鼠标靠近时它会招手</span><span id="hook-perm-status" class="hint"></span><button id="btn-hook-recheck" type="button">重新检测</button></div>
+        <div class="row perm-row" id="hook-perm-row" hidden><button id="btn-hook-perm">让 toto 感应键盘鼠标</button><span class="hint">开了以后，你打字时它会陪你，鼠标靠近时它会招手</span><span id="hook-perm-status" class="hint"></span><button id="btn-hook-recheck" type="button">重新检测</button></div>
         <details class="fold"><summary>账号与连接</summary>
         <label>服务商<small class="ctl-desc">选择聊天用的 AI 服务；自定义填 OpenAI 兼容接口</small>
           <select id="cfg-provider">
@@ -84,7 +84,7 @@
         <details class="fold"><summary>偏好</summary>
         <details class="fold"><summary>工作模式 · 赚钱</summary>
         <fieldset id="earnings-settings">
-          <legend>💰 工作模式里显示赚了多少钱（只存本机，不上传）</legend>
+          <legend>工作模式里显示赚了多少钱（只存本机，不上传）</legend>
           <label>你大概挣多少<small class="ctl-desc">选「按月」就填每月收入，选「按天」就填每天收入；我用它算出每秒赚多少</small>
             <select id="earn-period">
               <option value="month">按月算</option>
@@ -101,12 +101,12 @@
         </details></details><div class="row"><button id="btn-save-settings" class="primary">保存设置</button><button id="btn-delete-key">删除已保存的 Key</button></div>
         <div id="settings-error" class="hint" role="alert"></div>
         <div class="row">
-          <button id="btn-check-update">🔄 检查更新</button>
+          <button id="btn-check-update">检查更新</button>
           <span id="app-version" class="hint"></span>
         </div>
-        <p class="hint" id="data-path">📁 我的小窝（记忆/聊天记录存这里）：读取中…</p>
-        <div class="row quit-row"><button id="btn-quit" class="danger-ghost">🚪 退出桌宠</button><span class="hint">退出后 toto 就先回家啦，下次打开程序我再来陪你</span></div>
-        <div class="row quit-row"><button id="btn-uninstall" class="danger-ghost">🧹 一键卸载 toto</button><span class="hint">不想要我了就点这里：取消开机自启、清掉记忆/Key/设置、删掉程序本体，一次走干净</span></div>
+        <p class="hint" id="data-path">我的小窝（记忆/聊天记录存这里）：读取中…</p>
+        <div class="row quit-row"><button id="btn-quit" class="danger-ghost">退出桌宠</button><span class="hint">退出后 toto 就先回家啦，下次打开程序我再来陪你</span></div>
+        <div class="row quit-row"><button id="btn-uninstall" class="danger-ghost">一键卸载 toto</button><span class="hint">不想要我了就点这里：取消开机自启、清掉记忆/Key/设置、删掉程序本体，一次走干净</span></div>
         <p class="hint">还没有 Key？去 platform.deepseek.com 注册，在「API Keys」里给我创建一个吧。Key 会加密藏在本机，不上传，放心 🐾</p>
       </div>
       <div id="messages" aria-live="polite"></div>
