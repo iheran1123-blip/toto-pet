@@ -1212,3 +1212,10 @@ input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1
   #panel button.link,#panel .perm-path .link{color:#D8B43C}
   #panel button.link:hover,#panel .perm-path .link:hover{color:#E8C75A}
 }
+
+/* ===== v1.0.37 按钮备注改成跟着鼠标的小浮层；左上角状态字只显示 toto 心情 ===== */
+#hint-tip{position:fixed;z-index:9999;left:0;top:0;pointer-events:none;padding:5px 9px;border-radius:9px;background:#16171B;color:#F6F1E7;border:1px solid rgba(255,255,255,.10);box-shadow:0 6px 18px rgba(0,0,0,.22);font-size:12px;line-height:1.35;font-weight:500;white-space:nowrap}
+#hint-tip[hidden]{display:none}
+@media (prefers-color-scheme: dark){
+  #hint-tip{background:#F6F1E7;color:#16171B;border-color:rgba(22,23,27,.12);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+}

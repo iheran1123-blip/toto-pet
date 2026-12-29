@@ -262,7 +262,7 @@ function applyFeatureVisibility() {
   if (!featureOn('actionMenu') && typeof hideActionMenu === 'function') hideActionMenu();
   if (!featureOn('wasd') && typeof exitWasd === 'function') exitWasd(true);
   document.body.classList.toggle('quiet-watch', featureOn('quietWatch'));
-  const qbtn = document.querySelector('#tool-rail [data-tool="quiet"]'); if (qbtn) { const qon = featureOn('quietWatch'); const t = qon ? '退出安静' : '安静'; qbtn.title = t; qbtn.setAttribute('aria-label', t); qbtn.setAttribute('aria-pressed', String(qon)); qbtn.dataset.hint = qon ? '再点一下退出安静' : '看剧时趴下不吵'; }
+  const qbtn = document.querySelector('#tool-rail [data-tool="quiet"]'); if (qbtn) { const qon = featureOn('quietWatch'); const t = qon ? '退出安静' : '安静'; qbtn.setAttribute('aria-label', t); qbtn.setAttribute('aria-pressed', String(qon)); qbtn.dataset.hint = qon ? '再点一下退出安静' : '看剧时趴下不吵'; }
   if (!featureOn('officeSync')) { const os = document.getElementById('office-sync'); if (os) os.hidden = true; }
   if (!featureOn('passwordCover') && typeof setPasswordCover === 'function') setPasswordCover(false, true);
   if (!featureOn('edgePeek')) { petEl.classList.remove('edge-peek-left', 'edge-peek-right'); }
@@ -2200,7 +2200,7 @@ function updateWorkButton() {
   const tag = document.getElementById('work-tag');
   if (tag) tag.hidden = !on;
   const rb = document.querySelector('#tool-rail [data-tool="work"]');
-  if (rb) { rb.setAttribute('aria-pressed', String(on)); rb.title = on ? '退出工作模式' : '工作模式'; }
+  if (rb) { rb.setAttribute('aria-pressed', String(on)); rb.setAttribute('aria-label', on ? '退出工作模式' : '工作模式'); rb.dataset.hint = on ? '退出工作模式' : '专注陪伴 · 减少打扰'; }
 }
 function enterWorkScene() {
   updateWorkButton();
@@ -3101,7 +3101,6 @@ function bumpAffinity(n) {
   life.affinity = Math.min(100, Math.max(0, life.affinity + n));
   saveLife(); renderLifeStatus();
 }
-let hoverHint = ''; // 悬停按钮时，顶上那一栏（#persona-line）临时显示短简介
 function lifeMood() {
   if (idleSec >= 600) return '趴着等你回来';
   if (life.energy < 30) return '有点困了';
@@ -3109,7 +3108,7 @@ function lifeMood() {
   if (life.energy >= 75) return '精神满满';
   return '安稳陪着你';
 }
-function renderLifeStatus() { const el = $('persona-line'); if (el) el.textContent = hoverHint || lifeMood(); }
+function renderLifeStatus() { const el = $('persona-line'); if (el) el.textContent = lifeMood(); } // 这一栏只显示 toto 当下的心情/精神
 
 /* —— 请求预算：所有生活感请求共用 —— */
 let lifeCalls = []; // 最近一小时的请求时间
@@ -3231,7 +3230,7 @@ function takeActionTag(text) {
   const MODE_NAME = { light: '白天', system: '跟随系统', dark: '黑夜' };
   const mark = () => { segs.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeVal === mode))); if (tsw) tsw.dataset.mode = mode; if (tstate) tstate.textContent = MODE_NAME[mode]; };
   mark();
-  const paint = () => { const dark = matchMedia('(prefers-color-scheme: dark)').matches; btn.title = (mode === 'system' ? '跟随系统 · ' : '') + (dark ? '切到白天模式' : '切到黑夜模式'); btn.setAttribute('aria-label', btn.title); if (window.__totoIcon) btn.innerHTML = window.__totoIcon(dark ? 'sun' : 'moon', 16); };
+  const paint = () => { const dark = matchMedia('(prefers-color-scheme: dark)').matches; const label = (mode === 'system' ? '跟随系统 · ' : '') + (dark ? '切到白天模式' : '切到黑夜模式'); btn.setAttribute('aria-label', label); if (window.__totoIcon) btn.innerHTML = window.__totoIcon(dark ? 'sun' : 'moon', 16); };
   const apply = (v) => { mode = norm(v); localStorage.setItem(KEY, mode); if (window.petBridge && window.petBridge.setTheme) window.petBridge.setTheme(mode); mark(); setTimeout(paint, 120); };
   if (btn) {
     paint();
@@ -3296,16 +3295,33 @@ async function refreshAccessStatus() {
 })();
 
 
-/* ===== 主界面按钮悬停：顶上那一栏（#persona-line）显示 2–4 字短简介（用户 2026-12-30）===== */
-(function hoverHints() {
+/* ===== 主界面按钮备注：跟着鼠标走的小浮层（用户 2026-12-30：状态字只显示心情，按钮备注放鼠标下面）===== */
+(function hintTips() {
   const panel = document.getElementById('panel');
   if (!panel) return;
+  const tip = document.createElement('div');
+  tip.id = 'hint-tip'; tip.className = 'hint-tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
+  document.body.appendChild(tip);
   let cur = null;
   const pick = (t) => (t && t.closest) ? t.closest('button[data-hint]') : null;
-  const show = (b) => { if (!b || cur === b) return; cur = b; hoverHint = b.dataset.hint; renderLifeStatus(); };
-  const clear = (b) => { if (!cur || (b && b !== cur)) return; cur = null; hoverHint = ''; renderLifeStatus(); };
-  panel.addEventListener('pointerover', (e) => { const b = pick(e.target); if (b) show(b); });
-  panel.addEventListener('pointerout', (e) => { const b = pick(e.target); if (b && b === cur) { if (!(e.relatedTarget && b.contains(e.relatedTarget))) clear(b); } });
-  panel.addEventListener('focusin', (e) => { const b = pick(e.target); if (b) show(b); });
+  const place = (x, y) => {
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let left = x + 12, top = y + 16; // 默认在鼠标右下方
+    if (left + w > innerWidth - 6) left = x - w - 8;
+    if (top + h > innerHeight - 6) top = y - h - 10;
+    tip.style.left = Math.max(6, Math.round(left)) + 'px';
+    tip.style.top = Math.max(6, Math.round(top)) + 'px';
+  };
+  const show = (b, x, y) => {
+    if (!b || !b.dataset.hint) return;
+    cur = b; tip.textContent = b.dataset.hint; tip.hidden = false; place(x, y);
+  };
+  const clear = (b) => { if (!cur || (b && b !== cur)) return; cur = null; tip.hidden = true; };
+  panel.addEventListener('pointerover', (e) => { const b = pick(e.target); if (b) show(b, e.clientX, e.clientY); });
+  panel.addEventListener('pointermove', (e) => { if (!cur) return; if (!cur.contains(e.target)) { clear(); return; } place(e.clientX, e.clientY); });
+  panel.addEventListener('pointerout', (e) => { const b = pick(e.target); if (b && b === cur && !(e.relatedTarget && b.contains(e.relatedTarget))) clear(b); });
+  panel.addEventListener('pointerdown', () => clear());
+  panel.addEventListener('focusin', (e) => { const b = pick(e.target); if (b) { const r = b.getBoundingClientRect(); show(b, r.left + 6, r.bottom - 14); } });
   panel.addEventListener('focusout', (e) => { const b = pick(e.target); if (b === cur) clear(b); });
+  window.addEventListener('blur', () => clear());
 })();

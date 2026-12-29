@@ -190,24 +190,34 @@ const PROBE = String.raw`
   const sendHas = !!document.getElementById('btn-send').dataset.hint;
   add('主界面按钮都有 data-hint（发送除外）', hinted === hbtns.length && !sendHas, hinted + '/' + hbtns.length + ' · send=' + sendHas);
   const hb = document.getElementById('btn-settings'); const pl = document.getElementById('persona-line');
-  const beforeHint = pl.textContent;
-  hb.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
-  const hintShown = pl.textContent; // 同步读：dispatchEvent 的监听是同步跑的（真鼠标悬停事件不会插进来）
+  const moodBeforeHover = pl.textContent;
+  const tipEl = document.getElementById('hint-tip');
+  hb.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, clientX: 200, clientY: 120 }));
+  const tipText = tipEl ? tipEl.textContent : '';
+  const tipRect = tipEl ? tipEl.getBoundingClientRect() : null;
+  const tipVisible = !!tipEl && !tipEl.hidden && !!tipRect && tipRect.width > 0 && tipRect.height > 0;
+  const tipNear = !!tipRect && tipRect.left >= 196 && tipRect.top >= 116 && tipRect.top <= 180;
+  const moodUnchanged = pl.textContent === moodBeforeHover;
+  const tipCS = tipEl ? getComputedStyle(tipEl) : null;
+  const tipCr = tipCS && tipEl ? ratio(parse(tipCS.color), bgOf(tipEl)) : 0;
+  add('悬停按钮 → 鼠标旁浮层显示备注（左上角状态字不被占用）', tipVisible && tipText === '设置' && tipNear && moodUnchanged && tipCr >= 4.5, '浮层「' + tipText + '」@' + (tipRect ? Math.round(tipRect.left) + ',' + Math.round(tipRect.top) : '-') + ' · 状态字「' + pl.textContent + '」· 对比 ' + tipCr);
   hb.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
-  const afterHint = pl.textContent;
-  add('悬停按钮 → 顶上那一栏显示短简介并还原', hintShown === '设置' && afterHint === lifeMood(), 'before「' + beforeHint + '」→ hover「' + hintShown + '」→ after「' + afterHint + '」');
-  // 每条简介都要一行放得下（顶上那一栏 ~138px，放不下会折两行把标题栏撑高）
+  const tipHiddenAfter = tipEl ? (tipEl.hidden || getComputedStyle(tipEl).display === 'none') : false;
+  add('移开按钮 → 浮层收起，状态字一直显示心情', tipHiddenAfter && pl.textContent === lifeMood(), 'hidden=' + tipHiddenAfter + ' · 状态字「' + pl.textContent + '」');
+  // 每条备注浮层贴右下角（视口边缘）也要自动翻转、不掉出屏幕
   const hintFit = [];
   for (const b of hbtns) {
-    b.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
-    hintFit.push({ hint: b.dataset.hint, w: pl.scrollWidth, h: Math.round(pl.getBoundingClientRect().height) });
+    b.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, clientX: innerWidth - 4, clientY: innerHeight - 4 }));
+    const r = tipEl.getBoundingClientRect();
+    hintFit.push({ hint: b.dataset.hint, w: Math.round(r.width), h: Math.round(r.height), inView: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight });
     b.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
   }
-  const badHints = hintFit.filter((x) => x.h > 22);
-  add('每条悬停简介一行放得下（不撑高标题栏）', badHints.length === 0, hintFit.length + ' 条 · 最宽 ' + Math.max(...hintFit.map((x) => x.w)) + 'px · 最高 ' + Math.max(...hintFit.map((x) => x.h)) + 'px');
+  const badHints = hintFit.filter((x) => !x.inView || x.h > 30);
+  add('备注浮层都在视口内（靠边自动翻转）', badHints.length === 0, hintFit.length + ' 条 · 最宽 ' + Math.max(...hintFit.map((x) => x.w)) + 'px · 在视口内=' + (badHints.length === 0));
+  add('主界面按钮不用原生 title（避免和浮层双 tooltip）', hbtns.every((b) => !b.hasAttribute('title')), hbtns.filter((b) => b.hasAttribute('title')).map((b) => b.id || b.dataset.tool || b.dataset.chip).join(',') || '0 个 title');
   const hrb = document.querySelector('#tool-rail [data-tool="hide"]');
   const hideHint = hrb ? (hrb.dataset.hint || '') : '';
-  add('隐藏的悬停简介教人怎么叫回（⌘⌥Q）', /⌘/.test(hideHint) && /(叫回|找回|回来)/.test(hideHint) && /⌘⌥Q/.test(hrb ? (hrb.title || '') : ''), hideHint + ' · title=' + (hrb ? hrb.title : ''));
+  add('隐藏的备注教人怎么叫回（⌘⌥Q）', /⌘/.test(hideHint) && /(叫回|找回|回来)/.test(hideHint) && /⌘⌥Q/.test(hideHint) && (hrb.getAttribute('aria-label') || '') === '隐藏', hideHint + ' · aria-label=' + (hrb ? hrb.getAttribute('aria-label') : ''));
   add('能做什么清单已删掉 打开应用/网址 与 搜索 两条', typeof HELP_TEXT === 'string' && !/打开微信|bilibili\.com|用浏览器搜索|打开应用或网址/.test(HELP_TEXT), typeof HELP_TEXT === 'string' ? '仍含=' + /打开微信|bilibili\.com|用浏览器搜索|打开应用或网址/.test(HELP_TEXT) + ' · 行数=' + HELP_TEXT.split('\n').length : 'no HELP_TEXT');
   const chipKinds = [...document.querySelectorAll('#tool-chips .chip')].map((c) => c.dataset.chip).join(',');
   const chipSvgs = [...document.querySelectorAll('#tool-chips .chip')].every((c) => c.querySelector('svg.ico'));
@@ -217,7 +227,7 @@ const PROBE = String.raw`
   const qrb = document.querySelector('#tool-rail [data-tool="quiet"]');
   const qLabel = qrb ? qrb.querySelector('.tr-label').textContent.trim() : '';
   const qHint = qrb ? (qrb.dataset.hint || '') : '';
-  add('安静：按钮只叫「安静」，解释放悬停简介（设置里无重复开关）', !qsw && !!qrb && qLabel === '安静' && (qrb.title || '').includes('安静') && qHint.length >= 5, qrb ? 'label=' + qLabel + ' / title=' + qrb.title + ' / hint=' + qHint + ' / pressed=' + qrb.getAttribute('aria-pressed') : 'no quiet btn');
+  add('安静：按钮只叫「安静」，解释放备注浮层（设置里无重复开关）', !qsw && !!qrb && qLabel === '安静' && (qrb.getAttribute('aria-label') || '').includes('安静') && qHint.length >= 5, qrb ? 'label=' + qLabel + ' / aria=' + qrb.getAttribute('aria-label') + ' / hint=' + qHint + ' / pressed=' + qrb.getAttribute('aria-pressed') : 'no quiet btn');
   // 9) 左上角状态字实时：idleSec≥600 时 1 秒内应显示「趴着等你回来」
   const pEl = document.getElementById('persona-line');
   const oldIdle = idleSec; const beforeMood = pEl ? pEl.textContent : '';
