@@ -1,5 +1,5 @@
-// toto桌宠 v1.16.0
-const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor, clipboard, Notification, dialog, safeStorage, session, systemPreferences, globalShortcut } = require('electron');
+// toto桌宠 v1.0.10
+const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor, clipboard, Notification, dialog, safeStorage, session, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execFile, spawn } = require('child_process');
@@ -145,9 +145,7 @@ process.on('uncaughtException', (err) => console.error('[toto] uncaughtException
 if (gotSingleInstanceLock) app.whenReady().then(() => {
   // Windows 通知需要 AppUserModelID，否则通知可能不显示/显示为 Electron
   if (process.platform === 'win32') app.setAppUserModelId('com.heran.toto-pet');
-  // 麦克风权限（v1.10.0 语音对话）：只放行本应用页面（file://）的 media 请求，
-  // 其他权限一律拒绝；macOS 还会再弹系统授权框（需 NSMicrophoneUsageDescription，
-  // 见 package.json extendInfo），Windows 由系统隐私设置控制。
+  // 权限最小化：只放行 file:// 页面的 media 请求（语音已移除，此处已无调用），其余一律拒绝
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
     const url = (details && details.requestingUrl) || webContents.getURL();
     callback(permission === 'media' && url.startsWith('file://'));
@@ -304,10 +302,9 @@ ipcMain.handle('tool:open-external', async (_e, url) => {
 
 // 键鼠感应引导（v1.0.9）：给没有代码经验的用户——一键跳到系统设置的「输入监控」页，开好后一键重启生效
 ipcMain.handle('tool:open-permission', async (_e, pane) => {
-  // pane: 'input' 输入监控（仅 Mac）/ 'access' 辅助功能（仅 Mac）/ 'mic' 麦克风（Mac 和 Windows 各跳各的设置页）
+  // pane: 'input' 输入监控（仅 Mac）/ 'access' 辅助功能（仅 Mac）
   let url;
-  if (pane === 'mic') url = process.platform === 'win32' ? 'ms-settings:privacy-microphone' : 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone';
-  else if (pane === 'access') url = 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility';
+  if (pane === 'access') url = 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility';
   else url = 'x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent';
   try { await shell.openExternal(url); return { ok: true }; }
   catch (err) { return { ok: false, error: err.message }; }
@@ -815,69 +812,6 @@ ipcMain.handle('tool:ai-chat', async (_e, args) => {
     return { ok: true, reply: (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '' };
   } catch (err) {
     return { ok: false, error: err.name === 'AbortError' ? '等了 60 秒大脑没回话，看看网络再试试' : err.message };
-  } finally { clearTimeout(timer); }
-});
-
-/* ============ 语音对话（v1.10.0）：麦克风权限 + Whisper 转写代理 ============
-   渲染进程优先用 Web Speech API；不可用时录音（MediaRecorder），
-   把音频 base64 发到这里，由主进程带已存的 API Key 调
-   OpenAI 兼容 /audio/transcriptions（Whisper）。Key 不进渲染进程，
-   音频不落盘、不记录。接口只允许 https（本机 localhost 除外）。 */
-ipcMain.handle('tool:request-mic', async () => {
-  if (process.platform !== 'darwin') return { ok: true, status: 'granted-or-system' };
-  try {
-    const status = systemPreferences.getMediaAccessStatus('microphone');
-    if (status === 'granted') return { ok: true, status };
-    if (status === 'denied' || status === 'restricted') return { ok: false, status };
-    const granted = await systemPreferences.askForMediaAccess('microphone');
-    return { ok: granted, status: granted ? 'granted' : 'denied' };
-  } catch (err) { return { ok: false, status: 'error', error: err.message }; }
-});
-
-ipcMain.handle('tool:stt-transcribe', async (_e, args) => {
-  const { sttUrl, sttModel, audioBase64, mime } = args || {};
-  const apiKey = loadApiKey();
-  if (!apiKey) return { ok: false, error: 'no-key' };
-  let url;
-  try {
-    const u = new URL(String(sttUrl || ''));
-    const isLocal = ['localhost', '127.0.0.1', '::1'].includes(u.hostname);
-    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && isLocal)) {
-      return { ok: false, error: '语音接口要用 https 哦，不然录音和 Key 会被偷看（本机 localhost 除外）' };
-    }
-    url = u.href;
-  } catch { return { ok: false, error: '语音接口地址我闻着不对' }; }
-  const b64 = String(audioBase64 || '');
-  if (!b64 || b64.length > 20 * 1024 * 1024) return { ok: false, error: '这段录音太长啦，我耳朵装不下，短一点说好吗？' };
-  let buf;
-  try { buf = Buffer.from(b64, 'base64'); } catch { return { ok: false, error: '录音我没听清，再说一次好吗？' }; }
-  if (!buf.length) return { ok: false, error: '什么都没录到，再按住说一次好吗？' };
-  const safeMime = /^audio\/[a-z0-9.+-]+$/i.test(String(mime || '')) ? String(mime).split(';')[0] : 'audio/webm';
-  const ext = safeMime.includes('mp4') ? 'm4a' : safeMime.includes('ogg') ? 'ogg' : safeMime.includes('wav') ? 'wav' : 'webm';
-  const form = new FormData();
-  form.append('file', new Blob([buf], { type: safeMime }), 'toto-voice.' + ext);
-  form.append('model', String(sttModel || 'whisper-1').slice(0, 100));
-  form.append('language', 'zh');
-  form.append('response_format', 'json');
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 60000);
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + apiKey },
-      body: form,
-      signal: ctrl.signal
-    });
-    if (!res.ok) {
-      const detail = await res.text().catch(() => '');
-      return { ok: false, error: '耳朵那边回了个 ' + res.status + (detail ? '：' + detail.slice(0, 200) : '') };
-    }
-    const data = await res.json().catch(() => null);
-    const text = data && typeof data.text === 'string' ? data.text.trim() : '';
-    if (!text) return { ok: false, error: '我竖起耳朵也没听清，再说一次好吗？' };
-    return { ok: true, text };
-  } catch (err) {
-    return { ok: false, error: err.name === 'AbortError' ? '等了 60 秒耳朵没回话，看看网络再试试' : err.message };
   } finally { clearTimeout(timer); }
 });
 

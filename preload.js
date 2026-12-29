@@ -1,4 +1,4 @@
-// toto桌宠 v1.16.0
+// toto桌宠 v1.0.10
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('petBridge', {
@@ -32,8 +32,6 @@ contextBridge.exposeInMainWorld('petBridge', {
   setApiKey: (key) => ipcRenderer.invoke('tool:set-api-key', key),
   hasApiKey: () => ipcRenderer.invoke('tool:has-api-key'),
   aiChat: (args) => ipcRenderer.invoke('tool:ai-chat', args),
-  requestMic: () => ipcRenderer.invoke('tool:request-mic'),
-  sttTranscribe: (args) => ipcRenderer.invoke('tool:stt-transcribe', args),
   // 长期记忆本（主进程存数据目录 memory.json，优先程序旁 data/，只在本机）
   memoryList: () => ipcRenderer.invoke('memory:list'),
   memoryAdd: (texts, source) => ipcRenderer.invoke('memory:add', texts, source),
