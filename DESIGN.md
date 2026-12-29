@@ -101,3 +101,10 @@
 3. 改完跑 `npm run check`。
 
 快速参考：主色 `#cc785c` / 文字 `#141413` / 底 `#faf9f5` / 线 `#e6dfd8` / 次要 `#6c6a64` / 危险 `#b45545`。
+
+## 10. 毛玻璃 & 明暗主题（v1.0.17）
+
+- 面板 = **半透明 + 毛玻璃**：`background: rgba(250,249,245,.66)` + `backdrop-filter: blur(28px) saturate(1.7)`；面板打开时主进程 macOS 用 `win.setVibrancy('under-window')`（Windows 试 `setBackgroundMaterial('acrylic')`）做真实桌面模糊，关掉回透明小窗。
+- 内部表面（消息区 / 输入区 / 右侧竖栏）透明，侧栏半透明，别再把 `#faf9f5` 写死。
+- **黑夜模式**：`@media (prefers-color-scheme: dark)` 跟随系统；暗色 token：底 `#1b1a18`、文字 `#f2efe9`、次级 `#d6d2c9`、线 `#3a3733`、主色 `#d99372`。
+- 新组件必须同时在 `@media (prefers-color-scheme: dark)` 里给暗色样式（否则暗色下会白块）。
