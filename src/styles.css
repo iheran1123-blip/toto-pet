@@ -1155,3 +1155,16 @@ input.switch:checked::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1
 #settings .theme-hitz{position:absolute;top:0;left:0;width:44px;height:24px;display:flex;z-index:1}
 #settings .theme-hitz button{flex:1;min-width:0;padding:0;margin:0;border:0;background:transparent;opacity:0;cursor:pointer}
 #settings .theme-state{font-size:10px;line-height:1.2;color:var(--toto-text-muted);white-space:nowrap}
+
+/* ===== v1.0.35 设置 · 账号与连接：Key 状态 + 测试连接 ===== */
+#settings .conn-test-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--toto-border)}
+#settings .conn-test-state{flex:1;min-width:0;font-size:12px;line-height:1.45;font-weight:400;color:var(--toto-text-muted);overflow-wrap:anywhere}
+#settings .conn-test-state.ok{color:var(--toto-text)}
+#settings .conn-test-state.bad{color:#8A5A1E}
+#settings .conn-test-btn{flex:none;height:30px;padding:0 12px;border:1px solid var(--toto-border);border-radius:999px;background:#fff;color:var(--toto-text);font-size:12px;font-weight:600;cursor:pointer;transform:none}
+#settings .conn-test-btn:hover{background:var(--toto-primary-soft);border-color:var(--toto-primary-border);transform:none}
+#settings .conn-test-btn:disabled{opacity:.6;cursor:default}
+@media (prefers-color-scheme: dark){
+  #settings .conn-test-btn{background:#23262C;border-color:#2B2E35;color:#E6E9EE}
+  #settings .conn-test-state.bad{color:#E0B27A}
+}

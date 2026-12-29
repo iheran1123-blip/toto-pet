@@ -36,6 +36,11 @@ const PROBE = String.raw`
   const dopen = ds.map((d) => d.open);
   ds.forEach((d) => { d.open = true; });
   await wait(120);
+  // 账号与连接：Key 状态 + 测试连接按钮（QA 不真点，免得每次跑都发一次请求）
+  const ctState = document.getElementById('conn-test-state');
+  const ctBtn = document.getElementById('btn-test-conn');
+  const ctr = ctBtn ? ctBtn.getBoundingClientRect() : null;
+  add('账号与连接有 Key 状态 + 测试连接按钮', !!ctState && !!ctBtn && /Key/.test(ctState.textContent || '') && (ctBtn.textContent || '').trim() === '测试连接' && !!ctr && ctr.width > 0 && ctr.height >= 24, ctState ? ctState.textContent + ' · btn ' + (ctr ? Math.round(ctr.width) + '×' + Math.round(ctr.height) : 'hidden') : 'no row');
 
   const rows = [...document.querySelectorAll('#settings .switch-row')].filter(vis);
   let worst = 0; const badRows = [];

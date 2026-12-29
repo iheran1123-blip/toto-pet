@@ -901,7 +901,38 @@ async function updateConnStatus() {
     $('conn-status-text').textContent = '● ' + name + ' · ' + s.model;
     $('btn-conn-settings').hidden = true;
   }
+  setConnTestState(has ? '● 已保存 Key · ' + name + ' · ' + s.model : '⚠️ 还没有填 API Key', has ? 'ok' : 'bad');
 }
+/* 设置 → 账号与连接：Key 状态 + 「测试连接」真发一条最小请求（只花几个 token） */
+function setConnTestState(text, cls) {
+  const el = $('conn-test-state'); if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('ok', cls === 'ok');
+  el.classList.toggle('bad', cls === 'bad');
+}
+$('btn-test-conn').addEventListener('click', async () => {
+  const btn = $('btn-test-conn');
+  const s0 = currentSettings();
+  const baseUrl = ($('cfg-baseurl').value || '').trim() || s0.baseUrl;
+  const model = ($('cfg-model').value || '').trim() || s0.model;
+  let hasKey = false;
+  try { hasKey = window.petBridge && window.petBridge.hasApiKey ? await window.petBridge.hasApiKey() : false; } catch { hasKey = false; }
+  if (!hasKey) { setConnTestState('⚠️ 还没填 API Key：先在上面填好并点「保存设置」，再测试', 'bad'); return; }
+  btn.disabled = true; btn.textContent = '测试中…';
+  setConnTestState('正在连接 ' + model + ' …', '');
+  const t0 = Date.now();
+  let r = null;
+  try {
+    r = await window.petBridge.aiChat({ baseUrl, model, messages: [
+      { role: 'system', content: '这是一个连接测试，只测试接口是否可用。' },
+      { role: 'user', content: '请只回复两个字：在线' }
+    ] });
+  } catch (err) { r = { ok: false, error: String((err && err.message) || err) }; }
+  const ms = Date.now() - t0;
+  btn.disabled = false; btn.textContent = '测试连接';
+  if (r && r.ok) setConnTestState('✓ 连接正常 · ' + model + ' 回了「' + String(r.reply || '').trim().slice(0, 12) + '」· ' + ms + 'ms', 'ok');
+  else setConnTestState('✗ 连接失败：' + String((r && r.error) || '未知错误').slice(0, 120), 'bad');
+});
 $('btn-conn-settings').addEventListener('click', () => openSettingsDrawer());
 updateConnStatus();
 $('btn-settings').addEventListener('click', () => openSettingsDrawer());
