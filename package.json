@@ -45,7 +45,7 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Toto桌宠"
     },
-    "icon": "assets/toto-happy.png"
+    "icon": "assets/icon-512.png"
   },
   "description": "toto 桌面宠物（macOS / Windows）：三色柯基，可聊天、接 DeepSeek / OpenAI 兼容接口、做文件小工具",
   "devDependencies": {
