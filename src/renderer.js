@@ -1620,7 +1620,7 @@ const HELP_TEXT = [
   '· 记住我喜欢喝美式 —— 手动存进记忆本',
   '· 你记得什么 / 忘掉美式 —— 查看/删除记忆',
   '· 反馈走路太快了 —— 把意见直接发给开发者',
-  '· 开始上班 / 下班啦 —— 赚钱计数（需先在设置里开启并填月薪）',
+  '· 开始上班 / 下班啦 —— 赚钱计数（先在设置里填一下收入）',
   '小彩蛋：连点我 5 下试试 🔨✨',
   '其他想聊的直接说，我用我的小脑瓜陪你聊 🐾'
 ].join('\n');
@@ -1690,7 +1690,7 @@ function handleLocalCommand(raw) {
     return true;
   }
   if (/^(工作模式|开始工作|陪我工作)[。!！]*$/.test(text)) { if (!manualWork) toggleWorkMode(); return true; }
-  if (/^(退出工作模式|休息啦|不工作了)[。!！]*$/.test(text)) { if (manualWork) toggleWorkMode(); else exitWorkScene(false); return true; }
+  if (/^(退出工作模式|休息啦|不工作了)[。!！]*$/.test(text)) { if (manualWork || workSceneOn || salaryRunning()) toggleWorkMode(); else exitWorkScene(false); return true; }
   if (/^(开始上班|上班啦|开始赚钱)[。!！]*$/.test(text)) { startEarning(); return true; }
   if (/^(下班啦|下班了|结束上班)[。!！]*$/.test(text)) { endEarning(); return true; }
   // 我的提醒：在聊天里列出，带编号；用「取消提醒 编号/关键词」或「取消全部提醒」来取消
@@ -2221,8 +2221,11 @@ function enterWorkScene() {
   workTimers.push(setTimeout(() => { petEl.classList.add('work-hop'); }, 650));            // 跳上椅子
   workTimers.push(setTimeout(() => { petEl.classList.remove('work-hop'); wrap.classList.add('work-seated'); setPose('working'); say('坐好啦，开工！💻', 2400); }, 1250)); // 坐好
   workTimers.push(setTimeout(() => { wrap.classList.remove('work-entering'); nextPoseAt = 0; }, 1900));
-  // 工作模式就是上班：填过收入就自动开始数钱；没填过的话，椅子旁边的数字牌点一下就能去填
-  if (!earnData.session && earnRatePerSecond() > 0) startEarning();
+  // 工作模式就是上班：填过收入就自动开始/继续数钱（不能停在旧 session 的暂停状态，否则标牌像卡住）
+  if (earnRatePerSecond() > 0 && !salaryRunning()) {
+    if (!earnData.session) startEarning();
+    else resumeEarning();
+  }
   renderEarnings();
 }
 function exitWorkScene(silent) {
@@ -2246,17 +2249,21 @@ function applyWorkLayout(on) {
 }
 function toggleWorkMode() {
   if (!featureOn('workScene')) { addMsg('sys', '「工作模式」关着呢，设置里打开我就能陪你开工啦 💻'); return; }
-  if (manualWork) {
+  // 工作模式按钮是开关：不管当前是在手动陪工作还是已经在赚钱，再点一下都要能退出来
+  // （暂停赚钱 + 退出工作场景；下次再进工作模式会自动继续数钱）
+  if (manualWork || salaryRunning() || workSceneOn) {
     manualWork = false;
-    if (!salaryRunning()) exitWorkScene(false); else say('我继续陪你赚钱钱哦 💰', 2400);
-  } else if (salaryRunning() && workSceneOn) {
-    say('正在上班赚钱钱呢，点「暂停」或「下班啦」我就休息 💰', 3000);
+    if (salaryRunning()) { earnData.session.running = false; saveEarnings(earnData); }
+    renderEarnings();
+    if (workSceneOn) exitWorkScene(false); else setPose('wave');
+    nextPoseAt = 0;
+    updateWorkButton();
+    addMsg('sys', '汪，工作模式退出啦，钱钱先暂停跳，休息一下 💻');
     return;
-  } else {
-    manualWork = true;
-    enterWorkScene();
-    addMsg('sys', '汪，工作模式开啦！说「退出工作模式」或再点按钮我就休息 💻');
   }
+  manualWork = true;
+  enterWorkScene();
+  addMsg('sys', '汪，工作模式开啦！再点按钮或说「退出工作模式」我就休息 💻');
   nextPoseAt = 0;
   updateWorkButton();
 }
